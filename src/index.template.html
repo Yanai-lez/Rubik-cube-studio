@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rubik's cube simulator</title>
+<meta name="claude:search" content="An interactive 3D Rubik's cube in 2x2, 3x3 and 4x4 sizes that you turn by dragging, with a timer, scrambles and undo. It solves any position step by step, with arrows on the cube for each turn: the 3x3 in about 20 moves or by CFOP, the 2x2 optimally, the 4x4 by reduction. Paint in a real cube or scan it with a webcam, which then follows your turns as you solve. A practice library covers every F2L, OLL and PLL algorithm with diagrams and a drill. Also called a cube solver, speedcubing trainer or magic cube.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,400..700&family=Rubik:wght@400..800&display=swap" rel="stylesheet">
+<style>
+/*__CSS__*/
+</style>
+</head>
+<body>
+<div id="app">
+  <main class="stage" id="stage">
+    <canvas id="gl" tabindex="0" aria-label="3D cube. Drag a face to turn a layer, drag the background to look around. Keyboard: U D L R F B turn faces, hold Shift for the opposite direction."></canvas>
+    <div class="stage-top">
+      <div class="brand">
+        <svg viewBox="0 0 22 22" aria-hidden="true"><rect x="0" y="0" width="6" height="6" rx="1.6"/><rect x="8" y="0" width="6" height="6" rx="1.6"/><rect class="a" x="16" y="0" width="6" height="6" rx="1.6"/><rect x="0" y="8" width="6" height="6" rx="1.6"/><rect class="a" x="8" y="8" width="6" height="6" rx="1.6"/><rect x="16" y="8" width="6" height="6" rx="1.6"/><rect class="a" x="0" y="16" width="6" height="6" rx="1.6"/><rect x="8" y="16" width="6" height="6" rx="1.6"/><rect x="16" y="16" width="6" height="6" rx="1.6"/></svg>
+        <span>Cube Studio</span>
+      </div>
+      <div class="stage-mid">
+        <div class="size-seg" id="sizeSeg" role="group" aria-label="Cube size">
+          <button type="button" data-size="2" aria-pressed="false" title="Pocket cube">2×2</button>
+          <button type="button" data-size="3" aria-pressed="true" title="Classic cube">3×3</button>
+          <button type="button" data-size="4" aria-pressed="false" title="Revenge cube">4×4</button>
+        </div>
+        <label class="switch cam-switch" title="Use your webcam to scan your cube and follow your turns">
+          <input type="checkbox" role="switch" id="camSwitch">
+          <span class="track" aria-hidden="true"></span><span class="lbl">Camera</span>
+        </label>
+      </div>
+      <div class="pill" id="stagePill"><b>Solved</b></div>
+    </div>
+    <div class="minimap" id="minimap" aria-hidden="true"></div>
+    <div class="stage-bottom">
+      <div class="readout">
+        <div class="glyph" id="glyph" aria-hidden="true">3×3</div>
+        <p class="caption" id="caption">Drag a face to turn it. Drag the background to look around.</p>
+      </div>
+      <div class="tools" role="toolbar" aria-label="View">
+        <button class="btn icon" id="toolMap" title="Show or hide the unfolded map" aria-label="Unfolded map" aria-pressed="true"></button>
+        <button class="btn icon" id="toolSound" title="Turn click sounds on or off" aria-label="Click sounds" aria-pressed="true"></button>
+        <button class="btn icon" id="toolFlip" title="See the three hidden faces" aria-label="See the hidden faces"></button>
+        <button class="btn icon" id="toolHome" title="Reset the camera" aria-label="Reset the camera"></button>
+      </div>
+    </div>
+    <section class="cam" id="cam" hidden aria-label="Camera">
+      <div class="cam-feed" id="camFeed">
+        <video id="camVideo" playsinline muted></video>
+        <canvas id="camOverlay"></canvas>
+      </div>
+      <div class="cam-body">
+        <div class="cam-head"><i class="cam-dot" id="camDot"></i><b id="camTitle">Camera</b></div>
+        <p class="cam-say" id="camSay" aria-live="polite"></p>
+        <p class="cam-more" id="camMore"></p>
+        <div class="cam-faces" id="camFaces"></div>
+        <div class="cam-actions" id="camActions"></div>
+      </div>
+    </section>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="nogl" id="nogl" hidden><p>The 3D view could not start in this browser. Check that WebGL is enabled, then reload the page.</p></div>
+  </main>
+
+  <aside class="panel">
+    <div class="tabs" role="tablist" aria-label="Mode">
+      <button role="tab" id="tab-play" data-tab="play" aria-selected="true" aria-controls="pane-play">Play</button>
+      <button role="tab" id="tab-solve" data-tab="solve" aria-selected="false" aria-controls="pane-solve">Solve</button>
+      <button role="tab" id="tab-setup" data-tab="setup" aria-selected="false" aria-controls="pane-setup">Set up</button>
+      <button role="tab" id="tab-learn" data-tab="learn" aria-selected="false" aria-controls="pane-learn">Learn</button>
+    </div>
+
+    <div class="pane" id="pane-play" role="tabpanel" aria-labelledby="tab-play">
+      <div class="hud">
+        <div class="timer" id="timer">0:00.00</div>
+        <div class="hud-meta"><b id="moveCount">0 turns</b><br><span id="playStatus">Free play</span></div>
+      </div>
+      <div class="row">
+        <button class="btn primary grow" id="btnScramble"></button>
+        <button class="btn icon" id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo"></button>
+        <button class="btn icon" id="btnRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"></button>
+        <button class="btn" id="btnReset">Reset</button>
+      </div>
+      <div class="scramble" id="scrambleBox" hidden>
+        <code id="scrambleText"></code>
+        <button class="btn sm" id="btnCopyScramble">Copy</button>
+      </div>
+      <section>
+        <h2>Turn pad</h2>
+        <div class="seg" id="padMod" role="group" aria-label="Turn direction">
+          <button data-mod="" aria-pressed="true">Clockwise</button>
+          <button data-mod="'" aria-pressed="false">Counter &#39;</button>
+          <button data-mod="2" aria-pressed="false">Half turn 2</button>
+        </div>
+        <div class="pad" id="pad"></div>
+      </section>
+      <section>
+        <h2>Run a sequence</h2>
+        <form class="row" id="algForm">
+          <input class="mono grow" type="text" id="algInput" autocomplete="off" spellcheck="false" placeholder="R U R' U'  or  (R U R' U')3" aria-label="Moves to run">
+          <button class="btn" type="submit">Run</button>
+        </form>
+        <p class="field-error" id="algError" hidden></p>
+      </section>
+      <details class="help">
+        <summary>Controls and notation</summary>
+        <dl>
+          <dt>Drag a face</dt><dd>Turns that layer. Drag across the middle to turn a slice.</dd>
+          <dt>Drag background</dt><dd>Orbits the camera; hold Shift to orbit from anywhere. Scroll or pinch to zoom.</dd>
+          <dt>U D L R F B</dt><dd>Keys turn that face clockwise. Hold Shift for counter-clockwise.</dd>
+          <dt>M E S, X Y Z</dt><dd>Keys for slices and whole-cube rotations.</dd>
+          <dt>Ctrl+Z</dt><dd>Undo. Add Shift to redo.</dd>
+          <dt>Space, arrows</dt><dd>Play or pause a solution; step back and forward.</dd>
+          <dt>R&#39; · R2</dt><dd>An apostrophe means counter-clockwise; 2 means a half turn.</dd>
+          <dt>r · M · x</dt><dd>Lower-case turns two layers; M E S are the middle slices; x y z rotate the whole cube.</dd>
+          <dt>4×4: Rw · 2R · 3Rw</dt><dd>Rw (or r) turns the outer two layers, 2R only the second layer in, 3Rw three layers. M E S turn both middle slices.</dd>
+          <dt>Wide turns by hand</dt><dd>Turn the face, then the slice beside it. A solution you are following counts the pair as one move.</dd>
+        </dl>
+      </details>
+    </div>
+
+    <div class="pane" id="pane-solve" role="tabpanel" aria-labelledby="tab-solve" hidden>
+      <div class="stack">
+        <div class="seg" id="methodSeg" role="group" aria-label="Solving method"></div>
+        <p class="note" id="methodNote"></p>
+        <div class="row" id="crossRow" hidden>
+          <label for="crossSel" class="note" id="crossLabel">Build the cross in</label>
+          <select id="crossSel" class="grow">
+            <option value="0">White</option><option value="3">Yellow</option><option value="2">Green</option><option value="5">Blue</option><option value="1">Red</option><option value="4">Orange</option>
+          </select>
+        </div>
+        <button class="btn primary" id="btnSolve">Solve from this position</button>
+      </div>
+      <div class="stack" id="solveOut"></div>
+      <div class="transport" id="solveTransport" hidden></div>
+    </div>
+
+    <div class="pane" id="pane-setup" role="tabpanel" aria-labelledby="tab-setup" hidden>
+      <p class="note" id="setupNote">Copy a real cube: pick a colour, then click stickers on the 3D cube or on the map. Centres stay fixed, so hold your cube with the same centres facing you.</p>
+      <button class="btn scan-btn" id="edScan" type="button"></button>
+      <div class="palette" id="palette" role="group" aria-label="Paint colour"></div>
+      <div class="net-wrap" id="editNet"></div>
+      <div class="row wrap">
+        <button class="btn sm" id="edBlank">Blank</button>
+        <button class="btn sm" id="edSolved">Solved</button>
+        <button class="btn sm" id="edRandom">Random</button>
+        <button class="btn sm" id="edRevert">Revert to current cube</button>
+      </div>
+      <div id="validation"></div>
+      <div class="row">
+        <button class="btn primary grow" id="edSolve">Solve this position</button>
+        <button class="btn" id="edUse">Load it to play</button>
+      </div>
+      <section>
+        <h2>Or type a scramble</h2>
+        <form class="row" id="edScrForm">
+          <input class="mono grow" type="text" id="edScrInput" autocomplete="off" spellcheck="false" placeholder="D2 L' B2 U F2 R2 ..." aria-label="Scramble to apply to a solved cube">
+          <button class="btn" type="submit">Apply</button>
+        </form>
+        <p class="field-error" id="edScrError" hidden></p>
+      </section>
+      <section id="edPatternsSec">
+        <h2>Load a pattern</h2>
+        <div class="chips" id="edPatterns"></div>
+      </section>
+    </div>
+
+    <div class="pane" id="pane-learn" role="tabpanel" aria-labelledby="tab-learn" hidden>
+      <div class="stack" id="learnList">
+        <div class="chips" id="catChips" role="group" aria-label="Algorithm set"></div>
+        <p class="note" id="catBlurb"></p>
+        <p class="banner" id="learnSizeNote" hidden><span>These algorithms are for the 3×3, so practice uses a 3×3. Your other cube waits on the Play tab. The 2×2 solver uses the OLL 21–27 and T and Y perm cases from here.</span></p>
+        <div class="row">
+          <input class="grow" type="search" id="algSearch" placeholder="Search by name or moves" aria-label="Search algorithms">
+          <button class="btn" id="btnDrill" title="Practise random cases from this set"></button>
+        </div>
+        <div class="stack">
+          <div class="group-head"><h2 id="learnCount"></h2><span id="learnDone"></span></div>
+          <div class="progress-bar" aria-hidden="true"><i id="learnBar"></i></div>
+        </div>
+        <div class="stack" id="algGroups"></div>
+      </div>
+      <div class="stack" id="learnDetail" hidden></div>
+    </div>
+  </aside>
+</div>
+
+<script type="text/plain" id="worker-src">__WORKER_SRC__</script>
+<script src="three.min.js"></script>
+<script>
+/*__APP__*/
+</script>
+</body>
+</html>

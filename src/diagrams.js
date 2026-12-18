@@ -1,0 +1,89 @@
+// diagrams.js — small SVG pictures of cube states: unfolded map, top view, and a three-face view.
+// Fills come from CSS classes (.s0-.s5 colours, .s6 blank, .sd greyed) so themes apply.
+
+import { FACELETS } from './cube.js';
+
+const cls = (f, mask, i) => (mask && mask[i] ? 'sd' : 's' + (f[i] > 5 ? 6 : f[i]));
+
+// Unfolded map: U above F; L F R B in a row; D below F. Any size: each face is drawn the same size.
+const NET_ORIGIN = [[3, 0], [6, 3], [3, 3], [3, 6], [0, 3], [9, 3]];
+export function netSVG({ n = 3, label = 'Unfolded cube map' } = {}) {
+  const c = 30 / n, g = 3 / n, rx = (1.8 * 3) / n;
+  let s = `<svg class="net" data-n="${n}" viewBox="-1 -1 ${12 * 10 + 2 + 3} ${9 * 10 + 2 + 2}" role="img" aria-label="${label}">`;
+  for (let k = 0; k < 6; k++) {
+    const ox = NET_ORIGIN[k][0] * 10 + NET_ORIGIN[k][0] / 3, oy = NET_ORIGIN[k][1] * 10 + NET_ORIGIN[k][1] / 3;
+    for (let i = 0; i < n * n; i++) {
+      const x = ox + (i % n) * c, y = oy + ((i / n) | 0) * c, ctr = n === 3 && i === 4;
+      s += `<rect class="s6${ctr ? ' ctr' : ''}"${ctr ? ' data-ctr="1"' : ''} data-i="${k * n * n + i}" x="${(x + g / 2).toFixed(3)}" y="${(y + g / 2).toFixed(3)}" width="${(c - g).toFixed(3)}" height="${(c - g).toFixed(3)}" rx="${rx.toFixed(2)}"/>`;
+    }
+  }
+  return s + '</svg>';
+}
+export function paintNet(svg, f, mask) {
+  const rects = svg.querySelectorAll('rect');
+  if (rects.length !== f.length) return;
+  for (const r of rects) {
+    const i = +r.dataset.i;
+    r.setAttribute('class', cls(f, mask, i) + (r.dataset.ctr ? ' ctr' : ''));
+  }
+}
+
+// Top view with the side stickers of the top layer folded out. F is at the bottom.
+const SIDE = { top: [47, 46, 45], right: [11, 10, 9], bottom: [18, 19, 20], left: [36, 37, 38] };
+let uid = 0;
+/** mode 'oll': only the top colour is lit. 'eo': edges only. 'pll': true colours plus arrows. */
+export function topSVG(f, { mode = 'oll', arrows = [] } = {}) {
+  const u = f[4], o = 16, c = 23, t = 7;
+  const lit = (i, corner) => (mode === 'pll' ? 's' + f[i] : f[i] === u && !(mode === 'eo' && corner) ? 's' + u : 'sd');
+  let s = '<svg class="dia" viewBox="0 0 101 101" role="img">';
+  s += `<rect class="dia-body" x="${o - 2.5}" y="${o - 2.5}" width="${3 * c + 5}" height="${3 * c + 5}" rx="6"/>`;
+  for (let i = 0; i < 9; i++) {
+    const corner = i !== 4 && i % 2 === 0;
+    const x = o + (i % 3) * c, y = o + ((i / 3) | 0) * c;
+    s += `<rect class="${mode === 'eo' && corner ? 'sd faint' : lit(i, corner)}" x="${x + 1.5}" y="${y + 1.5}" width="${c - 3}" height="${c - 3}" rx="3.5"/>`;
+  }
+  const strip = (idx, k, side) => {
+    const corner = k !== 1, klass = mode === 'pll' ? 's' + f[idx] : f[idx] === u && !(mode === 'eo' && corner) ? 's' + u : null;
+    if (!klass) return '';
+    const a = o + k * c + 3, len = c - 6;
+    if (side === 'top') return `<rect class="${klass}" x="${a}" y="${o - 3 - t}" width="${len}" height="${t - 1}" rx="2"/>`;
+    if (side === 'bottom') return `<rect class="${klass}" x="${a}" y="${o + 3 * c + 4}" width="${len}" height="${t - 1}" rx="2"/>`;
+    if (side === 'left') return `<rect class="${klass}" x="${o - 3 - t}" y="${a}" width="${t - 1}" height="${len}" rx="2"/>`;
+    return `<rect class="${klass}" x="${o + 3 * c + 4}" y="${a}" width="${t - 1}" height="${len}" rx="2"/>`;
+  };
+  for (const side of Object.keys(SIDE)) SIDE[side].forEach((idx, k) => { s += strip(idx, k, side); });
+  if (arrows.length) {
+    const id = 'ah' + (++uid);
+    s += `<defs><marker id="${id}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="dia-arrowhead"/></marker></defs>`;
+    const ctr = (i) => [o + (i % 3) * c + c / 2, o + ((i / 3) | 0) * c + c / 2];
+    const done = new Set();
+    for (const [a, b] of arrows) {
+      if (done.has(a + ':' + b)) continue;
+      const two = arrows.some(([x, y]) => x === b && y === a);
+      if (two) done.add(b + ':' + a);
+      const [x1, y1] = ctr(a), [x2, y2] = ctr(b), dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), m = 6;
+      s += `<line class="dia-arrow" x1="${x1 + (dx / L) * m}" y1="${y1 + (dy / L) * m}" x2="${x2 - (dx / L) * m}" y2="${y2 - (dy / L) * m}" marker-end="url(#${id})"${two ? ` marker-start="url(#${id})"` : ''}/>`;
+    }
+  }
+  return s + '</svg>';
+}
+
+// Three-face view (top, front, right) as seen from the default camera angle.
+const P = ([x, y, z]) => [(x - z) * 0.7071, -(-x * 0.4082 + y * 0.8165 - z * 0.4082)];
+const pts = (list) => list.map((p) => P(p).map((v) => v.toFixed(3)).join(',')).join(' ');
+export function isoSVG(f, mask) {
+  let s = '<svg class="dia iso" viewBox="-2.3 -2.62 4.6 5.24" role="img">';
+  const quad = (center, t1, t2, h) => [1, -1].flatMap((a) => (a === 1 ? [1, -1] : [-1, 1]).map((b) => center.map((v, k) => v + t1[k] * h * a + t2[k] * h * b)));
+  const faces = [[0, [1, 0, 0], [0, 0, 1]], [2, [1, 0, 0], [0, 1, 0]], [1, [0, 0, 1], [0, 1, 0]]];
+  for (const [face, t1, t2] of faces) {
+    const n = FACELETS[face * 9].n;
+    s += `<polygon class="dia-body" points="${pts(quad(n.map((v) => v * 1.5), t1, t2, 1.5))}"/>`;
+  }
+  for (const [face, t1, t2] of faces) {
+    for (let i = face * 9; i < face * 9 + 9; i++) {
+      const { p, n } = FACELETS[i];
+      s += `<polygon class="${cls(f, mask, i)} iso-st" points="${pts(quad(p.map((v, k) => v + n[k] * 0.5), t1, t2, 0.4))}"/>`;
+    }
+  }
+  return s + '</svg>';
+}
