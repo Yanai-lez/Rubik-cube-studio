@@ -2,11 +2,15 @@
 
 A 3D Rubik's cube simulator and solver for 2×2, 3×3 and 4×4 cubes. It runs in the browser with nothing to install.
 
+**Try it online: https://rauf007-fusion.github.io/cube-studio/**
+
 ![Cube Studio playing a 3×3](docs/play.jpg)
 
 ## Run it
 
-Open `dist/index.html` in Chrome, Edge or Firefox. Keep `dist/three.min.js` next to it.
+Use it online at https://rauf007-fusion.github.io/cube-studio/, the camera included.
+
+Or download it and open `dist/index.html` in Chrome, Edge or Firefox. Keep `dist/three.min.js` next to it.
 It works offline; without an internet connection it uses your system fonts.
 
 ## What it does
@@ -29,7 +33,7 @@ It works offline; without an internet connection it uses your system fonts.
   - Press **Solve this position**, then turn your real cube. The screen follows your turns and the arrows move on to the next step, on the 3D cube and on the camera picture.
   - Turns of the back face can't be seen from the front. The card tells you when to press → (Step forward) yourself.
   - If you make a wrong turn, the screen follows it and says so. Undo it on your cube and you are back on the route.
-  - The camera works when you open the page from your own computer in Chrome or Edge (or from a web server). Inside Claude's artifact viewer the browser blocks it.
+  - The camera works on the online version and when you open the page from your own computer in Chrome or Edge. Inside Claude's artifact viewer the browser blocks it.
 - **Learn**
   - All 41 F2L, 57 OLL and 21 PLL cases, plus the beginner and two-look sequences and 12 patterns.
   - Each case has a diagram and an animated demo.
