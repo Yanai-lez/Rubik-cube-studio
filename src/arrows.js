@@ -37,3 +37,86 @@ export function arrowsFor(P, move) {
   }
   return out;
 }
+
+const singleCache = new WeakMap();
+function singlesFor(P) {
+  let t = singleCache.get(P);
+  if (!t) {
+    t = [{}, {}, {}];
+    for (const m of Object.values(P.MOVES)) {
+      if (m.layers.length === 1 && Math.abs(m.turns) === 1) t[m.axis][m.layers[0] + ',' + m.turns] = m.name;
+    }
+    singleCache.set(P, t);
+  }
+  return t;
+}
+
+function findExactMove(P, axis, layers, dir, steps) {
+  const key = layers.slice().sort((a, b) => a - b).join(',');
+  for (const m of Object.values(P.MOVES)) {
+    if (m.axis !== axis || m.layers.length !== layers.length) continue;
+    if (steps === 1 ? m.turns !== dir : Math.abs(m.turns) !== 2) continue;
+    if (m.layers.slice().sort((a, b) => a - b).join(',') !== key) continue;
+    if (steps === 2 && Math.sign(m.turns) !== dir) return { ...m, turns: dir * 2 };
+    return m;
+  }
+  return null;
+}
+
+/**
+ * If `current` is a valid partial execution of move `name` starting from `here`,
+ * returns `{ move, badge, totalRem, left }` describing the remaining turn to finish `name`
+ * (e.g. R2 after R -> `{ move: R, badge: '1' }`, x2 after x -> `{ move: x, badge: '1' }`).
+ * Returns null if `current` is not partway through `name`.
+ */
+export function partWayTurn(P, here, current, name) {
+  const m = P.MOVES[name];
+  if (!m) return null;
+  const SINGLE = singlesFor(P);
+  const steps = m.amount === 2 ? 2 : 1;
+  const pref = Math.sign(m.turns) || 1;
+  const dirs = m.amount === 2 ? [pref, -pref] : [pref];
+  for (const dir of dirs) {
+    let combos = [[]];
+    for (let j = 0; j < m.layers.length; j++) {
+      combos = combos.flatMap((c) => Array.from({ length: steps + 1 }, (_, k) => [...c, k]));
+    }
+    for (const c of combos) {
+      if (c.every((k) => k === 0) || c.every((k) => k === steps)) continue;
+      let f = here, ok = true;
+      for (let j = 0; j < c.length; j++) {
+        const sName = SINGLE[m.axis][m.layers[j] + ',' + dir];
+        if (!sName) { ok = false; break; }
+        for (let t = 0; t < c[j]; t++) f = P.apply(f, sName);
+      }
+      if (!ok || !P.equal(current, f)) continue;
+
+      const rem = [];
+      for (let j = 0; j < m.layers.length; j++) {
+        const left = steps - c[j];
+        if (left > 0) rem.push({ layer: m.layers[j], left, started: c[j] > 0 });
+      }
+      const totalRem = rem.reduce((s, r) => s + r.left, 0);
+      const allSameLeft = rem.every((r) => r.left === rem[0].left);
+      if (allSameLeft) {
+        const left = rem[0].left;
+        const exact = findExactMove(P, m.axis, rem.map((r) => r.layer), dir, left);
+        if (exact) {
+          const badge = left === 2 ? '2' : (m.amount === 2 ? '1' : null);
+          return { move: exact, badge, totalRem, left };
+        }
+      }
+
+      const pick = rem.find((r) => r.started) || rem[0];
+      const one = P.MOVES[SINGLE[m.axis][pick.layer + ',' + dir]];
+      let move = one;
+      if (pick.left === 2) {
+        const dbl = P.MOVES[one.base + '2'];
+        move = dbl ? (Math.sign(dbl.turns) === dir ? dbl : { ...dbl, turns: dir * 2 }) : one;
+      }
+      const badge = pick.left === 2 ? '2' : (m.amount === 2 ? '1' : null);
+      return { move, badge, totalRem, left: pick.left };
+    }
+  }
+  return null;
+}

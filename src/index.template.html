@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rubik's cube simulator</title>
+<title>Cube Studio — 3D Rubik's Cube Simulator &amp; Solver</title>
 <meta name="claude:search" content="An interactive 3D Rubik's cube in 2x2, 3x3 and 4x4 sizes that you turn by dragging, with a timer, scrambles and undo. It solves any position step by step, with arrows on the cube for each turn: the 3x3 in about 20 moves or by CFOP, the 2x2 optimally, the 4x4 by reduction. Paint in a real cube or scan it with a webcam, which then follows your turns as you solve. A practice library covers every F2L, OLL and PLL algorithm with diagrams and a drill. Also called a cube solver, speedcubing trainer or magic cube.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,6 +15,7 @@
 <body>
 <div id="app">
   <main class="stage" id="stage">
+    <div class="stage-grid" aria-hidden="true"></div>
     <canvas id="gl" tabindex="0" aria-label="3D cube. Drag a face to turn a layer, drag the background to look around. Keyboard: U D L R F B turn faces, hold Shift for the opposite direction."></canvas>
     <div class="stage-top">
       <div class="brand">
@@ -34,19 +35,62 @@
       </div>
       <div class="pill" id="stagePill"><b>Solved</b></div>
     </div>
+
+    <div class="rot-action" id="rotAction" hidden role="region" aria-label="Rotate whole cube">
+      <span class="rot-tag" id="rotTag">Whole cube</span>
+      <span class="rot-desc" id="rotDesc"></span>
+      <button class="btn sm rot-btn" type="button" id="btnRotStep"></button>
+    </div>
+
     <div class="minimap" id="minimap" aria-hidden="true"></div>
+
+    <div class="style-pop" id="stylePop" hidden role="dialog" aria-label="3D Studio appearance">
+      <div class="pop-head">
+        <h2>3D Studio Appearance</h2>
+        <button class="btn sm icon quiet" type="button" id="btnCloseStyle" title="Close" aria-label="Close appearance menu">&times;</button>
+      </div>
+      <div class="pop-sec">
+        <span class="pop-lbl">Cube Finish</span>
+        <div class="finish-grid" id="finishGrid" role="group" aria-label="Cube material finish"></div>
+      </div>
+      <div class="pop-sec">
+        <div class="pop-row">
+          <span class="pop-lbl">Exploded View</span>
+          <span class="pop-val" id="explodeVal">0%</span>
+        </div>
+        <input type="range" id="explodeRange" min="0" max="100" step="2" value="0" aria-label="Exploded view separation">
+      </div>
+      <div class="pop-sec">
+        <span class="pop-lbl">Studio Theme</span>
+        <div class="seg" id="themeSeg" role="group" aria-label="Color theme">
+          <button type="button" data-theme="auto" aria-pressed="true">System</button>
+          <button type="button" data-theme="light" aria-pressed="false">Light</button>
+          <button type="button" data-theme="dark" aria-pressed="false">Dark</button>
+        </div>
+      </div>
+      <div class="pop-foot">
+        <button class="btn sm grow" type="button" id="btnCelebrateDemo">Preview 3D Confetti</button>
+      </div>
+    </div>
+
     <div class="stage-bottom">
       <div class="readout">
         <div class="glyph" id="glyph" aria-hidden="true">3×3</div>
         <p class="caption" id="caption">Drag a face to turn it. Drag the background to look around.</p>
       </div>
       <div class="tools" role="toolbar" aria-label="View">
+        <button class="btn icon" id="toolStyle" title="3D cube finish, explode view &amp; theme" aria-label="3D appearance" aria-expanded="false"></button>
+        <button class="btn icon" id="toolExplode" title="Toggle exploded 3D view" aria-label="Exploded view" aria-pressed="false"></button>
+        <button class="btn icon" id="toolOrbit" title="Auto-orbit turntable" aria-label="Auto-orbit" aria-pressed="false"></button>
+        <button class="btn icon" id="toolTheme" title="Switch light or dark theme" aria-label="Toggle theme"></button>
+        <span class="tool-sep" aria-hidden="true"></span>
         <button class="btn icon" id="toolMap" title="Show or hide the unfolded map" aria-label="Unfolded map" aria-pressed="true"></button>
         <button class="btn icon" id="toolSound" title="Turn click sounds on or off" aria-label="Click sounds" aria-pressed="true"></button>
         <button class="btn icon" id="toolFlip" title="See the three hidden faces" aria-label="See the hidden faces"></button>
         <button class="btn icon" id="toolHome" title="Reset the camera" aria-label="Reset the camera"></button>
       </div>
     </div>
+
     <section class="cam" id="cam" hidden aria-label="Camera">
       <div class="cam-feed" id="camFeed">
         <video id="camVideo" playsinline muted></video>
@@ -68,25 +112,46 @@
     <div class="tabs" role="tablist" aria-label="Mode">
       <button role="tab" id="tab-play" data-tab="play" aria-selected="true" aria-controls="pane-play">Play</button>
       <button role="tab" id="tab-solve" data-tab="solve" aria-selected="false" aria-controls="pane-solve">Solve</button>
+      <button role="tab" id="tab-guide" data-tab="guide" aria-selected="false" aria-controls="pane-guide">Guide</button>
       <button role="tab" id="tab-setup" data-tab="setup" aria-selected="false" aria-controls="pane-setup">Set up</button>
       <button role="tab" id="tab-learn" data-tab="learn" aria-selected="false" aria-controls="pane-learn">Learn</button>
     </div>
 
     <div class="pane" id="pane-play" role="tabpanel" aria-labelledby="tab-play">
-      <div class="hud">
-        <div class="timer" id="timer">0:00.00</div>
-        <div class="hud-meta"><b id="moveCount">0 turns</b><br><span id="playStatus">Free play</span></div>
+      <div class="hud-card" id="hudCard" data-state="idle">
+        <div class="hud">
+          <div class="timer" id="timer">0:00.00</div>
+          <div class="hud-meta">
+            <div class="hud-line"><b id="moveCount">0 turns</b><span class="tps-badge" id="tpsBadge" hidden>0.0 TPS</span></div>
+            <span id="playStatus">Free play</span>
+          </div>
+        </div>
+        <div class="hud-foot">
+          <button class="chip sm" type="button" id="btnInspect" aria-pressed="false" title="Start a 15-second WCA inspection countdown before your first turn">15s Inspection</button>
+          <span class="hud-hint" id="inspectHint" hidden></span>
+        </div>
       </div>
+
       <div class="row">
         <button class="btn primary grow" id="btnScramble"></button>
         <button class="btn icon" id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo"></button>
         <button class="btn icon" id="btnRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"></button>
         <button class="btn" id="btnReset">Reset</button>
       </div>
+
       <div class="scramble" id="scrambleBox" hidden>
         <code id="scrambleText"></code>
         <button class="btn sm" id="btnCopyScramble">Copy</button>
       </div>
+
+      <div class="tape-box" id="moveTapeBox" hidden>
+        <div class="tape-head">
+          <h2>Recent turns</h2>
+          <button class="btn sm quiet" type="button" id="btnCopyHistory">Copy</button>
+        </div>
+        <div class="tape" id="moveTape"></div>
+      </div>
+
       <section>
         <h2>Turn pad</h2>
         <div class="seg" id="padMod" role="group" aria-label="Turn direction">
@@ -94,8 +159,9 @@
           <button data-mod="'" aria-pressed="false">Counter &#39;</button>
           <button data-mod="2" aria-pressed="false">Half turn 2</button>
         </div>
-        <div class="pad" id="pad"></div>
+        <div class="pad" id="pad" data-mod=""></div>
       </section>
+
       <section>
         <h2>Run a sequence</h2>
         <form class="row" id="algForm">
@@ -103,7 +169,24 @@
           <button class="btn" type="submit">Run</button>
         </form>
         <p class="field-error" id="algError" hidden></p>
+        <div class="chips quick-seqs" id="quickSeqs" aria-label="Quick sequences"></div>
       </section>
+
+      <section class="stats-card" id="statsCard">
+        <div class="stats-head">
+          <h2>Session Telemetry</h2>
+          <button class="btn sm quiet" type="button" id="btnClearStats" hidden>Clear</button>
+        </div>
+        <div class="kpi-grid" id="kpiGrid">
+          <div class="kpi"><span>Best PB</span><b id="kpiBest">—</b></div>
+          <div class="kpi"><span>Ao5</span><b id="kpiAo5">—</b></div>
+          <div class="kpi"><span>Ao12</span><b id="kpiAo12">—</b></div>
+          <div class="kpi"><span>Avg TPS</span><b id="kpiTps">—</b></div>
+        </div>
+        <div class="spark-wrap" id="sparkWrap" hidden></div>
+        <div class="solve-log" id="solveLog"></div>
+      </section>
+
       <details class="help">
         <summary>Controls and notation</summary>
         <dl>
@@ -131,10 +214,27 @@
             <option value="0">White</option><option value="3">Yellow</option><option value="2">Green</option><option value="5">Blue</option><option value="1">Red</option><option value="4">Orange</option>
           </select>
         </div>
-        <button class="btn primary" id="btnSolve">Solve from this position</button>
+        <div class="row">
+          <button class="btn primary grow" id="btnSolve">Solve cube</button>
+          <button class="btn" id="btnSolveScramble" type="button" title="Scramble the cube right here"></button>
+        </div>
       </div>
       <div class="stack" id="solveOut"></div>
       <div class="transport" id="solveTransport" hidden></div>
+    </div>
+
+    <div class="pane" id="pane-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
+      <div class="stack">
+        <div class="seg" id="guideMethodSeg" role="group" aria-label="Tutorial method"></div>
+        <p class="note" id="guideMethodNote"></p>
+        <p class="banner" id="guideSizeNote" hidden><span>The step-by-step guide uses a 3×3 practice cube. Your other cube waits safely on Play and Solve.</span></p>
+        <div class="stack">
+          <div class="group-head"><h2 id="guideProgressLabel"></h2><span id="guideProgressCount"></span></div>
+          <div class="progress-bar" aria-hidden="true"><i id="guideBar"></i></div>
+        </div>
+        <div class="guide-steps" id="guideSteps" role="list" aria-label="Tutorial steps"></div>
+      </div>
+      <div class="stack" id="guideCard"></div>
     </div>
 
     <div class="pane" id="pane-setup" role="tabpanel" aria-labelledby="tab-setup" hidden>

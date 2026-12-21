@@ -9,6 +9,7 @@ import { solveCube } from '../src/solver-api.js';
 import { CATEGORIES, ITEMS, itemsIn, setupFor, goalReached } from '../src/algs.js';
 import { FACELETS } from '../src/cube.js';
 import { turnName } from '../src/view3d.js';
+import { GUIDE_METHODS, setupGuideStep, guideStepReached } from '../src/guide.js';
 
 const rnd = (n) => Math.floor(Math.random() * n);
 const alg = (s) => parseAlg(s).moves;
@@ -240,7 +241,7 @@ test('4x4: reduction solves random positions with every method, parity included'
 
 // ---------- camera: colour reading, scan instructions, following turns ----------
 import { classifyCube, readCells, rgbToLab, PROTOS, faceGrid, faceFrame, SCAN_STEPS, frontColours, explain } from '../src/vision.js';
-import { arrowsFor } from '../src/arrows.js';
+import { arrowsFor, partWayTurn } from '../src/arrows.js';
 
 const seeded = (seed) => () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
 const STICKER_RGB = [[235, 238, 236], [200, 22, 40], [12, 160, 80], [240, 215, 25], [252, 110, 20], [20, 80, 205]];
@@ -362,6 +363,81 @@ test('arrows: every move, every size, points the way the stickers go', () => {
           assert.ok(dest !== src && moved.reduce((t, v, c) => t + v * d3[c], 0) > 0, `${N}x${N} ${m.name} line on face ${it.face}`);
         }
       }
+    }
+  }
+});
+
+test('arrows: partWayTurn counts down double, wide, and whole-cube turns (2 -> 1)', () => {
+  for (const N of [2, 3, 4]) {
+    const P = puzzle(N);
+    const f0 = P.randomState();
+    // Standard face half-turns & whole-cube half-turns in both clockwise and counter-clockwise directions
+    for (const base of ['R', 'U', 'F', 'L', 'D', 'B', 'x', 'y', 'z']) {
+      const target = base + '2';
+      // 1st turn clockwise -> remaining clockwise with badge '1', and applying remaining reaches target!
+      const cw = P.apply(f0, base);
+      const rCw = partWayTurn(P, f0, cw, target);
+      assert.ok(rCw, `${N}x${N} ${target} after ${base}`);
+      assert.equal(rCw.move.name, base);
+      assert.equal(rCw.badge, '1');
+      assert.ok(P.equal(P.apply(cw, rCw.move), P.apply(f0, target)));
+
+      // 1st turn counter-clockwise -> remaining counter-clockwise with badge '1', and applying remaining reaches target!
+      const ccwName = base + "'";
+      const ccw = P.apply(f0, ccwName);
+      const rCcw = partWayTurn(P, f0, ccw, target);
+      assert.ok(rCcw, `${N}x${N} ${target} after ${ccwName}`);
+      assert.equal(rCcw.move.name, ccwName);
+      assert.equal(rCcw.badge, '1');
+      assert.ok(P.equal(P.apply(ccw, rCcw.move), P.apply(f0, target)));
+
+      // Starting state, finished state, or unrelated move -> null
+      assert.equal(partWayTurn(P, f0, f0, target), null);
+      assert.equal(partWayTurn(P, f0, P.apply(f0, target), target), null);
+    }
+    assert.equal(partWayTurn(P, f0, P.apply(f0, 'U'), 'R2'), null);
+  }
+  // 3x3 slice double (M2), wide double (r2), and single wide (r done layer-by-layer)
+  const P3 = puzzle(3), f3 = P3.randomState();
+  assert.equal(partWayTurn(P3, f3, P3.apply(f3, 'M'), 'M2').move.name, 'M');
+  assert.equal(partWayTurn(P3, f3, P3.apply(f3, 'M'), 'M2').badge, '1');
+  assert.equal(partWayTurn(P3, f3, P3.apply(f3, "M'"), 'M2').move.name, "M'");
+  assert.equal(partWayTurn(P3, f3, P3.apply(f3, 'r'), 'r2').move.name, 'r');
+  assert.equal(partWayTurn(P3, f3, P3.apply(f3, 'r'), 'r2').badge, '1');
+  const wideHalf = partWayTurn(P3, f3, P3.apply(f3, 'R'), 'r');
+  assert.equal(wideHalf.move.name, "M'");
+  assert.equal(wideHalf.badge, null);
+  // 4x4 wide double (Rw2) and inner slice double (2R2)
+  const P4 = puzzle(4), f4 = P4.randomState();
+  for (const b of ['Rw', '2R', 'M']) {
+    const res = partWayTurn(P4, f4, P4.apply(f4, b), b + '2');
+    assert.equal(res.move.name, b);
+    assert.equal(res.badge, '1');
+  }
+});
+
+test('guide: every method, step, anatomy filter, and variant reaches its goal', () => {
+  assert.equal(GUIDE_METHODS.length, 3);
+  for (const method of GUIDE_METHODS) {
+    assert.ok(method.steps.length >= 4, method.id);
+    for (const step of method.steps) {
+      if (step.anatomy) {
+        const cMask = setupGuideStep(step, { anatomyPart: 'centres' }).mask;
+        const eMask = setupGuideStep(step, { anatomyPart: 'edges' }).mask;
+        const kMask = setupGuideStep(step, { anatomyPart: 'corners' }).mask;
+        assert.equal(cMask.filter((v) => v === 0).length, 6, '6 centre stickers highlighted');
+        assert.equal(eMask.filter((v) => v === 0).length, 24, '24 edge stickers highlighted');
+        assert.equal(kMask.filter((v) => v === 0).length, 24, '24 corner stickers highlighted');
+      }
+      step.variants.forEach((v, vi) => {
+        const st = setupGuideStep(step, { variantIndex: vi });
+        assert.ok(validate(st.f).ok, `${step.id}/${v.label}: valid starting state`);
+        assert.ok(!guideStepReached(step, st.f, st.target), `${step.id}/${v.label}: not solved before moves`);
+        assert.ok(guideStepReached(step, st.target, st.target), `${step.id}/${v.label}: solved after moves`);
+        if (step.id === 'beg-cross' && vi === 0) {
+          assert.ok(st.f[4] === 3 && [1, 3, 5, 7].every((i) => st.f[i] === 0), 'beg-cross starts from a true 4-petal White Daisy');
+        }
+      });
     }
   }
 });

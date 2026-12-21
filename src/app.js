@@ -1,16 +1,16 @@
-// app.js — ties the cube model, 3D view, solvers and practice catalogue to the interface.
+// app.js — ties the cube model, 3D view, solvers, telemetry dashboard and practice catalogue to the interface.
 
 import { randomState } from './cube.js';
 import { puzzle } from './nxn.js';
-import { createView } from './view3d.js';
+import { createView, FINISHES, STICKER_HEX } from './view3d.js';
 import { netSVG, paintNet, topSVG, isoSVG } from './diagrams.js';
 import { CATEGORIES, ITEMS, groupsIn, itemsIn, setupFor, goalReached, topArrows } from './algs.js';
 import { PATTERN_DATA } from './algs-ll.js';
 import { solveCube } from './solver-api.js';
 import { createCamera } from './camera.js';
 import { classifyCube, readCells, rgbToLab, dist, PROTOS, SCAN_STEPS, faceGrid, frontColours, explain } from './vision.js';
-import { arrowsFor } from './arrows.js';
-import { STICKER_HEX } from './view3d.js';
+import { arrowsFor, partWayTurn } from './arrows.js';
+import { GUIDE_METHODS, GUIDE_METHOD_MAP, setupGuideStep, guideStepReached } from './guide.js';
 
 // ---------- small helpers ----------
 const $ = (id) => document.getElementById(id);
@@ -34,6 +34,7 @@ const fmtTime = (ms) => {
   const cs = Math.floor(ms / 10), m = Math.floor(cs / 6000), s = Math.floor(cs / 100) % 60, c = cs % 100;
   return `${m}:${String(s).padStart(2, '0')}.${String(c).padStart(2, '0')}`;
 };
+const fmtShortTime = (ms) => (ms >= 60000 ? fmtTime(ms) : (ms / 1000).toFixed(2) + 's');
 const reducedMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const store = {
   get(k, d) { try { const v = localStorage.getItem('cubestudio.' + k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } },
@@ -54,6 +55,11 @@ const ICONS = {
   check: ['M5 12.5l4.5 4.5L19 7.5'], back: ['M14.5 6l-6 6 6 6'], fwd: ['M9.5 6l6 6-6 6'],
   bulb: ['M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.3 1 2.1h5c0-.8.4-1.6 1-2.1A6 6 0 0 0 12 3z'],
   camera: ['M4 8.5h3.2L9 6h6l1.8 2.5H20V19H4zM12 10.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z'],
+  style: ['M12 3l1.7 4.5L18.2 9.2l-4.5 1.7L12 15.4l-1.7-4.5-4.5-1.7 4.5-1.7zM5 16l.8 2L7.8 18.8l-2 .8L5 21.6l-.8-2-2-.8 2-.8zM18.5 15l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z'],
+  explode: ['M15 4h5v5M20 4l-6 6M9 20H4v-5M4 20l6-6M4 9V4h5M4 4l6 6M20 15v5h-5M20 20l-6-6'],
+  orbit: ['M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM2.5 12c0-3 4.3-5.5 9.5-5.5s9.5 2.5 9.5 5.5-4.3 5.5-9.5 5.5S2.5 15 2.5 12z'],
+  sun: ['M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'],
+  moon: ['M20 14.5A8 8 0 1 1 9.5 4a6.4 6.4 0 0 0 10.5 10.5z'],
 };
 const icon = (name) => `<svg class="ic${ICONS[name][1] ? ' solid' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name][0]}"/></svg>`;
 
@@ -72,10 +78,20 @@ const zeros = (P) => new Uint8Array(P.SIZE);
 
 // ---------- settings ----------
 const SPEEDS = [900, 720, 560, 440, 340, 260, 200, 150, 110, 80];
-const settings = Object.assign({ speed: 340, sound: true, map: true, method: 'fewest', method2: 'fewest', cross: 0, cat: 'oll', focus: true, size: 3, arrows: true }, store.get('settings', {}));
+const settings = Object.assign({
+  speed: 340, sound: true, map: true, method: 'fewest', method2: 'fewest',
+  cross: 0, cat: 'oll', focus: true, size: 3, arrows: true,
+  finish: 'matte', theme: 'auto', inspect: false, loop: false,
+  guideMethod: 'beginner', guideStep: 0, guideFocus: true,
+}, store.get('settings', {}));
 if (!SIZES.includes(settings.size)) settings.size = 3;
+if (!FINISHES.some((f) => f.id === settings.finish)) settings.finish = 'matte';
+if (!['auto', 'light', 'dark'].includes(settings.theme)) settings.theme = 'auto';
+if (!GUIDE_METHOD_MAP.has(settings.guideMethod)) settings.guideMethod = 'beginner';
 const saveSettings = () => store.set('settings', settings);
 const learned = new Set(store.get('learned', []));
+const guideDone = new Set(store.get('guideDone', []));
+const saveGuideDone = () => store.set('guideDone', [...guideDone]);
 const COLOR_NAMES = ['white', 'red', 'green', 'yellow', 'orange', 'blue'];
 
 // ---------- solver client: a worker when possible, the page itself otherwise ----------
@@ -85,7 +101,9 @@ const solver = (() => {
   const local = (f, opts) => new Promise((res) => setTimeout(() => res(solveCube(f, opts)), 30));
   try {
     const src = $('worker-src').textContent;
-    worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+    worker = new Worker(url);
+    URL.revokeObjectURL(url);
     worker.onmessage = (e) => { const p = pending.get(e.data.id); if (p) { pending.delete(e.data.id); p.res(e.data.result); } };
     worker.onerror = () => { worker = null; for (const p of pending.values()) local(p.f, p.opts).then(p.res); pending.clear(); };
     worker.postMessage({ id: 0, cmd: 'warm', opts: { size: settings.size } });
@@ -114,40 +132,157 @@ function mainFor(n, saved) {
   }
   return mains.get(n);
 }
-let main = mkCtx(puzzle(settings.size));
+let main = null;
 const practice = mkCtx(P3);
-let ctx = main, tab = 'play', view = null;
+const guideCube = mkCtx(P3);
+let ctx = null, tab = 'play', view = null;
 let draft = null, draftDirty = false, paintColor = 0;
-let solveP = null, learnP = null;
+let solveP = null, learnP = null, guideP = null;
 let scrambleText = '';
-const solveUI = { status: 'idle', error: '', result: null, chips: [], rows: [], transport: null, banner: null };
+const solveUI = { status: 'idle', error: '', result: null, chips: [], rows: [], barSegs: [], transport: null, banner: null };
 const learn = { cat: settings.cat, q: '', open: null, chips: [], transport: null, banner: null };
+const guideUI = { method: settings.guideMethod, step: settings.guideStep, variant: 0, anatomyPart: 'all', setup: null, reached: false, chips: [], transport: null, banner: null };
 const thumbs = new Map();
 
-// ---------- sound ----------
+// ---------- sound (pre-baked noise buffer + magnetic snap + solve chime) ----------
 const audio = {
   ac: null,
+  noiseBuf: null,
   unlock() {
     if (this.ac || !settings.sound) return;
-    try { this.ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { this.ac = null; }
+    try {
+      this.ac = new (window.AudioContext || window.webkitAudioContext)();
+      const len = Math.floor(0.045 * this.ac.sampleRate);
+      this.noiseBuf = this.ac.createBuffer(1, len, this.ac.sampleRate);
+      const d = this.noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
+    } catch (_) { this.ac = null; }
   },
   click() {
+    const ac = this.ac;
+    if (!settings.sound || !ac || !this.noiseBuf) return;
+    try {
+      if (ac.state === 'suspended') ac.resume().catch(() => {});
+      const t = ac.currentTime;
+      const src = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
+      src.buffer = this.noiseBuf; bp.type = 'bandpass'; bp.frequency.value = 1650 + Math.random() * 650; bp.Q.value = 1.05; g.gain.value = 0.21;
+      src.connect(bp); bp.connect(g); g.connect(ac.destination); src.start(t);
+      // subtle magnetic speedcube snap body resonance
+      const o = ac.createOscillator(), g2 = ac.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(195 + Math.random() * 25, t); o.frequency.exponentialRampToValueAtTime(68, t + 0.055);
+      g2.gain.setValueAtTime(0.11, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.065);
+      o.connect(g2); g2.connect(ac.destination); o.start(t); o.stop(t + 0.07);
+    } catch (_) { /* audio is a nicety */ }
+  },
+  chime() {
     const ac = this.ac;
     if (!settings.sound || !ac) return;
     try {
       if (ac.state === 'suspended') ac.resume().catch(() => {});
-      const t = ac.currentTime, len = Math.floor(0.045 * ac.sampleRate), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
-      const src = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
-      src.buffer = buf; bp.type = 'bandpass'; bp.frequency.value = 1500 + Math.random() * 700; bp.Q.value = 0.9; g.gain.value = 0.2;
-      src.connect(bp); bp.connect(g); g.connect(ac.destination); src.start(t);
-      const o = ac.createOscillator(), g2 = ac.createGain();
-      o.type = 'sine'; o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(64, t + 0.06);
-      g2.gain.setValueAtTime(0.13, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
-      o.connect(g2); g2.connect(ac.destination); o.start(t); o.stop(t + 0.08);
-    } catch (_) { /* audio is a nicety */ }
+      const t = ac.currentTime;
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = 'sine';
+        const t0 = t + idx * 0.065;
+        o.frequency.setValueAtTime(freq, t0);
+        g.gain.setValueAtTime(0.001, t0);
+        g.gain.linearRampToValueAtTime(0.085, t0 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.52);
+        o.connect(g); g.connect(ac.destination);
+        o.start(t0); o.stop(t0 + 0.56);
+      });
+    } catch (_) { /* ignore */ }
+  },
+  beep(freq = 880, dur = 0.09) {
+    const ac = this.ac;
+    if (!settings.sound || !ac) return;
+    try {
+      if (ac.state === 'suspended') ac.resume().catch(() => {});
+      const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
+    } catch (_) { /* ignore */ }
   },
 };
+
+// ---------- session telemetry & solve stats ----------
+const statsKey = (n) => 'solves' + n;
+const getSolves = (n) => store.get(statsKey(n), []);
+function recordSolve(n, entry) {
+  const list = getSolves(n);
+  list.push(entry);
+  if (list.length > 50) list.splice(0, list.length - 50);
+  store.set(statsKey(n), list);
+  renderStats();
+}
+function wcaAvg(list, count) {
+  if (list.length < count) return null;
+  const vals = list.slice(-count).map((s) => s.ms).sort((a, b) => a - b);
+  const trimmed = vals.slice(1, -1);
+  return trimmed.reduce((a, b) => a + b, 0) / trimmed.length;
+}
+function renderStats() {
+  const list = getSolves(main.P.N);
+  const clearBtn = $('btnClearStats');
+  clearBtn.hidden = !list.length;
+  if (!list.length) {
+    $('kpiBest').textContent = '—';
+    $('kpiAo5').textContent = '—';
+    $('kpiAo12').textContent = '—';
+    $('kpiTps').textContent = '—';
+    $('sparkWrap').hidden = true;
+    $('solveLog').innerHTML = '<p class="solve-empty">Scramble and solve by hand to track PB, Ao5, Ao12 &amp; TPS.</p>';
+    return;
+  }
+  const best = Math.min(...list.map((s) => s.ms));
+  const ao5 = wcaAvg(list, 5), ao12 = wcaAvg(list, 12);
+  const avgTps = list.reduce((a, s) => a + (s.tps || 0), 0) / list.length;
+  $('kpiBest').textContent = fmtShortTime(best);
+  $('kpiAo5').textContent = ao5 != null ? fmtShortTime(ao5) : '—';
+  $('kpiAo12').textContent = ao12 != null ? fmtShortTime(ao12) : '—';
+  $('kpiTps').textContent = avgTps > 0 ? avgTps.toFixed(1) : '—';
+
+  const spark = $('sparkWrap');
+  if (list.length >= 2) {
+    spark.hidden = false;
+    const recent = list.slice(-16);
+    const W = 280, H = 52, pad = 6;
+    const min = Math.min(...recent.map((s) => s.ms)), max = Math.max(...recent.map((s) => s.ms));
+    const span = Math.max(100, max - min);
+    const mean = recent.reduce((a, s) => a + s.ms, 0) / recent.length;
+    const xAt = (i) => pad + (i / (recent.length - 1)) * (W - pad * 2);
+    const yAt = (ms) => H - pad - ((ms - min) / span) * (H - pad * 2);
+    const pts = recent.map((s, i) => `${xAt(i).toFixed(1)},${yAt(s.ms).toFixed(1)}`).join(' ');
+    const area = `${pad},${H - pad} ${pts} ${(W - pad).toFixed(1)},${H - pad}`;
+    const meanY = yAt(mean).toFixed(1);
+    const dots = recent.map((s, i) => {
+      const isPb = s.ms === best;
+      return `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(s.ms).toFixed(1)}" r="${isPb ? 3.8 : 2.5}" fill="${isPb ? 'var(--good)' : 'var(--accent)'}"><title>${fmtShortTime(s.ms)} · ${s.turns} turns (${(s.tps || 0).toFixed(1)} TPS)</title></circle>`;
+    }).join('');
+    spark.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-label="Solve times trend chart">
+      <line x1="${pad}" y1="${meanY}" x2="${W - pad}" y2="${meanY}" stroke="var(--line)" stroke-dasharray="3 3" stroke-width="1"/>
+      <polygon points="${area}" fill="var(--accent)" opacity="0.1"/>
+      <polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      ${dots}
+    </svg>`;
+  } else {
+    spark.hidden = true;
+  }
+
+  const log = $('solveLog');
+  log.innerHTML = '';
+  const latest = list.slice(-5).reverse();
+  latest.forEach((s, idx) => {
+    const num = list.length - idx;
+    const isPb = s.ms === best;
+    log.append(el('div', { class: 'solve-item' },
+      el('span', { class: 'idx' }, `#${num}`),
+      el('span', { class: 'tm' + (isPb ? ' pb' : '') }, fmtTime(s.ms)),
+      el('span', { class: 'meta' }, `${plural(s.turns, 'turn')}${s.tps ? ` · ${s.tps.toFixed(1)} TPS` : ''}`),
+    ));
+  });
+}
 
 // ---------- stage furniture ----------
 let toastTimer = 0;
@@ -156,7 +291,7 @@ function toast(msg, ms = 2600) {
   t.textContent = msg; t.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms);
 }
-const DEFAULT_CAPTION = { play: 'Drag a face to turn it. Drag the background to look around.', solve: 'Drag a face to turn it. Drag the background to look around.', setup: 'Click a sticker to paint it. Drag to look around.', learn: 'Drag a face to turn it. Drag the background to look around.' };
+const DEFAULT_CAPTION = { play: 'Drag a face to turn it. Drag the background to look around.', solve: 'Drag a face to turn it. Drag the background to look around.', guide: 'Follow the 3D arrows, press Play, or drag the cube to practise this step.', setup: 'Click a sticker to paint it. Drag to look around.', learn: 'Drag a face to turn it. Drag the background to look around.' };
 function showMove(m) {
   const g = $('glyph');
   g.textContent = m.name;
@@ -175,35 +310,137 @@ function refreshMini() {
 function updatePill() {
   const p = $('stagePill');
   if (tab === 'setup') p.innerHTML = '<b>Editing</b> position';
+  else if (tab === 'guide') p.innerHTML = `<b>Guide</b> · ${currentGuideStep().short}`;
   else if (ctx === practice && learn.open) p.innerHTML = `<b>${learn.open.drill ? 'Drill' : learn.open.item.name}</b>`;
   else if (main.P.isSolved(main.f)) p.innerHTML = '<b>Solved</b>';
-  else p.innerHTML = `<b>${main.P.countMoves(main.history)}</b> turns`;
+  else {
+    const n = main.P.countMoves(main.history);
+    p.innerHTML = `<b>${n}</b> ${n === 1 ? 'turn' : 'turns'}`;
+  }
 }
 function display() {
   if (tab === 'setup' && draft) { view.setPuzzle(main.P); view.setState(draft, zeros(main.P)); } else { view.setPuzzle(ctx.P); view.setState(ctx.f, ctx.mask); }
   refreshMini(); updatePill(); refreshHint();
 }
 
-// ---------- timer ----------
+// ---------- timer (with optional 15s WCA inspection + live TPS) ----------
 const timer = {
-  state: 'idle', t0: 0, ms: 0, raf: 0,
-  draw() { $('timer').textContent = fmtTime(this.state === 'running' ? performance.now() - this.t0 : this.ms); },
-  loop() { cancelAnimationFrame(this.raf); const f = () => { if (this.state !== 'running') return; this.draw(); this.raf = requestAnimationFrame(f); }; f(); },
-  arm() { this.state = 'armed'; this.ms = 0; this.draw(); },
-  reset() { this.state = 'idle'; this.ms = 0; this.draw(); },
-  userMove() { if (this.state === 'armed') { this.state = 'running'; this.t0 = performance.now(); this.loop(); } },
-  assist() { if (this.state === 'armed' || this.state === 'running') { this.ms = this.state === 'running' ? performance.now() - this.t0 : 0; this.state = 'assisted'; this.draw(); } },
+  state: 'idle', t0: 0, ms: 0, raf: 0, inspect0: 0, cue8: false, cue12: false, penalty: 0,
+  stopLoop() { cancelAnimationFrame(this.raf); this.raf = 0; },
+  draw() {
+    const card = $('hudCard'), hint = $('inspectHint'), tps = $('tpsBadge');
+    card.dataset.state = this.state;
+    if (this.state === 'inspecting') {
+      const elapsed = (performance.now() - this.inspect0) / 1000;
+      const rem = 15 - elapsed;
+      if (elapsed >= 8 && !this.cue8) { this.cue8 = true; audio.beep(760, 0.08); }
+      if (elapsed >= 12 && !this.cue12) { this.cue12 = true; audio.beep(1020, 0.11); }
+      if (rem > 0) {
+        $('timer').textContent = Math.ceil(rem).toString().padStart(2, '0') + 's';
+        hint.textContent = rem <= 3 ? 'Turn now!' : 'Inspecting…';
+        hint.hidden = false;
+        this.penalty = 0;
+      } else if (rem > -2) {
+        $('timer').textContent = '+2s';
+        hint.textContent = '+2s penalty';
+        hint.hidden = false;
+        this.penalty = 2000;
+      } else {
+        $('timer').textContent = 'DNF';
+        hint.textContent = 'Inspection exceeded';
+        hint.hidden = false;
+        this.penalty = 2000;
+      }
+      tps.hidden = true;
+      return;
+    }
+    hint.hidden = true;
+    const curMs = this.state === 'running' ? (performance.now() - this.t0) + this.penalty : this.ms;
+    $('timer').textContent = fmtTime(curMs);
+    const turns = main ? main.P.countMoves(main.history) : 0;
+    if ((this.state === 'running' || this.state === 'done') && turns > 0 && curMs >= 200) {
+      tps.textContent = `${(turns / (curMs / 1000)).toFixed(1)} TPS`;
+      tps.hidden = false;
+    } else {
+      tps.hidden = true;
+    }
+  },
+  loop() {
+    this.stopLoop();
+    const f = () => {
+      if (this.state !== 'running' && this.state !== 'inspecting') return;
+      this.draw();
+      this.raf = requestAnimationFrame(f);
+    };
+    f();
+  },
+  arm() {
+    this.stopLoop();
+    this.ms = 0; this.penalty = 0; this.cue8 = false; this.cue12 = false;
+    if (settings.inspect) {
+      this.state = 'inspecting';
+      this.inspect0 = performance.now();
+      this.loop();
+    } else {
+      this.state = 'armed';
+      this.draw();
+    }
+  },
+  reset() { this.stopLoop(); this.state = 'idle'; this.ms = 0; this.penalty = 0; this.draw(); },
+  userMove() {
+    if (this.state === 'armed' || this.state === 'inspecting') {
+      this.state = 'running';
+      this.t0 = performance.now();
+      this.loop();
+    }
+  },
+  assist() {
+    if (this.state === 'armed' || this.state === 'inspecting' || this.state === 'running') {
+      this.stopLoop();
+      this.ms = this.state === 'running' ? (performance.now() - this.t0) + this.penalty : 0;
+      this.state = 'assisted';
+      this.draw();
+    }
+  },
   finish() {
-    if (this.state === 'running') { this.ms = performance.now() - this.t0; this.state = 'done'; this.draw(); return { timed: true, ms: this.ms }; }
+    if (this.state === 'running') {
+      this.stopLoop();
+      this.ms = (performance.now() - this.t0) + this.penalty;
+      this.state = 'done';
+      this.draw();
+      return { timed: true, ms: this.ms, penalty: this.penalty };
+    }
     return { timed: false };
   },
 };
+
+function renderMoveTape() {
+  const box = $('moveTapeBox'), tape = $('moveTape');
+  const hist = main.history;
+  box.hidden = !hist.length;
+  if (!hist.length) return;
+  const recent = hist.slice(-24);
+  tape.innerHTML = '';
+  for (const m of recent) tape.append(el('span', {}, m));
+  tape.scrollTop = tape.scrollHeight;
+}
+
 function updateHud() {
   $('moveCount').textContent = plural(main.P.countMoves(main.history), 'turn');
   const solved = main.P.isSolved(main.f);
-  $('playStatus').textContent = { idle: solved ? 'Solved' : 'Free play', armed: 'Timer starts on your first turn', running: 'Solving', assisted: 'Solver helped, timer stopped', done: 'Solved' }[timer.state];
+  $('playStatus').textContent = {
+    idle: solved ? 'Solved' : 'Free play',
+    armed: 'Timer starts on your first turn',
+    inspecting: 'Inspecting · turn to start',
+    running: 'Solving',
+    assisted: 'Solver helped, timer stopped',
+    done: 'Solved',
+  }[timer.state];
   $('btnUndo').disabled = !main.history.length; $('btnRedo').disabled = !main.redo.length;
   $('scrambleBox').hidden = !scrambleText; $('scrambleText').textContent = scrambleText;
+  $('btnInspect').setAttribute('aria-pressed', String(settings.inspect));
+  timer.draw();
+  renderMoveTape();
   updatePill();
 }
 
@@ -242,14 +479,27 @@ function afterChange(c, source) {
       if (!s && (source === 'user' || source === 'player')) main.work++;
       if (s && !main.solved && source !== 'scramble') {
         const info = timer.finish(); info.turns = main.P.countMoves(main.history);
+        if (info.timed && info.ms > 0) {
+          recordSolve(main.P.N, {
+            ms: Math.round(info.ms),
+            turns: info.turns,
+            tps: info.ms >= 100 ? +(info.turns / (info.ms / 1000)).toFixed(2) : 0,
+            scramble: scrambleText,
+            ts: Date.now(),
+          });
+        }
         // a real solve gets a flourish; turning a face and turning it back does not
         const earned = info.timed || ((source === 'user' || source === 'player') && main.work >= 6);
-        if (earned) { const c = main; view.whenIdle().then(() => { if (c === main && main.P.isSolved(main.f)) celebrate(info); }); }
+        if (earned) { const cur = main; view.whenIdle().then(() => { if (cur === main && main.P.isSolved(main.f)) celebrate(info); }); }
       }
       if (s) main.work = 0;
       main.solved = s;
     }
     updateHud(); persist();
+  } else if (c === guideCube) {
+    if (source === 'user' && guideP && guideP.playing) guideP.pause();
+    if (source !== 'set' && guideP) guideP.sync();
+    guideChanged(source);
   } else {
     if (source === 'user' && learnP && learnP.playing) learnP.pause();
     if (source !== 'set' && learnP) learnP.sync();
@@ -257,7 +507,11 @@ function afterChange(c, source) {
   }
 }
 function celebrate(info) {
-  if (!reducedMotion()) view.spin();
+  if (!reducedMotion()) {
+    view.spin();
+    if (view.burst) view.burst();
+  }
+  audio.chime();
   toast(info.timed ? `Solved in ${fmtTime(info.ms)} with ${plural(info.turns, 'turn')}` : 'Solved', 3600);
 }
 function userMove(name) { if (tab !== 'setup' && ctx.P.MOVES[name]) execute([name], { source: 'user' }); }
@@ -285,66 +539,65 @@ let persistTimer = 0;
 function persist() { clearTimeout(persistTimer); const c = main; persistTimer = setTimeout(() => store.set(cubeKey(c.P.N), Array.from(c.f)), 400); }
 
 // ---------- sequence player: plays a move list, and follows along when you turn by hand ----------
-// A wide turn, a whole-cube turn or a half turn takes more than one drag or key press by hand.
-// These are the positions in between, so following along does not count them as mistakes.
-const singles = new Map();
-function singleFor(P) {
-  if (!singles.has(P)) {
-    const t = [{}, {}, {}];
-    for (const m of Object.values(P.MOVES)) if (m.layers.length === 1 && Math.abs(m.turns) === 1) t[m.axis][m.layers[0] + ',' + m.turns] = m.name;
-    singles.set(P, t);
-  }
-  return singles.get(P);
-}
-function partWay(P, here, name) {
-  const SINGLE = singleFor(P), m = P.MOVES[name], steps = m.amount === 2 ? 2 : 1, out = [];
-  for (const dir of m.amount === 2 ? [1, -1] : [Math.sign(m.turns)]) {
-    let combos = [[]];
-    for (let j = 0; j < m.layers.length; j++) combos = combos.flatMap((c) => Array.from({ length: steps + 1 }, (_, k) => [...c, k]));
-    for (const c of combos) {
-      if (c.every((k) => k === 0) || c.every((k) => k === steps)) continue;
-      let f = here;
-      c.forEach((k, j) => { for (let t = 0; t < k; t++) f = P.apply(f, SINGLE[m.axis][m.layers[j] + ',' + dir]); });
-      out.push(f);
-    }
-  }
-  return out;
-}
 class Player {
-  constructor(c, moves, onChange) {
-    this.c = c; this.moves = moves; this.onChange = onChange || (() => {});
+  constructor(c, moves, onChange, { allowLoop = false } = {}) {
+    this.c = c; this.moves = moves; this.onChange = onChange || (() => {}); this.allowLoop = allowLoop;
     this.states = [c.f]; this.masks = [c.mask];
     const P = c.P;
     for (const n of moves) { this.states.push(P.apply(this.states[this.states.length - 1], n)); this.masks.push(P.apply(this.masks[this.masks.length - 1], n)); }
-    this.index = 0; this.playing = false; this.offPath = false; this.half = false; this.token = 0;
+    this.index = 0; this.playing = false; this.offPath = false; this.half = false; this.halfInfo = null; this.token = 0;
   }
   get length() { return this.moves.length; }
   get stuck() { return this.offPath || this.half; }
-  set(i) { this.index = i; this.offPath = false; this.half = false; this.onChange(); }
+  set(i) { this.index = i; this.offPath = false; this.half = false; this.halfInfo = null; this.onChange(); }
   /** Work out where the cube is along the sequence after any change. */
   sync() {
     const f = this.c.f, n = this.length, P = this.c.P;
-    if (f.length !== this.states[0].length) { this.offPath = true; this.half = false; this.onChange(); return; }
+    if (f.length !== this.states[0].length) { this.offPath = true; this.half = false; this.halfInfo = null; this.onChange(); return; }
     for (const i of [this.index, this.index + 1, this.index - 1]) if (i >= 0 && i <= n && P.equal(f, this.states[i])) return this.set(i);
     for (let i = 0; i <= n; i++) if (P.equal(f, this.states[i])) return this.set(i);
     const nx = this.moves[this.index];
-    this.half = !!nx && partWay(P, this.states[this.index], nx).some((s) => P.equal(f, s));
+    this.halfInfo = nx ? partWayTurn(P, this.states[this.index], f, nx) : null;
+    this.half = !!this.halfInfo;
     this.offPath = !this.half;
     this.onChange();
   }
   step(dir) {
-    if (ctx !== this.c || this.stuck) return Promise.resolve();
+    if (ctx !== this.c || this.offPath) return Promise.resolve();
+    if (this.half) {
+      if (dir > 0 && this.halfInfo) return execute([this.halfInfo.move.name], { source: 'player' });
+      if (dir < 0) {
+        const last = this.c.history[this.c.history.length - 1], P = this.c.P;
+        if (last && P.equal(P.apply(this.c.f, P.invertMove(last)), this.states[this.index])) {
+          return execute([P.invertMove(last)], { source: 'player' });
+        }
+        this.jump(this.index);
+        return Promise.resolve();
+      }
+      return Promise.resolve();
+    }
     if (dir > 0 && this.index < this.length) return execute([this.moves[this.index]], { source: 'player' });
     if (dir < 0 && this.index > 0) return execute([this.c.P.invertMove(this.moves[this.index - 1])], { source: 'player' });
     return Promise.resolve();
   }
   async play() {
-    if (this.playing || ctx !== this.c || this.stuck) return;
+    if (this.playing || ctx !== this.c || this.offPath) return;
     if (this.index >= this.length) this.jump(0);
     const my = ++this.token;
     this.playing = true; this.onChange();
-    if (this.index === 0) await sleep(220);
-    while (this.playing && my === this.token && this.index < this.length && !this.stuck) {
+    if (this.index === 0 && !this.half) await sleep(220);
+    while (this.playing && my === this.token && !this.offPath) {
+      if (this.index >= this.length) {
+        if (this.allowLoop && settings.loop) {
+          await sleep(750);
+          if (!this.playing || my !== this.token) return;
+          setCube(this.c, this.states[0], this.masks[0], 'jump');
+          this.set(0);
+          await sleep(220);
+          continue;
+        }
+        break;
+      }
       await this.step(1);
       if (my !== this.token) return;
       await sleep(Math.max(24, settings.speed * 0.16));
@@ -358,16 +611,58 @@ class Player {
     this.set(i);
   }
 }
+const ROT_UI = {
+  x:    { dir: '\u2191', action: 'Tilt cube back',     desc: 'Bring front face to top' },
+  "x'": { dir: '\u2193', action: 'Tilt cube forward',  desc: 'Bring top face to front' },
+  x2:   { dir: '\u21c5', action: 'Flip whole cube',    desc: 'Flip top to bottom (2\u00d7)' },
+  y:    { dir: '\u2190', action: 'Rotate cube left',   desc: 'Clockwise from top' },
+  "y'": { dir: '\u2192', action: 'Rotate cube right',  desc: 'Counter-clockwise from top' },
+  y2:   { dir: '\u21c4', action: 'Turn cube around',   desc: 'Half turn horizontally (2\u00d7)' },
+  z:    { dir: '\u21bb', action: 'Roll cube right',    desc: 'Roll whole cube clockwise' },
+  "z'": { dir: '\u21ba', action: 'Roll cube left',     desc: 'Roll counter-clockwise' },
+  z2:   { dir: '\u21bb', action: 'Flip cube sideways', desc: 'Roll upside down (2\u00d7)' },
+};
+
+let rotActionKey = '';
+function updateRotAction(p) {
+  const box = $('rotAction');
+  if (!box) return;
+  const active = p && ctx === p.c && !p.offPath && !p.playing && p.index < p.length;
+  const target = active ? (p.half && p.halfInfo ? p.halfInfo.move : p.c.P.MOVES[p.moves[p.index]]) : null;
+  if (!target || !target.isRotation) {
+    box.hidden = true;
+    rotActionKey = '';
+    return;
+  }
+  const origName = p.moves[p.index];
+  const isHalf = !!(p.half && p.halfInfo);
+  const key = `${target.name}|${origName}|${isHalf ? p.halfInfo.badge || 'h' : ''}`;
+  box.hidden = false;
+  if (key === rotActionKey) return;
+  rotActionKey = key;
+  const ui = ROT_UI[target.name] || { dir: '\u21bb', action: 'Rotate whole cube', desc: p.c.P.describe(target.name) };
+  box.classList.toggle('half', isHalf);
+  $('rotTag').textContent = isHalf && p.halfInfo.badge ? `Whole cube \u00b7 ${p.halfInfo.badge} left` : 'Whole cube';
+  $('rotDesc').textContent = isHalf ? `1 turn left to finish ${origName}` : ui.desc;
+  const btn = $('btnRotStep');
+  btn.title = `${isHalf ? 'Finish' : ui.action}: ${p.c.P.describe(target.name)}`;
+  btn.setAttribute('aria-label', `${ui.action} (${target.name})`);
+  btn.innerHTML = `<span class="rot-arrow" aria-hidden="true">${ui.dir}</span><span>${isHalf ? 'Finish rotation' : ui.action}</span><span class="rot-code">${target.name}</span>`;
+}
+
 /** Arrows on the 3D cube for the next turn of whatever sequence is being followed. */
 function refreshHint() {
-  if (!view || !view.setHint) return;
   const p = activePlayer();
-  const show = settings.arrows && p && ctx === p.c && !p.stuck && !p.playing && p.index < p.length;
-  view.setHint(show ? p.c.P.MOVES[p.moves[p.index]] : null);
+  updateRotAction(p);
+  if (!view || !view.setHint) return;
+  const show = settings.arrows && p && ctx === p.c && !p.offPath && !p.playing && p.index < p.length;
+  if (!show) return view.setHint(null, null);
+  if (p.half && p.halfInfo) return view.setHint(p.halfInfo.move, p.halfInfo.badge);
+  view.setHint(p.c.P.MOVES[p.moves[p.index]], null);
 }
-const activePlayer = () => (tab === 'solve' ? solveP : tab === 'learn' && learn.open && !(learn.open.drill && (!learn.open.drill.revealed || learn.open.drill.state === 'done')) ? learnP : null);
+const activePlayer = () => (tab === 'solve' ? solveP : tab === 'guide' ? guideP : tab === 'learn' && learn.open && !(learn.open.drill && (!learn.open.drill.revealed || learn.open.drill.state === 'done')) ? learnP : null);
 
-function makeTransport(host, getP) {
+function makeTransport(host, getP, { showLoop = false } = {}) {
   host.innerHTML = '';
   const bar = el('i'), nextLine = el('div', { class: 'next-line' });
   const btn = (title, ic, fn) => el('button', { class: 'btn icon', type: 'button', title, 'aria-label': title, html: icon(ic), onclick: fn });
@@ -376,31 +671,43 @@ function makeTransport(host, getP) {
   const bPrev = btn('Step back (Left arrow)', 'prev', withP((p) => { p.pause(); p.step(-1); }));
   const bPlay = el('button', { class: 'btn primary grow', type: 'button', onclick: withP((p) => (p.playing ? p.pause() : p.play())) });
   const bNext = btn('Step forward (Right arrow)', 'next', withP((p) => { p.pause(); p.step(1); }));
-  const bHint = btn('Show the next turn on the cube', 'bulb', withP((p) => { const n = p.moves[p.index]; if (n && !p.stuck) view.nudge(p.c.P.MOVES[n]); }));
+  const bHint = btn('Show the next turn on the cube', 'bulb', withP((p) => {
+    if (p.offPath || p.index >= p.length) return;
+    const m = p.half && p.halfInfo ? p.halfInfo.move : p.c.P.MOVES[p.moves[p.index]];
+    if (m) view.nudge(m);
+  }));
   const speed = el('input', { type: 'range', min: 0, max: SPEEDS.length - 1, step: 1, 'aria-label': 'Playback speed' });
   speed.addEventListener('input', () => { settings.speed = SPEEDS[+speed.value]; saveSettings(); });
-  const arrows = switchEl('Arrows on the cube', settings.arrows, (on) => { settings.arrows = on; saveSettings(); for (const t of [solveUI.transport, learn.transport]) if (t) t.update(); refreshHint(); });
+  const arrows = switchEl('Arrows on the cube', settings.arrows, (on) => { settings.arrows = on; saveSettings(); for (const t of [solveUI.transport, learn.transport, guideUI.transport]) if (t) t.update(); refreshHint(); });
+  const loopSw = showLoop ? switchEl('Loop', settings.loop, (on) => { settings.loop = on; saveSettings(); }) : null;
   host.append(
     el('div', { class: 'progress-bar' }, bar), nextLine,
     el('div', { class: 'row' }, bFirst, bPrev, bPlay, bNext, bHint),
     el('div', { class: 'speed' }, el('span', {}, 'Slow'), speed, el('span', {}, 'Fast')),
-    el('div', { class: 'transport-opts' }, arrows),
+    el('div', { class: 'transport-opts' }, arrows, loopSw),
   );
   return {
     update() {
       const p = getP(); if (!p) return;
       const end = p.index >= p.length;
       bar.style.width = (p.length ? (p.index / p.length) * 100 : 100) + '%';
-      bPlay.innerHTML = p.playing ? icon('pause') + 'Pause' : icon('play') + (end ? 'Replay' : p.index ? 'Continue' : 'Play');
-      bPlay.disabled = p.stuck;
+      bPlay.innerHTML = p.playing ? icon('pause') + 'Pause' : icon('play') + (end ? 'Replay' : p.index || p.half ? 'Continue' : 'Play');
+      bPlay.disabled = p.offPath;
       bFirst.disabled = p.index === 0 && !p.stuck;
-      bPrev.disabled = p.stuck || p.index === 0;
-      bNext.disabled = p.stuck || end; bHint.disabled = p.stuck || end;
-      const n = p.moves[p.index], words = n ? p.c.P.describe(n) : '';
-      nextLine.innerHTML = p.offPath ? 'Off the sequence.' : p.half ? `<span class="k">Part way</span>Finish the turn:<b>${n}</b>${words}` : end ? `All ${plural(p.length, 'move')} done.` : `<span class="k">Next</span><b>${n}</b>${words}<span class="n">${p.index + 1} / ${p.length}</span>`;
+      bPrev.disabled = p.offPath || (p.index === 0 && !p.half);
+      bNext.disabled = p.offPath || end; bHint.disabled = p.offPath || end;
+      const n = p.moves[p.index], mv = n ? p.c.P.MOVES[n] : null, words = n ? p.c.P.describe(n) : '';
+      const hi = p.half ? p.halfInfo : null;
+      nextLine.title = hi ? `${hi.badge ? hi.badge + ' left' : 'Part way'} (${hi.move.name}) to finish ${n} — ${p.c.P.describe(hi.move.name)}` : words;
+      const halfHtml = hi
+        ? `<span class="k">Part way</span>${hi.badge ? `<span class="cd-pill">${hi.badge} left</span>` : ''}<b>${hi.move.name}</b><span class="w">${hi.move.isRotation ? 'whole cube \u00b7 ' : ''}to finish ${n}</span><span class="n">${p.index + 1} / ${p.length}</span>`
+        : `<span class="k">Part way</span><span class="w">Finish: <b>${n}</b> ${words}</span>`;
+      const nextK = mv && mv.isRotation ? '<span class="k rot">Whole cube</span>' : '<span class="k">Next</span>';
+      nextLine.innerHTML = p.offPath ? 'Off the sequence.' : p.half ? halfHtml : end ? `All ${plural(p.length, 'move')} done.` : `${nextK}<b>${n}</b><span class="w">${words}</span><span class="n">${p.index + 1} / ${p.length}</span>`;
       let si = SPEEDS.indexOf(settings.speed); if (si < 0) si = 4;
       speed.value = si;
       arrows.querySelector('input').checked = settings.arrows;
+      if (loopSw) loopSw.querySelector('input').checked = settings.loop;
     },
   };
 }
@@ -412,15 +719,38 @@ const PAD_GROUPS = {
   3: [['Faces', 'U D L R F B'], ['Slices', 'M E S'], ['Wide', 'u d l r f b'], ['Rotate', 'x y z']],
   4: [['Faces', 'U D L R F B'], ['Wide', 'Uw Dw Lw Rw Fw Bw'], ['Inner', '2U 2D 2L 2R 2F 2B'], ['Slices', 'M E S'], ['Rotate', 'x y z']],
 };
+const QUICK_SEQS = {
+  2: [['Sexy', "R U R' U'"], ['Sune', "R U R' U R U2 R'"], ['T-Perm', "R U R' U' R' F R2 U' R' U' R U R' F'"]],
+  3: [['Sexy', "R U R' U'"], ['Sune', "R U R' U R U2 R'"], ['T-Perm', "R U R' U' R' F R2 U' R' U' R U R' F'"], ['Checker', 'M2 E2 S2'], ['Cube in Cube', "F L F U' R U F2 L2 U' L' B D' B' L2 U"]],
+  4: [['Sexy', "R U R' U'"], ['Checker', 'R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2'], ['PLL Parity', '2R2 U2 2R2 Uw2 2R2 Uw2']],
+};
 function renderPad() {
   const P = main.P, pad = $('pad');
   pad.innerHTML = '';
+  pad.dataset.mod = padMod;
   for (const [label, bases] of PAD_GROUPS[P.N]) {
     const row = el('div', { class: 'pad-group' }, el('span', {}, label));
-    for (const b of bases.split(' ')) row.append(el('button', { type: 'button', title: P.describe(b).replace(/, clockwise$/, ''), onclick: () => userMove(b + padMod) }, b));
+    for (const b of bases.split(' ')) {
+      const attrs = { type: 'button', title: P.describe(b).replace(/, clockwise$/, ''), onclick: () => userMove(b + padMod) };
+      if (/^[UDLRFB]$/.test(b)) attrs['data-face'] = b;
+      row.append(el('button', attrs, b));
+    }
     pad.append(row);
   }
   $('algInput').placeholder = { 2: "R U R' U'  or  (R U R' U')3", 3: "R U R' U'  or  (R U R' U')3", 4: "Rw U2 2R' U2  or  (R U R' U')3" }[P.N];
+  const qs = $('quickSeqs');
+  qs.innerHTML = '';
+  for (const [name, seq] of QUICK_SEQS[P.N]) {
+    qs.append(el('button', {
+      class: 'chip', type: 'button', title: seq,
+      onclick: () => {
+        $('algInput').value = seq;
+        $('algError').hidden = true;
+        const p = main.P.parseAlg(seq);
+        if (p.moves.length) execute(p.moves, { source: 'user', duration: Math.min(settings.speed, 220) });
+      },
+    }, name));
+  }
 }
 function initPlay() {
   $('btnScramble').innerHTML = icon('shuffle') + 'Scramble';
@@ -428,15 +758,32 @@ function initPlay() {
   $('btnScramble').onclick = scramble;
   $('btnReset').onclick = resetCube;
   $('btnUndo').onclick = undo; $('btnRedo').onclick = redo;
+  $('btnInspect').onclick = () => {
+    settings.inspect = !settings.inspect;
+    saveSettings();
+    if (timer.state === 'armed' || timer.state === 'inspecting') timer.arm();
+    updateHud();
+    toast(settings.inspect ? '15s WCA inspection enabled' : 'Instant timer mode');
+  };
   $('btnCopyScramble').onclick = async () => {
     try { await navigator.clipboard.writeText(scrambleText); toast('Scramble copied'); } catch (_) { toast('Copy is blocked here. Select the text instead.'); }
+  };
+  $('btnCopyHistory').onclick = async () => {
+    try { await navigator.clipboard.writeText(main.history.join(' ')); toast('Move history copied'); } catch (_) { toast('Copy is blocked here.'); }
+  };
+  $('btnClearStats').onclick = () => {
+    store.set(statsKey(main.P.N), []);
+    renderStats();
+    toast(`${main.P.N}×${main.P.N} session stats cleared`);
   };
   $('padMod').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     padMod = b.dataset.mod;
+    $('pad').dataset.mod = padMod;
     for (const x of $('padMod').children) x.setAttribute('aria-pressed', String(x === b));
   });
   renderPad();
+  renderStats();
   $('algForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const p = main.P.parseAlg($('algInput').value), err = $('algError');
@@ -468,6 +815,7 @@ const METHOD_NOTES = {
     beginner: 'Reduction, then the 3\u00d73 finish with only the two-look algorithms. About 130 turns.',
   },
 };
+const STAGE_COLORS = ['#4b68ff', '#10b15a', '#ff8412', '#e2223a', '#8b5cf6', '#06b6d4', '#eab308', '#ec4899'];
 const methodOf = () => (main.P.N === 2 ? (settings.method2 === 'layers' ? 'layers' : 'fewest') : settings.method === 'layers' ? 'fewest' : settings.method);
 function clearSolution() {
   if (solveP) solveP.pause();
@@ -483,8 +831,8 @@ async function runSolve() {
   solveP = null; solveUI.status = 'working'; renderSolve();
   const snapshot = main.f, run = ++solveRun;
   const res = await solver.solve(main.f, { method: methodOf(), crossColor: settings.cross });
-  if (run !== solveRun) return; // a newer request replaced this one
-  if (main.f !== snapshot) { // the cube moved on while we were thinking
+  if (run !== solveRun) return;
+  if (main.f !== snapshot) {
     if (solveUI.status === 'working') { solveUI.status = 'idle'; if (tab === 'solve') renderSolve(); }
     return;
   }
@@ -508,21 +856,48 @@ function renderSolve() {
   $('crossSel').value = String(settings.cross);
   const out = $('solveOut');
   out.innerHTML = '';
-  solveUI.chips = []; solveUI.rows = []; solveUI.banner = null;
+  solveUI.chips = []; solveUI.rows = []; solveUI.barSegs = []; solveUI.banner = null;
   $('solveTransport').hidden = !(solveUI.status === 'ready' && solveP);
   $('btnSolve').disabled = solveUI.status === 'working';
-  $('btnSolve').textContent = solveUI.status === 'ready' ? 'Solve again from this position' : 'Solve from this position';
+  $('btnSolve').textContent = solveUI.status === 'ready' ? 'Solve again' : 'Solve cube';
   if (solveUI.status === 'working') { out.append(el('div', { class: 'empty' }, N === 4 ? 'Working it out\u2026 The first 4\u00d74 solve builds its tables, which takes a few seconds.' : 'Working it out\u2026')); return; }
   if (solveUI.status === 'error') { out.append(el('div', { class: 'banner bad' }, el('span', {}, solveUI.error))); return; }
   if (solveUI.status !== 'ready' || !solveP) {
     out.append(el('div', { class: 'empty' }, main.P.isSolved(main.f)
-      ? 'The cube is already solved. Scramble it on the Play tab, or paint your own position on the Set up tab.'
+      ? 'The cube is already solved. Press Scramble above, or paint your own position on the Set up tab.'
       : 'Press Solve to get a move-by-move route from this exact position. Play it, step through it, or turn the cube yourself and it follows along.'));
+    out.append(el('div', { class: 'guide-cta-banner' },
+      el('span', {}, 'New to cubing? Learn Daisy, Cross, CFOP & Roux step by step.'),
+      el('button', { class: 'btn sm primary', type: 'button', onclick: () => setTab('guide') }, 'Open Guide')));
     return;
   }
   const res = solveUI.result, turns = main.P.countMoves(res.moves);
-  out.append(el('div', { class: 'summary' }, el('strong', {}, plural(turns, 'turn')),
-    el('span', { class: 'note' }, `${res.stages.length > 1 ? plural(res.stages.length, 'stage') + ' · ' : ''}found in ${res.ms < 10 ? res.ms.toFixed(1) : Math.round(res.ms)} ms`)));
+  const copySol = el('button', {
+    class: 'btn sm', type: 'button', title: 'Copy full solution moves',
+    onclick: async () => {
+      try { await navigator.clipboard.writeText(res.moves.join(' ')); toast('Solution copied'); } catch (_) { toast('Copy is blocked here.'); }
+    },
+  }, 'Copy');
+  out.append(el('div', { class: 'summary' },
+    el('div', { class: 'summary-main' },
+      el('strong', {}, plural(turns, 'turn')),
+      el('span', { class: 'note' }, `${res.stages.length > 1 ? plural(res.stages.length, 'stage') + ' · ' : ''}found in ${res.ms < 10 ? res.ms.toFixed(1) : Math.round(res.ms)} ms`)),
+    copySol));
+  // Proportional color-coded stage breakdown bar
+  if (res.stages.length > 1 && res.moves.length > 0) {
+    const bar = el('div', { class: 'stage-bar', 'aria-hidden': 'true' });
+    let off = 0;
+    res.stages.forEach((st, k) => {
+      const segEl = el('i', {
+        style: `flex:${Math.max(1, st.moves.length)};background:${STAGE_COLORS[k % STAGE_COLORS.length]}`,
+        title: `${st.label}: ${plural(st.moves.length, 'move')}`,
+      });
+      solveUI.barSegs.push({ el: segEl, to: off + st.moves.length });
+      off += st.moves.length;
+      bar.append(segEl);
+    });
+    out.append(bar);
+  }
   solveUI.banner = el('div', { hidden: true });
   out.append(solveUI.banner);
   let i = 0;
@@ -545,8 +920,12 @@ function renderSolve() {
 function updateSolveProgress() {
   const p = solveP;
   if (!p || tab !== 'solve' || solveUI.status !== 'ready') return;
-  solveUI.chips.forEach((c, i) => { c.className = 'mv' + (i < p.index ? ' done' : i === p.index && !p.stuck ? ' next' : ''); });
+  solveUI.chips.forEach((c, i) => {
+    const isRot = p.c.P.MOVES[p.moves[i]] && p.c.P.MOVES[p.moves[i]].isRotation;
+    c.className = 'mv' + (isRot ? ' rot' : '') + (i < p.index ? ' done' : i === p.index && !p.offPath ? (p.half ? ' next half' : ' next') : '');
+  });
   for (const r of solveUI.rows) r.row.className = 'stage-row' + (p.index >= r.to ? ' past' : p.index >= r.from ? ' now' : '');
+  for (const s of solveUI.barSegs) s.el.className = p.index >= s.to ? 'st-done' : '';
   const b = solveUI.banner;
   if (b) {
     b.hidden = false; b.innerHTML = '';
@@ -573,6 +952,220 @@ function initSolve() {
   });
   $('crossSel').addEventListener('change', () => { settings.cross = +$('crossSel').value; saveSettings(); if (solveUI.status !== 'idle') clearSolution(); });
   $('btnSolve').onclick = runSolve;
+  $('btnSolveScramble').innerHTML = icon('shuffle') + 'Scramble';
+  $('btnSolveScramble').onclick = () => {
+    scramble();
+    renderSolve();
+  };
+}
+
+// ---------- Guide tab (Interactive step-by-step tutorials: Beginner Daisy, CFOP, Roux) ----------
+function currentGuideMethod() { return GUIDE_METHOD_MAP.get(guideUI.method) || GUIDE_METHODS[0]; }
+function currentGuideStep() {
+  const m = currentGuideMethod();
+  const idx = Math.max(0, Math.min(guideUI.step, m.steps.length - 1));
+  guideUI.step = idx;
+  return m.steps[idx];
+}
+function loadGuideStep({ keepAnatomy = false } = {}) {
+  const step = currentGuideStep();
+  if (guideP) guideP.pause();
+  if (!keepAnatomy) guideUI.anatomyPart = 'all';
+  if (guideUI.variant >= step.variants.length) guideUI.variant = 0;
+  guideUI.setup = setupGuideStep(step, {
+    variantIndex: guideUI.variant,
+    focus: settings.guideFocus,
+    anatomyPart: guideUI.anatomyPart,
+  });
+  guideUI.reached = false;
+  guideP = null;
+  setCube(guideCube, guideUI.setup.f, guideUI.setup.mask, 'set');
+  guideP = new Player(guideCube, guideUI.setup.moves, updateGuideProgress, { allowLoop: true });
+  renderGuide();
+  resetCaption();
+}
+function renderGuide() {
+  const m = currentGuideMethod(), step = currentGuideStep(), total = m.steps.length;
+  const seg = $('guideMethodSeg');
+  if (!seg.childElementCount) {
+    for (const gm of GUIDE_METHODS) {
+      seg.append(el('button', {
+        type: 'button', 'data-gmethod': gm.id,
+        onclick: () => {
+          if (guideUI.method === gm.id) return;
+          guideUI.method = gm.id; guideUI.step = 0; guideUI.variant = 0;
+          settings.guideMethod = gm.id; settings.guideStep = 0; saveSettings();
+          loadGuideStep();
+        },
+      }, gm.label));
+    }
+  }
+  for (const b of seg.children) b.setAttribute('aria-pressed', String(b.dataset.gmethod === m.id));
+  $('guideMethodNote').textContent = m.summary;
+  $('guideSizeNote').hidden = main.P.N === 3;
+  const doneCnt = m.steps.filter((s) => guideDone.has(s.id)).length;
+  $('guideProgressLabel').textContent = `${m.label} · ${plural(total, 'step')}`;
+  $('guideProgressCount').textContent = `${doneCnt} / ${total} completed`;
+  $('guideBar').style.width = (total ? (doneCnt / total) * 100 : 0) + '%';
+
+  const stepsHost = $('guideSteps');
+  stepsHost.innerHTML = '';
+  m.steps.forEach((s, idx) => {
+    const done = guideDone.has(s.id);
+    const pill = el('button', {
+      class: 'guide-step-pill' + (done ? ' done' : ''), type: 'button', role: 'listitem',
+      'aria-current': idx === guideUI.step ? 'step' : null,
+      onclick: () => {
+        guideUI.step = idx; guideUI.variant = 0;
+        settings.guideStep = idx; saveSettings();
+        loadGuideStep();
+      },
+    },
+    el('span', { class: 'num' }, done ? '\u2713' : String(idx + 1)),
+    el('span', {}, s.short));
+    stepsHost.append(pill);
+  });
+
+  const host = $('guideCard');
+  host.innerHTML = '';
+  guideUI.chips = []; guideUI.transport = null; guideUI.banner = null;
+  if (!guideUI.setup) return;
+
+  const lesson = el('div', { class: 'guide-lesson' });
+  lesson.append(
+    el('div', { class: 'guide-kicker' },
+      el('span', {}, `Step ${guideUI.step + 1} of ${total} · ${m.badge}`),
+      guideDone.has(step.id) ? el('span', { style: 'color: var(--good)' }, '\u2713 Completed') : null),
+    el('h3', {}, step.title),
+    el('div', { class: 'guide-goal' }, el('strong', {}, 'Goal:'), step.goalText),
+    el('p', { class: 'note' }, step.why),
+    el('div', { class: 'guide-tip' }, el('strong', {}, 'Tip: '), step.tip),
+  );
+
+  if (step.anatomy) {
+    const parts = [['all', 'All pieces'], ['centres', 'Centres (6)'], ['edges', 'Edges (12)'], ['corners', 'Corners (8)']];
+    lesson.append(
+      el('div', { class: 'stack' },
+        el('h2', {}, 'Highlight on 3D cube'),
+        el('div', { class: 'chips' }, parts.map(([id, lbl]) => el('button', {
+          class: 'chip sm', type: 'button', 'aria-pressed': String(guideUI.anatomyPart === id),
+          onclick: () => {
+            guideUI.anatomyPart = id;
+            loadGuideStep({ keepAnatomy: true });
+          },
+        }, lbl)))));
+  }
+
+  if (step.variants.length > 1) {
+    lesson.append(
+      el('div', { class: 'stack' },
+        el('h2', {}, 'Practice case'),
+        el('div', { class: 'chips' }, step.variants.map((v, vi) => el('button', {
+          class: 'chip sm', type: 'button', 'aria-pressed': String(guideUI.variant === vi),
+          onclick: () => { guideUI.variant = vi; loadGuideStep({ keepAnatomy: step.anatomy }); },
+        }, v.label)))));
+  }
+
+  guideUI.chips = guideUI.setup.moves.map((n, i) => el('button', {
+    class: 'mv', type: 'button', title: P3.describe(n),
+    onclick: () => guideP && guideP.jump(i),
+  }, n));
+  lesson.append(el('div', { class: 'stack' }, el('h2', {}, 'Guided moves (click any step or turn by hand)'), el('div', { class: 'mvs' }, guideUI.chips)));
+
+  guideUI.banner = el('div', { hidden: true });
+  const tr = el('div', { class: 'transport' });
+  const focusChk = el('input', { type: 'checkbox', id: 'chkGuideFocus' });
+  focusChk.checked = settings.guideFocus;
+  focusChk.addEventListener('change', () => {
+    settings.guideFocus = focusChk.checked; saveSettings();
+    loadGuideStep({ keepAnatomy: step.anatomy });
+  });
+  const goStep = (delta) => {
+    const nextIdx = Math.max(0, Math.min(total - 1, guideUI.step + delta));
+    if (nextIdx === guideUI.step) return;
+    guideUI.step = nextIdx; guideUI.variant = 0;
+    settings.guideStep = nextIdx; saveSettings();
+    loadGuideStep();
+  };
+
+  put(lesson,
+    guideUI.banner,
+    tr,
+    el('div', { class: 'row wrap' },
+      el('button', { class: 'btn sm', type: 'button', onclick: () => loadGuideStep({ keepAnatomy: step.anatomy }) }, 'Reset lesson'),
+      !step.anatomy ? el('label', { class: 'check', for: 'chkGuideFocus' }, focusChk, 'Highlight key pieces') : null),
+    el('div', { class: 'guide-nav' },
+      el('button', { class: 'btn sm', type: 'button', disabled: guideUI.step === 0, onclick: () => goStep(-1) }, '\u2190 Previous step'),
+      guideUI.step < total - 1
+        ? el('button', { class: 'btn sm primary', type: 'button', onclick: () => goStep(1) }, `Next: ${m.steps[guideUI.step + 1].short} \u2192`)
+        : el('button', { class: 'btn sm primary', type: 'button', onclick: () => { setTab('play'); scramble(); toast('Your turn! Scramble ready.'); } }, 'Try a full solve \u2192')),
+  );
+  host.append(lesson);
+  guideUI.transport = makeTransport(tr, () => guideP, { showLoop: true });
+  updateGuideProgress();
+  updatePill();
+}
+function updateGuideProgress() {
+  const p = guideP, step = currentGuideStep(), m = currentGuideMethod();
+  if (!p || tab !== 'guide') return;
+  guideUI.chips.forEach((c, i) => {
+    const isRot = p.c.P.MOVES[p.moves[i]] && p.c.P.MOVES[p.moves[i]].isRotation;
+    c.className = 'mv' + (isRot ? ' rot' : '') + (i < p.index ? ' done' : i === p.index && !p.offPath ? (p.half ? ' next half' : ' next') : '');
+  });
+  const b = guideUI.banner;
+  if (b) {
+    b.hidden = false; b.innerHTML = '';
+    if (guideUI.reached) {
+      b.className = 'banner good';
+      const hasNext = guideUI.step < m.steps.length - 1;
+      b.append(
+        el('span', {}, hasNext ? `${step.short} complete! Ready for the next step.` : 'Cube solved! You completed the whole method.'),
+        el('button', { class: 'btn sm', type: 'button', onclick: () => loadGuideStep({ keepAnatomy: step.anatomy }) }, 'Again'),
+        hasNext ? el('button', { class: 'btn sm primary', type: 'button', onclick: () => { guideUI.step++; guideUI.variant = 0; settings.guideStep = guideUI.step; saveSettings(); loadGuideStep(); } }, 'Next step') : null);
+    } else if (p.offPath) {
+      b.className = 'banner warn';
+      b.append(
+        el('span', {}, 'Off the guided moves—keep going if you want to solve this step your own way, or Undo / Reset.'),
+        el('button', { class: 'btn sm', type: 'button', onclick: undo, disabled: !guideCube.history.length }, 'Undo'),
+        el('button', { class: 'btn sm', type: 'button', onclick: () => loadGuideStep({ keepAnatomy: step.anatomy }) }, 'Reset'));
+    } else b.hidden = true;
+  }
+  if (guideUI.transport) guideUI.transport.update();
+  refreshHint();
+}
+function guideChanged(source) {
+  if (source === 'set' || !guideUI.setup) { updateGuideProgress(); return; }
+  const step = currentGuideStep(), m = currentGuideMethod();
+  const reachedNow = guideStepReached(step, guideCube.f, guideUI.setup.target);
+  if (reachedNow && !guideUI.reached) {
+    guideUI.reached = true;
+    const newlyDone = !guideDone.has(step.id);
+    guideDone.add(step.id);
+    saveGuideDone();
+    audio.chime();
+    if (guideUI.step === m.steps.length - 1 && !reducedMotion() && view.burst) {
+      view.whenIdle().then(() => { if (tab === 'guide' && guideUI.reached) { view.burst(); view.spin(); } });
+    }
+    if (newlyDone) {
+      // Refresh progress count & green checkmark pill without tearing down active transport
+      const doneCnt = m.steps.filter((s) => guideDone.has(s.id)).length;
+      $('guideProgressCount').textContent = `${doneCnt} / ${m.steps.length} completed`;
+      $('guideBar').style.width = (m.steps.length ? (doneCnt / m.steps.length) * 100 : 0) + '%';
+      const pills = $('guideSteps').children;
+      if (pills[guideUI.step]) {
+        pills[guideUI.step].classList.add('done');
+        const num = pills[guideUI.step].querySelector('.num');
+        if (num) num.textContent = '\u2713';
+      }
+    }
+  } else if (!reachedNow) {
+    guideUI.reached = false;
+  }
+  updateGuideProgress();
+  updatePill();
+}
+function initGuide() {
+  // Lesson loads lazily when the user enters the Guide tab so startup stays on main cube
 }
 
 // ---------- Set up tab ----------
@@ -617,6 +1210,11 @@ function commitDraft() {
   setCube(main, draft, null, 'set');
   draftDirty = false;
 }
+function validCentres3(arr) {
+  const centres = [0, 1, 2, 3, 4, 5].map((k) => arr[k * 9 + 4]);
+  const ok = new Set(centres).size === 6 && centres.every((c) => c < 6) && P3.validate(P3.solvedState().map((c) => centres[c])).ok;
+  return ok ? centres : null;
+}
 function initSetup() {
   const host = $('editNet');
   host.innerHTML = netSVG({ n: main.P.N, label: 'Unfolded cube map. Click a sticker to paint it.' });
@@ -627,13 +1225,15 @@ function initSetup() {
   host.addEventListener('pointermove', (e) => { if (painting && e.buttons) hit(e); });
   window.addEventListener('pointerup', () => { painting = false; });
   $('edBlank').onclick = () => setDraft(draft.map((c, i) => (main.P.isFixedCentre(i) ? c : 6)));
-  $('edSolved').onclick = () => setDraft(main.P.N === 3 ? draft.map((_, i) => draft[((i / 9) | 0) * 9 + 4]) : main.P.solvedState());
+  $('edSolved').onclick = () => {
+    if (main.P.N !== 3) { setDraft(main.P.solvedState()); return; }
+    const centres = validCentres3(draft);
+    setDraft(centres ? P3.solvedState().map((c) => centres[c]) : P3.solvedState());
+  };
   $('edRandom').onclick = () => {
     if (main.P.N !== 3) { setDraft(main.P.randomState()); return; }
-    const r = randomState(), centres = [0, 1, 2, 3, 4, 5].map((k) => draft[k * 9 + 4]);
-    // keep the painted centres if they are a real set; otherwise use the standard colours
-    const ok = new Set(centres).size === 6 && centres.every((c) => c < 6) && P3.validate(P3.solvedState().map((c) => centres[c])).ok;
-    setDraft(ok ? r.map((c) => centres[c]) : r);
+    const r = randomState(), centres = validCentres3(draft);
+    setDraft(centres ? r.map((c) => centres[c]) : r);
   };
   $('edRevert').onclick = () => setDraft(main.f, false);
   $('edSolve').onclick = () => { commitDraft(); setTab('solve'); runSolve(); };
@@ -682,9 +1282,6 @@ function renderList() {
   $('btnDrill').innerHTML = icon('shuffle') + 'Drill';
   $('btnDrill').hidden = learn.cat === 'patterns';
   const all = itemsIn(learn.cat), done = all.filter((i) => learned.has(i.id)).length;
-  $('learnCount').textContent = plural(all.length, learn.cat === 'patterns' ? 'pattern' : 'algorithm');
-  $('learnDone').textContent = `${done} learned`;
-  $('learnBar').style.width = (all.length ? (done / all.length) * 100 : 0) + '%';
   const q = learn.q.trim().toLowerCase(), host = $('algGroups');
   host.innerHTML = '';
   let shown = 0;
@@ -701,6 +1298,10 @@ function renderList() {
     }
     host.append(el('div', { class: 'stack' }, el('div', { class: 'group-head' }, el('h2', {}, g.group), el('span', {}, String(items.length))), list));
   }
+  const unit = learn.cat === 'patterns' ? 'pattern' : 'algorithm';
+  $('learnCount').textContent = q ? `${shown} of ${plural(all.length, unit)}` : plural(all.length, unit);
+  $('learnDone').textContent = `${done} learned`;
+  $('learnBar').style.width = (all.length ? (done / all.length) * 100 : 0) + '%';
   if (!shown) host.append(el('div', { class: 'empty' }, `Nothing in ${cat.label} matches \u201c${learn.q}\u201d.`));
 }
 
@@ -724,7 +1325,7 @@ function resetCase() {
   o.setup = setupFor(o.item, { alg: o.item.algs[o.algIndex], focus: settings.focus, auf: o.drill ? o.drill.auf : 0 });
   learnP = null;
   setCube(practice, o.setup.f, o.setup.mask, 'set');
-  learnP = new Player(practice, o.setup.moves, updateLearnProgress);
+  learnP = new Player(practice, o.setup.moves, updateLearnProgress, { allowLoop: !o.drill });
 }
 function stepItem(delta) {
   const list = itemsIn(learn.cat), i = list.indexOf(learn.open.item);
@@ -768,13 +1369,16 @@ function renderDetail() {
   put(host, learn.banner, tr, el('div', { class: 'row wrap' },
     el('button', { class: 'btn sm', type: 'button', onclick: () => { resetCase(); updateLearnProgress(); } }, 'Reset position'),
     it.focus !== 'all' ? el('label', { class: 'check', for: 'chkFocus' }, focusChk, 'Grey out stickers that don\u2019t matter') : null));
-  learn.transport = makeTransport(tr, () => learnP);
+  learn.transport = makeTransport(tr, () => learnP, { showLoop: true });
   updateLearnProgress();
 }
 function updateLearnProgress() {
   const p = learnP, o = learn.open;
   if (!p || !o || tab !== 'learn') return;
-  learn.chips.forEach((c, i) => { c.className = 'mv' + (i < p.index ? ' done' : i === p.index && !p.stuck ? ' next' : ''); });
+  learn.chips.forEach((c, i) => {
+    const isRot = p.c.P.MOVES[p.moves[i]] && p.c.P.MOVES[p.moves[i]].isRotation;
+    c.className = 'mv' + (isRot ? ' rot' : '') + (i < p.index ? ' done' : i === p.index && !p.offPath ? (p.half ? ' next half' : ' next') : '');
+  });
   const b = learn.banner;
   if (b && !o.drill) {
     b.hidden = false; b.innerHTML = '';
@@ -862,8 +1466,10 @@ function learnChanged(source) {
       const timed = d.state === 'running';
       d.ms = timed ? performance.now() - d.t0 : 0;
       d.state = 'done';
+      cancelAnimationFrame(drillRaf);
       if (timed && (d.best == null || d.ms < d.best)) d.best = d.ms;
       d.revealed = true;
+      audio.chime();
       view.whenIdle().then(() => { if (learn.open === o && tab === 'learn') renderDetail(); });
     }
   }
@@ -875,39 +1481,40 @@ function initLearn() {
   $('btnDrill').onclick = startDrill;
 }
 
-// ---------- tabs, keys, tools ----------
+// ---------- tabs, theme, studio appearance, keys, tools ----------
 function setTab(name) {
   if (name === tab) return;
-  for (const p of [solveP, learnP]) if (p) p.pause();
+  for (const p of [solveP, learnP, guideP]) if (p) p.pause();
   tab = name;
   for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', String(b.dataset.tab === name));
-  for (const p of ['play', 'solve', 'setup', 'learn']) $('pane-' + p).hidden = p !== name;
+  for (const p of ['play', 'solve', 'guide', 'setup', 'learn']) $('pane-' + p).hidden = p !== name;
   view.setMode(name === 'setup' ? 'paint' : 'turn');
-  ctx = name === 'learn' && learn.open ? practice : main;
+  ctx = name === 'learn' && learn.open ? practice : name === 'guide' ? guideCube : main;
   if (name === 'setup') { if (!draftDirty || !draft || draft.length !== main.f.length) { draft = Uint8Array.from(main.f); draftDirty = false; } renderSetup(); }
   if (name === 'solve') renderSolve();
+  if (name === 'guide') { if (!guideP) loadGuideStep(); else renderGuide(); }
   if (name === 'learn') renderLearn();
-  if (name === 'play') updateHud();
+  if (name === 'play') { updateHud(); renderStats(); }
   display(); resetCaption();
   refreshHint(); cam.onTab();
-  store.set('tab', name);
 }
 
 /** Switch to the 2x2, 3x3 or 4x4. Each size keeps its own cube while you are away. */
 function setSize(n) {
   if (!SIZES.includes(n) || n === main.P.N) { renderSizeSeg(); return; }
-  for (const p of [solveP, learnP]) if (p) p.pause();
+  for (const p of [solveP, learnP, guideP]) if (p) p.pause();
   persist();
   clearTimeout(persistTimer); store.set(cubeKey(main.P.N), Array.from(main.f));
   settings.size = n; saveSettings();
   main = mainFor(n);
-  if (ctx !== practice) ctx = main;
+  if (ctx !== practice && ctx !== guideCube) ctx = main;
   scrambleText = ''; timer.reset();
   clearSolution();
   draft = null; draftDirty = false;
-  renderPad(); renderSizeSeg();
+  renderPad(); renderSizeSeg(); renderStats();
   if (tab === 'setup') { draft = Uint8Array.from(main.f); renderSetup(); }
   if (tab === 'solve') renderSolve();
+  if (tab === 'guide') renderGuide();
   if (tab === 'learn') renderLearn();
   updateHud(); display(); resetCaption();
   solver.warm(n);
@@ -916,27 +1523,112 @@ function setSize(n) {
 function renderSizeSeg() {
   for (const b of $('sizeSeg').children) b.setAttribute('aria-pressed', String(+b.dataset.size === main.P.N));
 }
+
+function isDarkTheme() {
+  const attr = document.documentElement.getAttribute('data-theme');
+  return attr ? attr === 'dark' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+}
+function applyTheme(mode) {
+  settings.theme = mode;
+  saveSettings();
+  if (mode === 'auto') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', mode);
+  syncThemeUI();
+}
+function syncThemeUI() {
+  const dark = isDarkTheme();
+  if (view.setTheme) view.setTheme(dark); else view.setShadow(dark ? 0.75 : 0.42);
+  $('toolTheme').innerHTML = icon(dark ? 'sun' : 'moon');
+  $('toolTheme').title = dark ? 'Switch to light studio theme' : 'Switch to dark obsidian theme';
+  for (const b of $('themeSeg').children) b.setAttribute('aria-pressed', String(b.dataset.theme === settings.theme));
+}
+
 function initChrome() {
   document.querySelector('.tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setTab(b.dataset.tab); });
   $('minimap').innerHTML = netSVG({ n: main.P.N });
   miniSvg = $('minimap').firstElementChild;
   $('sizeSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setSize(+b.dataset.size); });
   renderSizeSeg();
+
+  // Studio appearance popover
+  const pop = $('stylePop'), finishGrid = $('finishGrid');
+  const syncFinishUI = () => {
+    for (const b of finishGrid.children) b.setAttribute('aria-pressed', String(b.dataset.finish === settings.finish));
+  };
+  for (const f of FINISHES) {
+    finishGrid.append(el('button', {
+      class: 'finish-btn', type: 'button', 'data-finish': f.id, title: f.desc, 'aria-pressed': String(f.id === settings.finish),
+      onclick: () => {
+        settings.finish = f.id; saveSettings();
+        if (view.setFinish) view.setFinish(f.id);
+        syncFinishUI();
+      },
+    }, el('i', { class: `finish-dot f-${f.id}`, 'aria-hidden': 'true' }), el('span', {}, f.label)));
+  }
+  if (view.setFinish) view.setFinish(settings.finish);
+
+  const setExplodeUI = (pct) => {
+    const v = Math.max(0, Math.min(100, Math.round(pct)));
+    $('explodeRange').value = String(v);
+    $('explodeVal').textContent = `${v}%`;
+    $('toolExplode').setAttribute('aria-pressed', String(v > 0));
+    if (view.setExplode) view.setExplode(v / 100);
+  };
+  $('explodeRange').addEventListener('input', (e) => setExplodeUI(+e.target.value));
+  $('themeSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (b) applyTheme(b.dataset.theme);
+  });
+  $('btnCelebrateDemo').onclick = () => {
+    if (view.burst) view.burst();
+    if (!reducedMotion()) view.spin();
+    audio.chime();
+  };
+  const togglePop = (force) => {
+    const open = force != null ? force : pop.hidden;
+    pop.hidden = !open;
+    $('toolStyle').setAttribute('aria-expanded', String(open));
+  };
+  $('btnCloseStyle').onclick = () => togglePop(false);
+  document.addEventListener('pointerdown', (e) => {
+    if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('#toolStyle')) togglePop(false);
+  });
+
   const syncTools = () => {
     $('toolMap').setAttribute('aria-pressed', String(settings.map)); $('minimap').hidden = !settings.map;
     $('toolSound').setAttribute('aria-pressed', String(settings.sound)); $('toolSound').innerHTML = icon(settings.sound ? 'sound' : 'mute');
+    $('toolOrbit').setAttribute('aria-pressed', String(!!view.autoOrbit));
   };
+  $('toolStyle').innerHTML = icon('style');
+  $('toolExplode').innerHTML = icon('explode');
+  $('toolOrbit').innerHTML = icon('orbit');
   $('toolMap').innerHTML = icon('map'); $('toolFlip').innerHTML = icon('flip'); $('toolHome').innerHTML = icon('home');
+
+  $('toolStyle').onclick = () => togglePop();
+  $('toolExplode').onclick = () => setExplodeUI((view.explode || 0) > 0.05 ? 0 : 72);
+  $('toolOrbit').onclick = () => {
+    if (view.setAutoOrbit) view.setAutoOrbit(!view.autoOrbit);
+    syncTools();
+  };
+  $('toolTheme').onclick = () => applyTheme(isDarkTheme() ? 'light' : 'dark');
   $('toolMap').onclick = () => { settings.map = !settings.map; saveSettings(); syncTools(); };
   $('toolSound').onclick = () => { settings.sound = !settings.sound; saveSettings(); syncTools(); audio.unlock(); audio.click(); };
   $('toolFlip').onclick = () => view.flipCamera();
-  $('toolHome').onclick = () => view.resetCamera();
+  $('toolHome').onclick = () => { if (view.setAutoOrbit) view.setAutoOrbit(false); syncTools(); view.resetCamera(); };
+  $('btnRotStep').onclick = () => {
+    const p = activePlayer();
+    if (!p || ctx !== p.c || p.offPath || p.playing || p.index >= p.length) return;
+    const target = p.half && p.halfInfo ? p.halfInfo.move : p.c.P.MOVES[p.moves[p.index]];
+    if (target && target.isRotation) execute([target.name], { source: 'user' });
+  };
   syncTools();
+
   const unlock = () => audio.unlock();
   window.addEventListener('pointerdown', unlock, { passive: true });
   window.addEventListener('keydown', unlock);
 
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !pop.hidden) { togglePop(false); return; }
     const t = e.target, k = e.key, low = k.toLowerCase();
     if (t && t.matches && t.matches('input, textarea, select')) return;
     if ((e.ctrlKey || e.metaKey) && low === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
@@ -952,35 +1644,30 @@ function initChrome() {
     else if ('xyz'.includes(low)) { e.preventDefault(); userMove(low + (e.shiftKey ? "'" : '')); }
   });
 
-  // keep the shadow in step with the page theme
-  const theme = () => {
-    const attr = document.documentElement.getAttribute('data-theme');
-    const dark = attr ? attr === 'dark' : window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
-    view.setShadow(dark ? 0.75 : 0.42);
-  };
-  theme();
-  new MutationObserver(theme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', theme);
+  // apply initial theme & keep in sync with OS preference and data-theme mutations
+  if (settings.theme !== 'auto') document.documentElement.setAttribute('data-theme', settings.theme);
+  syncThemeUI();
+  new MutationObserver(syncThemeUI).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncThemeUI);
 }
 
 // ---------- camera: scan a real cube, then follow its turns ----------
 const cam = (() => {
-  const STILL = 8;            // steady frames (about 0.7 s) before a face is captured
-  const SEEN_RUN = 4;         // identical readings before a turn counts
+  const STILL = 8;
+  const SEEN_RUN = 4;
   let camera = null, raf = 0, lastT = 0, sig = '';
   const st = {
-    mode: 'off',              // off · starting · scan · follow · setup · learn · error
-    error: '', note: '',      // error text; a one-off note for the card
-    scan: null,               // the scan in progress
-    means: store.get('camColours', null), // this cube's six colours under this light, from the last scan
+    mode: 'off',
+    error: '', note: '',
+    scan: null,
+    means: store.get('camColours', null),
     seen: null, seenKey: '', seenRun: 0, actedKey: '',
     status: 'look', say: '', synced: false, lostAt: 0,
-    trail: [],                // screen states your cube may still be catching up with
+    trail: [],
     applying: false,
   };
-  const P = () => main.P;
   const allowFor = (N) => (N >= 4 ? 2 : N === 3 ? 1 : 0);
-  const modeForTab = () => (tab === 'setup' ? 'setup' : tab === 'learn' ? 'learn' : 'follow');
+  const modeForTab = () => (tab === 'setup' ? 'setup' : (tab === 'learn' || tab === 'guide') ? 'learn' : 'follow');
   const errText = (e) => {
     const inFrame = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
     if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError' || e.name === 'NotSupported' || e.name === 'InsecureContext')) {
@@ -993,7 +1680,6 @@ const cam = (() => {
     return 'The camera could not start (' + ((e && e.name) || 'unknown error') + ').';
   };
 
-  // ---- on and off ----
   async function turnOn(then) {
     if (camera && camera.on) { if (then) then(); return true; }
     st.mode = 'starting'; st.error = ''; render(true);
@@ -1001,9 +1687,11 @@ const cam = (() => {
       if (!camera) camera = createCamera($('camVideo'));
       await camera.start();
     } catch (e) {
+      if (st.mode === 'off') return false;
       st.mode = 'error'; st.error = errText(e); $('camSwitch').checked = false; render(true);
       return false;
     }
+    if (st.mode === 'off') { camera.stop(); return false; }
     $('camSwitch').checked = true;
     st.mode = modeForTab();
     if (then) then();
@@ -1025,7 +1713,6 @@ const cam = (() => {
     tick();
   }
 
-  // ---- one look through the camera ----
   function tick() {
     if (!camera || !camera.ready) return;
     const { w, h } = camera.size;
@@ -1037,7 +1724,6 @@ const cam = (() => {
     render();
   }
 
-  // ---- scanning ----
   function startScan() {
     const go = () => {
       st.scan = { N: main.P.N, step: 0, caps: [], prev: null, still: 0, armed: false, hist: [], live: null, flash: 0 };
@@ -1066,7 +1752,6 @@ const cam = (() => {
     const lastLabs = sc.caps[sc.caps.length - 1].labs;
     const differ = labs.filter((l, i) => dist(l, lastLabs[i]) > 20).length;
     if (differ < Math.ceil(S * 0.34)) return false;
-    // on a 3x3 every face has its own centre colour
     if (sc.N === 3) return sc.caps.every((c) => dist(c.labs[4], labs[4]) > 16);
     return true;
   }
@@ -1102,7 +1787,6 @@ const cam = (() => {
   }
   function cancelScan() { st.scan = null; st.mode = modeForTab(); refreshHint(); render(true); }
 
-  // ---- following your turns ----
   function tickFollow() {
     const Pz = main.P, N = Pz.N, sample = camera.sample(N);
     if (!sample) return;
@@ -1114,9 +1798,8 @@ const cam = (() => {
     const unsure = seen.filter((x) => x < 0).length, allow = allowFor(N);
     if (st.seenRun < SEEN_RUN || unsure > allow) { if (st.seenRun >= SEEN_RUN * 4 && unsure > allow) setStatus('look'); return; }
     if (view.busy || key === st.actedKey) return;
-    if (tab === 'solve' && solveUI.status === 'working') return;   // wait for the route before following turns
+    if (tab === 'solve' && solveUI.status === 'working') return;
     st.actedKey = key;
-    // is your cube still catching up with a turn made on screen?
     const now = frontColours(Pz, main.f);
     if (st.trail.length && !sameish(seen, now, allow)) {
       const t = st.trail.find((x) => sameish(seen, frontColours(Pz, x.f), allow));
@@ -1139,16 +1822,13 @@ const cam = (() => {
   }
   function setStatus(kind, extra) { st.status = kind; st.statusExtra = extra || null; render(); }
 
-  // ---- drawing on the video ----
   function draw(cells) {
     const ov = $('camOverlay'), g = ov.getContext('2d'), gd = camera.guide();
     g.clearRect(0, 0, ov.width, ov.height);
     if (!gd.side) return;
     const N = st.mode === 'scan' && st.scan ? st.scan.N : main.P.N, cell = gd.side / N, lw = Math.max(2, gd.side / 140);
-    // darken around the square
     g.fillStyle = 'rgba(4, 6, 10, 0.5)';
     g.beginPath(); g.rect(0, 0, ov.width, ov.height); g.roundRect(gd.x, gd.y, gd.side, gd.side, cell * 0.18); g.fill('evenodd');
-    // the square and its grid
     const flash = st.scan && performance.now() - st.scan.flash < 350;
     g.lineWidth = lw * (flash ? 2.5 : 1.4); g.strokeStyle = flash ? '#46d08f' : 'rgba(255,255,255,0.95)';
     g.beginPath(); g.roundRect(gd.x, gd.y, gd.side, gd.side, cell * 0.18); g.stroke();
@@ -1156,7 +1836,6 @@ const cam = (() => {
     g.beginPath();
     for (let k = 1; k < N; k++) { g.moveTo(gd.x + k * cell, gd.y); g.lineTo(gd.x + k * cell, gd.y + gd.side); g.moveTo(gd.x, gd.y + k * cell); g.lineTo(gd.x + gd.side, gd.y + k * cell); }
     g.stroke();
-    // what the camera reads in each cell
     if (cells) cells.forEach((c, i) => {
       const cx = gd.x + (i % N + 0.5) * cell, cy = gd.y + (Math.floor(i / N) + 0.5) * cell, r = cell * 0.13;
       g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2);
@@ -1167,26 +1846,31 @@ const cam = (() => {
       }
       else { g.lineWidth = lw; g.strokeStyle = 'rgba(255,255,255,0.7)'; g.setLineDash([lw * 2, lw * 2]); g.stroke(); g.setLineDash([]); }
     });
-    // holding still: a ring fills up until the face is taken
     if (st.mode === 'scan' && st.scan && st.scan.armed && st.scan.still > 1) {
       const f = Math.min(1, st.scan.still / STILL);
       g.lineWidth = lw * 2.2; g.strokeStyle = '#46d08f';
       g.beginPath(); g.arc(gd.x + gd.side - cell * 0.02, gd.y + cell * 0.02, cell * 0.16, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); g.stroke();
     }
-    // the next turn, drawn on your own cube
     if (st.mode === 'follow' && settings.arrows) {
       const p = activePlayer();
-      if (p && p.c === main && !p.stuck && p.index < p.length) drawArrows(g, gd, N, main.P.MOVES[p.moves[p.index]]);
+      if (p && p.c === main && !p.offPath && p.index < p.length) {
+        const mv = p.half && p.halfInfo ? p.halfInfo.move : main.P.MOVES[p.moves[p.index]];
+        const bg = p.half && p.halfInfo ? p.halfInfo.badge : null;
+        drawArrows(g, gd, N, mv, bg);
+      }
     }
   }
-  function drawArrows(g, gd, N, move) {
+  function drawArrows(g, gd, N, move, badgeText = null) {
     const cell = gd.side / N, cx = gd.x + gd.side / 2, cy = gd.y + gd.side / 2;
     const X = (x) => cx + x * cell, Y = (y) => cy - y * cell;
+    let badged = false;
     for (const it of arrowsFor(main.P, move)) {
-      if (it.face !== 2) continue; // only the side facing the camera
-      for (const [colour, wide] of [['rgba(255,255,255,0.95)', 1.7], ['#14161d', 1]]) {
+      if (it.face !== 2) continue;
+      const fillCol = move.isRotation ? '#9333ea' : '#2860ff';
+      const rimCol = move.isRotation ? 'rgba(247,232,255,0.95)' : 'rgba(220,250,255,0.95)';
+      for (const [colour, wide] of [['rgba(7,11,22,0.72)', 2.05], [rimCol, 1.55], [fillCol, 1]]) {
         g.strokeStyle = g.fillStyle = colour; g.lineCap = 'round'; g.lineJoin = 'round';
-        const w = cell * 0.17 * wide, hw = cell * 0.27 * (wide > 1 ? 1.25 : 1), hl = cell * 0.36 * (wide > 1 ? 1.15 : 1);
+        const w = cell * 0.16 * wide, hw = cell * 0.27 * (wide > 1 ? 1.22 : 1), hl = cell * 0.36 * (wide > 1 ? 1.12 : 1);
         g.lineWidth = w;
         let tip, dir;
         if (it.kind === 'line') {
@@ -1197,7 +1881,6 @@ const cam = (() => {
           g.beginPath(); g.moveTo(...a); g.lineTo(tip[0] - d[0] * hl * 0.9, tip[1] - d[1] * hl * 0.9); g.stroke();
         } else {
           const r = Math.max(0.62, N * 0.3) * cell, a0 = 0.42 * Math.PI, a1 = a0 + 1.42 * Math.PI;
-          // canvas y points down, so a counter-clockwise turn of the face runs the other way on screen
           const sgn = it.ccw ? -1 : 1, ang = (a) => sgn * a;
           g.beginPath(); g.arc(cx, cy, r, ang(a0), ang(a1 - 0.12), !it.ccw ? false : true); g.stroke();
           const e = ang(a1);
@@ -1208,17 +1891,27 @@ const cam = (() => {
         const n = [-dir[1], dir[0]], b = [tip[0] - dir[0] * hl, tip[1] - dir[1] * hl];
         g.beginPath(); g.moveTo(...tip); g.lineTo(b[0] + n[0] * hw, b[1] + n[1] * hw); g.lineTo(b[0] - n[0] * hw, b[1] - n[1] * hw); g.closePath(); g.fill();
       }
-      if (it.double) { // "2" for a half turn, written the right way round on the mirrored picture
-        const at = it.kind === 'arc' ? [cx, cy] : [X(it.at[0] - it.dir[1] * 0.42), Y(it.at[1] + it.dir[0] * 0.42)];
+      const bLabel = badgeText != null ? String(badgeText) : (it.double ? '2' : null);
+      if (bLabel && !badged) {
+        badged = true;
+        const isOne = bLabel === '1';
+        let at;
+        if (it.kind === 'arc') at = [cx, cy];
+        else {
+          let px = -it.dir[1], py = it.dir[0];
+          if (it.at[0] * px + it.at[1] * py > 0) { px = -px; py = -py; }
+          at = [X(it.at[0] + px * 0.44), Y(it.at[1] + py * 0.44)];
+        }
         g.save(); g.translate(at[0], at[1]); g.scale(-1, 1);
-        g.fillStyle = '#14161d'; g.beginPath(); g.arc(0, 0, cell * 0.2, 0, Math.PI * 2); g.fill();
-        g.fillStyle = '#fff'; g.font = `700 ${Math.round(cell * 0.26)}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('2', 0, cell * 0.02);
+        g.fillStyle = isOne ? '#061812' : '#090e1c'; g.beginPath(); g.arc(0, 0, cell * 0.23, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = isOne ? '#e0fff3' : '#d8fbff'; g.lineWidth = Math.max(2, cell * 0.03); g.stroke();
+        g.fillStyle = isOne ? '#0fb978' : '#2458ff'; g.beginPath(); g.arc(0, 0, cell * 0.19, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#fff'; g.font = `800 ${Math.round(cell * 0.26)}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(bLabel, 0, cell * 0.02);
         g.restore();
       }
     }
   }
 
-  // ---- the card ----
   const mini = (cols, N) => el('div', { class: 'mini', style: `grid-template-columns: repeat(${N}, 1fr)` }, cols.map((c) => el('i', { class: c == null ? '' : c < 0 ? 'kq' : 'k' + c })));
   function render(force) {
     const box = $('cam');
@@ -1228,7 +1921,7 @@ const cam = (() => {
     let title = 'Camera', say = '', more = '', dot = '', faces = [], actions = [];
     const btn = (label, fn, cls = 'sm') => el('button', { class: 'btn ' + cls, type: 'button', onclick: fn }, label);
     if (st.mode === 'error') { title = 'Camera off'; say = st.error; dot = 'bad'; actions = [btn('Close', () => { st.mode = 'off'; render(true); })]; }
-    else if (st.mode === 'starting') { title = 'Starting the camera\u2026'; say = 'Your browser may ask for permission first.'; }
+    else if (st.mode === 'starting') { title = 'Starting the camera\u2026'; say = 'Your browser may ask for permission first.'; actions = [btn('Cancel', turnOff, 'sm quiet')]; }
     else if (scanning) {
       const step = SCAN_STEPS[Math.min(sc.step, 5)];
       title = `Scan · side ${Math.min(sc.step + 1, 6)} of 6`;
@@ -1260,7 +1953,8 @@ const cam = (() => {
           say = `Next <b>${next}</b> ${main.P.describe(next).toLowerCase()}.`;
           more = invisible ? 'The camera can\u2019t see this turn from the front. Press \u2192 or Step forward once you\u2019ve made it.' : 'Make it on your cube; the screen follows.';
         } else if (p && p.half) {
-          say = `Part way. Finish the turn: <b>${p.moves[p.index]}</b>.`;
+          const hi = p.halfInfo;
+          say = hi ? `Part way (${hi.badge === '1' ? '1 turn left' : 'almost there'}): make <b>${hi.move.name}</b> to finish <b>${p.moves[p.index]}</b>.` : `Part way. Finish the turn: <b>${p.moves[p.index]}</b>.`;
           more = 'Or turn it back, and the screen goes back too.';
         } else if (p && p.offPath) {
           dot = 'warn'; say = 'That turn wasn\u2019t on the route.';
@@ -1329,7 +2023,6 @@ const cam = (() => {
 })();
 
 // ---------- boot ----------
-// three.js ships beside the page; the CDNs are only a fallback if that copy is missing.
 const THREE_FALLBACKS = [
   'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js',
   'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js',
@@ -1349,11 +2042,12 @@ const hooks = {
   onUserTurn: (name) => execute([name], { source: 'user', visual: false }),
   onPaint: paintAt,
   onGesture: () => audio.unlock(),
-  onGrab: () => { for (const p of [solveP, learnP]) if (p) p.pause(); },
+  onGrab: () => { for (const p of [solveP, learnP, guideP]) if (p) p.pause(); },
 };
 const stubView = () => ({
   enqueue: (m) => { showMove(m); return Promise.resolve(); }, flush() {}, setState() {}, whenIdle: () => Promise.resolve(),
-  nudge() {}, resetCamera() {}, flipCamera() {}, spin() {}, setMode() {}, setShadow() {}, setPuzzle() {}, setHint() {}, busy: false,
+  nudge() {}, resetCamera() {}, flipCamera() {}, spin() {}, burst() {}, setMode() {}, setShadow() {}, setTheme() {},
+  setFinish() {}, setExplode() {}, setAutoOrbit() {}, setPuzzle() {}, setHint() {}, busy: false, explode: 0, autoOrbit: false,
 });
 
 async function start(saved) {
@@ -1365,13 +2059,13 @@ async function start(saved) {
   const ok = await loadThree();
   try { if (!ok) throw new Error('three.js did not load'); view = createView($('gl'), hooks); }
   catch (err) { console.error(err); $('nogl').hidden = false; $('gl').hidden = true; view = stubView(); }
-  initChrome(); initPlay(); initSolve(); initSetup(); initLearn(); cam.init();
+  initChrome(); initPlay(); initSolve(); initGuide(); initSetup(); initLearn(); cam.init();
   timer.draw(); updateHud(); display(); resetCaption();
   const wanted = (saved && saved.tab) || 'play';
-  if (wanted !== 'play' && ['solve', 'setup', 'learn'].includes(wanted)) setTab(wanted);
+  if (wanted !== 'play' && ['solve', 'guide', 'setup', 'learn'].includes(wanted)) setTab(wanted);
   window.cubeStudio = {
-    get main() { return main; }, practice, execute, setTab, setSize, openItem, runSolve, settings, timer, solveUI, learn,
-    get view() { return view; }, get solveP() { return solveP; }, get learnP() { return learnP; }, get draft() { return draft; }, puzzle, cam,
+    get main() { return main; }, practice, guideCube, execute, setTab, setSize, openItem, runSolve, settings, timer, solveUI, learn, guideUI,
+    get view() { return view; }, get solveP() { return solveP; }, get learnP() { return learnP; }, get guideP() { return guideP; }, get draft() { return draft; }, puzzle, cam,
   };
 }
 
