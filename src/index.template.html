@@ -8,8 +8,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Cube Studio">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="../assets/cube-studio-logo.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="../assets/cube-studio-logo.svg">
+<link rel="icon" href="./logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>Cube Studio — 3D Rubik's Cube Simulator &amp; Solver</title>
 <meta name="claude:search" content="An interactive 3D Rubik's cube in 2x2, 3x3 and 4x4 sizes that you turn by dragging, with a timer, scrambles and undo. It solves any position step by step, with arrows on the cube for each turn: the 3x3 in about 20 moves or by CFOP, the 2x2 optimally, the 4x4 by reduction. Paint in a real cube or scan it with a webcam, which then follows your turns as you solve. A practice library covers every F2L, OLL and PLL algorithm with diagrams and a drill. Also called a cube solver, speedcubing trainer or magic cube.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -26,9 +26,12 @@
     <canvas id="gl" tabindex="0" aria-label="3D cube. Drag a face to turn a layer, drag the background to look around. Keyboard: U D L R F B turn faces, hold Shift for the opposite direction."></canvas>
     <div class="stage-top">
       <div class="brand">
-        <img class="brand-logo" src="../assets/cube-studio-logo.svg" alt="" width="34" height="34">
-        <span>Cube Studio</span>
-        <div class="brand-actions"><button class="lang-toggle" id="langToggle" type="button">עברית</button><button class="install-toggle" id="installApp" type="button">התקנה</button></div>
+        <img class="brand-logo" src="./logo.svg" alt="" width="32" height="32">
+        <span class="brand-name" data-no-i18n>Cube Studio</span>
+        <div class="brand-actions">
+          <select class="lang-select" id="langSelect" aria-label="Language"></select>
+          <button class="install-toggle" id="installApp" type="button">Install</button>
+        </div>
       </div>
       <div class="stage-mid">
         <div class="size-seg" id="sizeSeg" role="group" aria-label="Cube size">
@@ -148,7 +151,7 @@
       </div>
 
       <div class="scramble" id="scrambleBox" hidden>
-        <code id="scrambleText"></code>
+        <code id="scrambleText" data-no-i18n></code>
         <button class="btn sm" id="btnCopyScramble">Copy</button>
       </div>
 
@@ -157,7 +160,7 @@
           <h2>Recent turns</h2>
           <button class="btn sm quiet" type="button" id="btnCopyHistory">Copy</button>
         </div>
-        <div class="tape" id="moveTape"></div>
+        <div class="tape" id="moveTape" data-no-i18n></div>
       </div>
 
       <section>
@@ -303,6 +306,7 @@
 <script>
 let deferredInstallPrompt = null;
 const installButton = document.getElementById("installApp");
+installButton.hidden = matchMedia("(display-mode: standalone)").matches;
 addEventListener("beforeinstallprompt", event => {
   event.preventDefault();
   deferredInstallPrompt = event;
@@ -314,12 +318,15 @@ installButton.addEventListener("click", async () => {
     deferredInstallPrompt.prompt();
     await deferredInstallPrompt.userChoice;
     deferredInstallPrompt = null;
-  } else {
-    installButton.textContent = document.documentElement.lang === "he" ? "פתח תפריט Chrome להתקנה" : "Open Chrome menu to install";
+    return;
   }
+  const toast = document.getElementById("toast");
+  toast.textContent = "Open the browser menu and choose “Add to Home screen”.";
+  toast.classList.add("show");
+  setTimeout(() => toast.classList.remove("show"), 4000);
 });
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-  addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(error => console.error("Service worker registration failed", error)));
+  addEventListener("load", () => navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(error => console.error("Service worker registration failed", error)));
 }
 </script>
 </body>

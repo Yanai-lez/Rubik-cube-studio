@@ -701,21 +701,72 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
-.lang-toggle{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 11px;margin-inline-start:10px;font:700 12px var(--font-ui);cursor:pointer}
-html[dir=rtl] body{direction:rtl}
-html[dir=rtl] .panel,html[dir=rtl] .pane{text-align:right}
-html[dir=rtl] .row,html[dir=rtl] .stage-top,html[dir=rtl] .stage-bottom{direction:rtl}
-html[dir=rtl] .mono,html[dir=rtl] code,html[dir=rtl] .timer,html[dir=rtl] #algInput,html[dir=rtl] #edScrInput{direction:ltr;text-align:left;unicode-bidi:isolate}
-html[dir=rtl] canvas,html[dir=rtl] .minimap,html[dir=rtl] .net-wrap{direction:ltr}
+/* ---------- header: brand, language, install ---------- */
+.stage-top { flex-wrap: wrap; row-gap: 8px; }
+.brand { min-width: 0; }
+.brand-logo { width: 32px; height: 32px; border-radius: 9px; flex: none; }
+.brand-actions { display: flex; align-items: center; gap: 6px; margin-inline-start: 8px; pointer-events: auto; }
+.lang-select, .install-toggle { height: 34px; border-radius: 999px; font: 700 12px var(--font-ui); cursor: pointer; }
+.lang-select { border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 0 8px; max-width: 120px; }
+.install-toggle { border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); padding: 0 12px; white-space: nowrap; }
+.install-toggle[hidden] { display: none; }
 
-.brand-logo{width:34px;height:34px;object-fit:contain;border-radius:9px;flex:none}
-.brand-actions{display:flex;align-items:center;gap:7px}
-.install-toggle{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:999px;padding:7px 12px;font:700 12px var(--font-ui);cursor:pointer;white-space:nowrap}
-.install-toggle[hidden]{display:none}
-html[dir=rtl] .brand,html[dir=rtl] .stage-mid,html[dir=rtl] .tabs,html[dir=rtl] .panel{direction:rtl}
-html[dir=rtl] .style-pop{right:auto;left:18px}
-html[dir=rtl] .minimap{right:auto;left:18px}
-html[dir=rtl] .rot-action{direction:rtl}
-html[dir=rtl] .finish-btn{text-align:right}
-html[dir=rtl] .field-error,html[dir=rtl] .note,html[dir=rtl] .banner{text-align:right}
-@media(max-width:480px){.brand-logo{width:30px;height:30px}.brand-actions{gap:5px}.install-toggle{padding:6px 9px}}
+/* Long translations wrap inside their own control instead of pushing neighbours. */
+.tabs button, .seg button, .btn, .chip { min-width: 0; overflow-wrap: anywhere; }
+.seg button, .tabs button, .btn { line-height: 1.2; }
+.row { flex-wrap: wrap; }
+.row > input, .row > select { min-width: 140px; }
+.kpi span { overflow-wrap: anywhere; }
+
+@media (max-width: 860px) {
+  #app { grid-template-rows: minmax(340px, 50%) minmax(0, 1fr); }
+  .brand { width: 100%; }
+  .brand-actions { margin-inline-start: auto; }
+  .stage-mid { flex-wrap: wrap; }
+  .rot-action { top: 98px; }
+  .style-pop { z-index: 6; bottom: 8px; max-height: calc(100% - 16px); overflow-y: auto; }
+  .cam.follow { top: 100px; }
+  .cam.scan { top: 98px; max-height: calc(100% - 106px); }
+  .stage-bottom { flex-wrap: wrap; row-gap: 6px; }
+  .tools { flex-wrap: wrap; justify-content: center; margin-inline-start: auto; }
+  .tabs button { padding-inline: 2px; font-size: 12.5px; }
+  .seg { flex-wrap: wrap; }
+}
+@media (max-width: 480px) {
+  .brand span.brand-name { display: inline; font-size: 14px; white-space: nowrap; }
+  .tools .btn { width: 36px; height: 36px; }
+  .caption { max-width: 20ch; }
+  .glyph { font-size: 30px; }
+}
+/* A phone on its side: cube and controls share the width, not the height. */
+@media (orientation: landscape) and (max-height: 500px) {
+  #app { grid-template-columns: minmax(0, 1fr) minmax(300px, 46%); grid-template-rows: minmax(0, 1fr); }
+  .panel { border-top: 0; border-inline-start: 1px solid var(--line); min-height: 0; }
+  .brand span.brand-name, .caption, .glyph { display: none; }
+  .brand { width: auto; }
+}
+/* Comfortable touch targets. */
+@media (pointer: coarse) {
+  .btn, .chip, .seg button, .size-seg button, .lang-select, .install-toggle, select, input[type="text"], input[type="search"] { min-height: 40px; }
+  .btn.icon { min-width: 40px; }
+}
+
+/* ---------- right-to-left ---------- */
+/* The cube overlays keep their places; only their text runs right to left. */
+html[dir="rtl"] .stage { direction: ltr; }
+html[dir="rtl"] :is(.caption, .pill, .toast, .cam-body, .rot-action, .style-pop, .nogl, .brand-actions, .cam-switch) { direction: rtl; }
+/* Cube notation, move pads, playback controls and nets read left to right in every language. */
+html[dir="rtl"] :is(.pad, .transport, .net-wrap, .minimap, .tape, .scramble code, .timer, .mono, #algInput, #edScrInput, code) { direction: ltr; unicode-bidi: isolate; }
+html[dir="rtl"] :is(.pane) { text-align: right; }
+
+/* Buttons grow taller, never wider, when a translation is long. */
+.seg button { height: auto; min-height: 30px; padding-block: 4px; min-width: 0; white-space: normal; hyphens: auto; }
+.btn:not(.icon) { height: auto; min-height: 38px; padding-block: 4px; white-space: normal; }
+.btn.sm:not(.icon) { min-height: 30px; }
+.transport .btn:not(.icon) { min-height: 36px; }
+.transport .row { flex-wrap: wrap; }
+.transport-opts > * { min-width: 0; }
+.glyph { line-height: 1.1; }
+@media (pointer: coarse) {
+  .btn:not(.icon), .btn.sm:not(.icon), .transport .btn:not(.icon), .seg button { min-height: 40px; }
+}

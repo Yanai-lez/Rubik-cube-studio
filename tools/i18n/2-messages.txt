@@ -1,0 +1,145 @@
+Editing¦עריכה¦تحرير¦Editando¦Édition¦Bearbeiten
+position¦מצב¦الوضعية¦posición¦position¦Stellung
+Turn now!¦סובבו עכשיו!¦دوّر الآن!¦¡Gira ya!¦Tournez !¦Jetzt drehen!
+Inspecting…¦בבדיקה…¦جارٍ المعاينة…¦Inspeccionando…¦Inspection…¦Inspektion…
++2s penalty¦קנס 2+ שניות¦عقوبة ‎+2 ثانية¦Penalización +2 s¦Pénalité +2 s¦+2 s Strafe
+Inspection exceeded¦חריגה מזמן הבדיקה¦تجاوزت وقت المعاينة¦Inspección excedida¦Inspection dépassée¦Inspektionszeit überschritten
+Timer starts on your first turn¦הטיימר מתחיל בסיבוב הראשון¦يبدأ المؤقت مع أول حركة¦El cronómetro empieza con el primer giro¦Le chrono démarre au premier mouvement¦Die Zeit startet mit dem ersten Zug
+Inspecting · turn to start¦בדיקה · סובבו כדי להתחיל¦معاينة · دوّر للبدء¦Inspección · gira para empezar¦Inspection · tournez pour commencer¦Inspektion · zum Start drehen
+Solving¦פותרים¦جارٍ الحل¦Resolviendo¦Résolution en cours¦Am Lösen
+Solver helped, timer stopped¦הפותר עזר, הטיימר נעצר¦ساعد الحلّال، توقف المؤقت¦Ayudó el solucionador; cronómetro detenido¦Aide du solveur, chrono arrêté¦Löser hat geholfen, Zeit gestoppt
+Solved in {0} with {1}¦נפתרה תוך {0} עם {1}¦حُلّ في {0} مع {1}¦Resuelto en {0} con {1}¦Résolu en {0} avec {1}¦In {0} mit {1} gelöst
+Solved in {n} s.¦נפתרה תוך {n} שניות.¦حُلّ في {n} ثانية.¦Resuelto en {n} s.¦Résolu en {n} s.¦In {n} s gelöst.
+Solved.¦פתורה.¦محلول.¦Resuelto.¦Résolu.¦Gelöst.
+1 turn¦סיבוב אחד¦حركة واحدة¦1 giro¦1 mouvement¦1 Zug
+{n} turns¦{n} סיבובים¦الحركات: {n}¦{n} giros¦{n} mouvements¦{n} Züge
+turn¦סיבוב¦حركة¦giro¦mouvement¦Zug
+turns¦סיבובים¦حركات¦giros¦mouvements¦Züge
+1 move¦מהלך אחד¦حركة واحدة¦1 movimiento¦1 mouvement¦1 Zug
+{n} moves¦{n} מהלכים¦الحركات: {n}¦{n} movimientos¦{n} mouvements¦{n} Züge
+1 step¦שלב אחד¦خطوة واحدة¦1 paso¦1 étape¦1 Schritt
+{n} steps¦{n} שלבים¦الخطوات: {n}¦{n} pasos¦{n} étapes¦{n} Schritte
+1 stage¦שלב אחד¦مرحلة واحدة¦1 etapa¦1 phase¦1 Phase
+{n} stages¦{n} שלבים¦المراحل: {n}¦{n} etapas¦{n} phases¦{n} Phasen
+1 case¦מקרה אחד¦حالة واحدة¦1 caso¦1 cas¦1 Fall
+{n} cases¦{n} מקרים¦الحالات: {n}¦{n} casos¦{n} cas¦{n} Fälle
+1 pattern¦תבנית אחת¦نمط واحد¦1 patrón¦1 motif¦1 Muster
+{n} patterns¦{n} תבניות¦الأنماط: {n}¦{n} patrones¦{n} motifs¦{n} Muster
+1 algorithm¦אלגוריתם אחד¦خوارزمية واحدة¦1 algoritmo¦1 algorithme¦1 Algorithmus
+{n} algorithms¦{n} אלגוריתמים¦الخوارزميات: {n}¦{n} algoritmos¦{n} algorithmes¦{n} Algorithmen
+{n} of {0}¦{n} מתוך {0}¦{n} من {0}¦{n} de {0}¦{n} sur {0}¦{n} von {0}
+{n} learned¦{n} נלמדו¦المتعلَّمة: {n}¦{n} aprendidos¦{n} appris¦{n} gelernt
+Learned¦נלמד¦متعلَّمة¦Aprendido¦Appris¦Gelernt
+{n} / {m} completed¦הושלמו {n} / {m}¦اكتمل {n} / {m}¦{n} / {m} completados¦{n} / {m} terminées¦{n} / {m} abgeschlossen
+{n} left¦נותרו {n}¦المتبقي: {n}¦quedan {n}¦reste {n}¦noch {n}
+{n} turns ({m} TPS)¦{n} סיבובים ({m} TPS)¦الحركات: {n} ({m} TPS)¦{n} giros ({m} TPS)¦{n} mouvements ({m} TPS)¦{n} Züge ({m} TPS)
+15s WCA inspection enabled¦בדיקת 15 שניות הופעלה¦تم تفعيل معاينة 15 ثانية¦Inspección WCA de 15 s activada¦Inspection WCA de 15 s activée¦15-s-Inspektion aktiviert
+Instant timer mode¦מצב טיימר מיידי¦وضع المؤقت الفوري¦Cronómetro inmediato¦Chrono immédiat¦Sofort-Timer
+Scramble copied¦הערבוב הועתק¦تم نسخ الخلطة¦Mezcla copiada¦Mélange copié¦Mischfolge kopiert
+Copy is blocked here. Select the text instead.¦ההעתקה חסומה כאן. סמנו את הטקסט.¦النسخ محظور هنا. حدّد النص بدلًا من ذلك.¦La copia está bloqueada aquí. Selecciona el texto.¦La copie est bloquée ici. Sélectionnez le texte.¦Kopieren ist hier gesperrt. Markiere stattdessen den Text.
+Copy is blocked here.¦ההעתקה חסומה כאן.¦النسخ محظور هنا.¦La copia está bloqueada aquí.¦La copie est bloquée ici.¦Kopieren ist hier gesperrt.
+Move history copied¦היסטוריית המהלכים הועתקה¦تم نسخ سجل الحركات¦Historial copiado¦Historique copié¦Zugverlauf kopiert
+{n}×{m} session stats cleared¦נתוני {n}×{m} נוקו¦تم مسح إحصاءات {n}×{m}¦Estadísticas de {n}×{m} borradas¦Statistiques {n}×{m} effacées¦{n}×{m}-Statistik gelöscht
+Solution copied¦הפתרון הועתק¦تم نسخ الحل¦Solución copiada¦Solution copiée¦Lösung kopiert
+Copy full solution moves¦העתקת כל מהלכי הפתרון¦نسخ كل حركات الحل¦Copiar toda la solución¦Copier toute la solution¦Gesamte Lösung kopieren
+Your turn! Scramble ready.¦תורכם! הקובייה מעורבבת.¦دورك! المكعب مخلوط.¦¡Tu turno! Mezcla lista.¦À vous ! Mélange prêt.¦Du bist dran! Gemischt.
+Centres are fixed. They decide which colour each face becomes.¦המרכזים קבועים. הם קובעים את צבע כל פאה.¦المراكز ثابتة، وهي تحدد لون كل وجه.¦Los centros son fijos: determinan el color de cada cara.¦Les centres sont fixes : ils fixent la couleur de chaque face.¦Die Mittelsteine sind fest und bestimmen die Farbe jeder Fläche.
+Position loaded¦המצב נטען¦تم تحميل الوضعية¦Posición cargada¦Position chargée¦Stellung geladen
+Follow the 3D arrows, press Play, or drag the cube to practise this step.¦עקבו אחרי החצים, לחצו על נגן, או גררו את הקובייה כדי לתרגל.¦اتبع الأسهم، أو اضغط تشغيل، أو اسحب المكعب للتدرّب على الخطوة.¦Sigue las flechas, pulsa Reproducir o arrastra el cubo para practicar.¦Suivez les flèches, appuyez sur Lecture ou faites glisser le cube pour vous exercer.¦Folge den Pfeilen, drücke Abspielen oder ziehe am Würfel zum Üben.
+Click a sticker to paint it. Drag to look around.¦לחצו על מדבקה כדי לצבוע. גררו כדי להסתכל מסביב.¦اضغط على ملصق لتلوينه. اسحب للنظر حولك.¦Pulsa una pegatina para pintarla. Arrastra para mirar.¦Cliquez sur un sticker pour le colorier. Glissez pour regarder autour.¦Sticker anklicken zum Färben. Ziehen zum Umsehen.
+Drag a face to turn it. Drag the background to look around.¦גררו פאה כדי לסובב. גררו את הרקע כדי להסתכל מסביב.¦اسحب وجهًا لتدويره. اسحب الخلفية للنظر حولك.¦Arrastra una cara para girarla. Arrastra el fondo para mirar.¦Glissez une face pour la tourner. Glissez le fond pour regarder autour.¦Fläche ziehen zum Drehen. Hintergrund ziehen zum Umsehen.
+Back to the start¦חזרה להתחלה¦العودة إلى البداية¦Volver al inicio¦Revenir au début¦Zum Anfang
+Step back (Left arrow)¦צעד אחורה (חץ שמאלה)¦خطوة للخلف (السهم الأيسر)¦Retroceder (flecha izquierda)¦Reculer (flèche gauche)¦Schritt zurück (Pfeil links)
+Step forward (Right arrow)¦צעד קדימה (חץ ימינה)¦خطوة للأمام (السهم الأيمن)¦Avanzar (flecha derecha)¦Avancer (flèche droite)¦Schritt vor (Pfeil rechts)
+Show the next turn on the cube¦הצגת הסיבוב הבא על הקובייה¦أظهر الحركة التالية على المكعب¦Mostrar el siguiente giro en el cubo¦Montrer le prochain mouvement sur le cube¦Nächsten Zug am Würfel zeigen
+Playback speed¦מהירות ניגון¦سرعة التشغيل¦Velocidad de reproducción¦Vitesse de lecture¦Abspieltempo
+Arrows on the cube¦חצים על הקובייה¦أسهم على المكعب¦Flechas en el cubo¦Flèches sur le cube¦Pfeile am Würfel
+Loop¦חזרה¦تكرار¦Bucle¦Boucle¦Schleife
+Slow¦איטי¦بطيء¦Lento¦Lent¦Langsam
+Fast¦מהיר¦سريع¦Rápido¦Rapide¦Schnell
+Pause¦השהיה¦إيقاف مؤقت¦Pausa¦Pause¦Pause
+Replay¦ניגון מחדש¦إعادة التشغيل¦Repetir¦Rejouer¦Nochmal
+Continue¦המשך¦متابعة¦Continuar¦Continuer¦Weiter
+Part way¦באמצע הדרך¦في منتصف الحركة¦A medias¦En cours¦Halb fertig
+{0} ({1}) to finish {2} — {3}¦{0} ({1}) כדי להשלים את {2} — {3}¦{0} ({1}) لإتمام {2} — {3}¦{0} ({1}) para terminar {2} — {3}¦{0} ({1}) pour finir {2} — {3}¦{0} ({1}), um {2} abzuschließen — {3}
+whole cube ·¦כל הקובייה ·¦المكعب كله ·¦todo el cubo ·¦cube entier ·¦ganzer Würfel ·
+to finish {0}¦להשלמת {0}¦لإتمام {0}¦para terminar {0}¦pour finir {0}¦für {0}
+Finish:¦להשלים:¦أكمل:¦Termina:¦Terminez :¦Beenden:
+Finish¦סיום¦إنهاء¦Terminar¦Terminer¦Fertig
+Finish rotation¦השלמת הסיבוב¦إتمام التدوير¦Terminar la rotación¦Finir la rotation¦Drehung abschließen
+1 turn left to finish {0}¦נותר סיבוב אחד להשלמת {0}¦بقيت حركة واحدة لإتمام {0}¦Falta 1 giro para terminar {0}¦Encore 1 mouvement pour finir {0}¦Noch 1 Zug für {0}
+Whole cube · {n} left¦כל הקובייה · נותרו {n}¦المكعب كله · المتبقي {n}¦Todo el cubo · quedan {n}¦Cube entier · reste {n}¦Ganzer Würfel · noch {n}
+Next¦הבא¦التالي¦Siguiente¦Suivant¦Weiter
+Off the sequence.¦יצאתם מהרצף.¦خرجت عن التسلسل.¦Fuera de la secuencia.¦Hors de la séquence.¦Von der Zugfolge abgewichen.
+All {0} done.¦כל {0} בוצעו.¦اكتمل الكل ({0}).¦Todo hecho ({0}).¦Tout est fait ({0}).¦Alles erledigt ({0}).
+Fewest moves¦מינימום מהלכים¦أقل عدد حركات¦Mínimo de giros¦Minimum de coups¦Wenigste Züge
+Layer by layer¦שכבה אחר שכבה¦طبقة تلو طبقة¦Capa a capa¦Couche par couche¦Schicht für Schicht
+Beginner¦מתחילים¦مبتدئ¦Principiante¦Débutant¦Anfänger
+The shortest possible route, found from a table of all 3,674,160 positions. Never more than 11 turns.¦הדרך הקצרה ביותר, מתוך טבלה של כל 3,674,160 המצבים. לעולם לא יותר מ־11 סיבובים.¦أقصر طريق ممكن، من جدول يضم كل الوضعيات البالغة 3,674,160. لا يزيد أبدًا على 11 حركة.¦La ruta más corta, sacada de una tabla con las 3.674.160 posiciones. Nunca más de 11 giros.¦Le chemin le plus court, tiré d'une table des 3 674 160 positions. Jamais plus de 11 mouvements.¦Der kürzeste Weg aus einer Tabelle aller 3.674.160 Stellungen. Nie mehr als 11 Züge.
+The way most people learn: build one layer, turn the top face one colour, then place the top corners. Each step uses an algorithm from the Learn tab. About 27 turns.¦הדרך שרוב האנשים לומדים: בונים שכבה, צובעים את הפאה העליונה ואז ממקמים את הפינות. כל שלב משתמש באלגוריתם מלשונית הלימוד. כ־27 סיבובים.¦الطريقة الأشيع: ابنِ طبقة، ثم وحّد لون الوجه العلوي، ثم ضع الزوايا. كل خطوة بخوارزمية من «التعلّم». نحو 27 حركة.¦La forma habitual de aprender: una capa, la cara superior de un color y luego las esquinas. Cada paso usa un algoritmo de Aprender. Unos 27 giros.¦La méthode la plus courante : une couche, puis la face du dessus, puis les coins. Chaque étape utilise un algorithme d'Apprendre. Environ 27 mouvements.¦So lernen es die meisten: eine Schicht, dann die Oberseite, dann die Ecken. Jeder Schritt nutzt einen Algorithmus aus Lernen. Etwa 27 Züge.
+Finds a route of about 20 turns with Kociemba’s two-phase search. As short as it gets, but not something a person could reason out.¦מוצא דרך של כ־20 סיבובים בחיפוש הדו־שלבי של קוצ'ימבה. קצר ככל האפשר, אך לא משהו שאדם יכול להסיק לבד.¦يجد طريقًا من نحو 20 حركة ببحث كوسيمبا ذي المرحلتين. قصير جدًا لكن يصعب على الإنسان استنتاجه.¦Halla una ruta de unos 20 giros con la búsqueda en dos fases de Kociemba. Cortísima, pero imposible de deducir a mano.¦Trouve un chemin d'environ 20 mouvements avec la recherche en deux phases de Kociemba. Très court, mais pas déductible par un humain.¦Findet mit Kociembas Zwei-Phasen-Suche einen Weg von etwa 20 Zügen. Sehr kurz, aber nicht von Menschen herleitbar.
+Solves the way speedcubers do: cross, four corner-edge pairs, one algorithm to orient the top, one to finish. About 55 turns, every stage named.¦פותר כמו פותרי מהירות: צלב, ארבעה זוגות פינה־קצה, אלגוריתם לכיוון העליונה ואלגוריתם לסיום. כ־55 סיבובים, לכל שלב שם.¦يحل كالمحترفين: الصليب، ثم أربعة أزواج زاوية وحافة، ثم خوارزمية لتوجيه الأعلى وأخرى للإنهاء. نحو 55 حركة.¦Como los speedcubers: cruz, cuatro pares esquina-arista, un algoritmo para orientar arriba y otro para terminar. Unos 55 giros.¦Comme les speedcubeurs : croix, quatre paires coin-arête, un algorithme pour orienter le dessus et un pour finir. Environ 55 mouvements.¦Wie Speedcuber: Kreuz, vier Ecke-Kante-Paare, ein Algorithmus zum Orientieren und einer zum Abschluss. Etwa 55 Züge.
+The same layers, but the top uses only the 17 two-look algorithms, the usual first set to learn. About 65 turns.¦אותן שכבות, אך העליונה משתמשת רק ב־17 אלגוריתמי two-look, הקבוצה הראשונה שנהוג ללמוד. כ־65 סיבובים.¦الطبقات نفسها، لكن العلوية بخوارزميات two-look السبع عشرة فقط، أول ما يُتعلَّم عادة. نحو 65 حركة.¦Las mismas capas, pero arriba solo con los 17 algoritmos two-look, los primeros que se suelen aprender. Unos 65 giros.¦Les mêmes couches, mais le dessus n'utilise que les 17 algorithmes two-look, les premiers qu'on apprend. Environ 65 mouvements.¦Dieselben Schichten, oben aber nur die 17 Two-Look-Algorithmen, der übliche Einstiegssatz. Etwa 65 Züge.
+Reduction: solve the centres, pair up the edges, fix any 4×4 parity, then finish it like a 3×3 with the two-phase search. About 90 turns.¦רדוקציה: פותרים מרכזים, מזווגים קצוות, מתקנים זוגיות 4×4 ומסיימים כמו 3×3 בחיפוש הדו־שלבי. כ־90 סיבובים.¦الاختزال: حل المراكز، ثم إقران الحواف، ثم إصلاح التكافؤ، ثم الإنهاء مثل 3×3 بالبحث ذي المرحلتين. نحو 90 حركة.¦Reducción: centros, emparejar aristas, corregir la paridad y terminar como un 3×3 con la búsqueda en dos fases. Unos 90 giros.¦Réduction : centres, appariement des arêtes, parité, puis fin comme un 3×3 avec la recherche en deux phases. Environ 90 mouvements.¦Reduktion: Mitten, Kanten paaren, Parität beheben, dann wie ein 3×3 mit der Zwei-Phasen-Suche. Etwa 90 Züge.
+Reduction, then a speedcuber’s CFOP finish: cross, pairs, one top algorithm, one last-layer algorithm. About 120 turns, every stage named.¦רדוקציה ואז סיום CFOP: צלב, זוגות, אלגוריתם עליון ואלגוריתם לשכבה האחרונה. כ־120 סיבובים, לכל שלב שם.¦الاختزال ثم إنهاء CFOP: الصليب فالأزواج فخوارزمية للأعلى وأخرى للطبقة الأخيرة. نحو 120 حركة.¦Reducción y final CFOP: cruz, pares, un algoritmo superior y otro de última capa. Unos 120 giros.¦Réduction puis fin CFOP : croix, paires, un algorithme du dessus et un de dernière couche. Environ 120 mouvements.¦Reduktion, dann CFOP: Kreuz, Paare, ein Algorithmus oben und einer für die letzte Schicht. Etwa 120 Züge.
+Reduction, then the 3×3 finish with only the two-look algorithms. About 130 turns.¦רדוקציה ואז סיום 3×3 עם אלגוריתמי two-look בלבד. כ־130 סיבובים.¦الاختزال ثم إنهاء 3×3 بخوارزميات two-look فقط. نحو 130 حركة.¦Reducción y final 3×3 solo con algoritmos two-look. Unos 130 giros.¦Réduction puis fin 3×3 avec les seuls algorithmes two-look. Environ 130 mouvements.¦Reduktion, dann 3×3-Abschluss nur mit Two-Look-Algorithmen. Etwa 130 Züge.
+Build the first layer in¦צבע השכבה הראשונה¦ابنِ الطبقة الأولى باللون¦Hacer la primera capa en¦Faire la première couche en¦Erste Schicht in
+Solve again¦פתרון מחדש¦الحل من جديد¦Resolver otra vez¦Résoudre à nouveau¦Erneut lösen
+Working it out… The first 4×4 solve builds its tables, which takes a few seconds.¦מחשב… בפתרון 4×4 הראשון נבנות טבלאות, וזה לוקח כמה שניות.¦جارٍ الحساب… أول حل لمكعب 4×4 يبني الجداول ويستغرق ثوانيَ.¦Calculando… La primera solución 4×4 crea sus tablas y tarda unos segundos.¦Calcul en cours… La première résolution 4×4 construit ses tables, quelques secondes.¦Rechne… Beim ersten 4×4 werden Tabellen erstellt, das dauert ein paar Sekunden.
+Working it out…¦מחשב…¦جارٍ الحساب…¦Calculando…¦Calcul en cours…¦Rechne…
+The cube is already solved. Press Scramble above, or paint your own position on the Set up tab.¦הקובייה כבר פתורה. לחצו על ערבוב, או צבעו מצב משלכם בלשונית הצביעה.¦المكعب محلول بالفعل. اضغط «خلط» أو لوّن وضعيتك في «الإعداد».¦El cubo ya está resuelto. Pulsa Mezclar o pinta tu posición en Configurar.¦Le cube est déjà résolu. Appuyez sur Mélanger ou saisissez votre position dans Saisie.¦Der Würfel ist schon gelöst. Drücke Mischen oder gib unter Eingabe deine Stellung ein.
+Press Solve to get a move-by-move route from this exact position. Play it, step through it, or turn the cube yourself and it follows along.¦לחצו על פתרון לקבלת מסלול מהלך אחר מהלך מהמצב הזה. נגנו, התקדמו צעד־צעד, או סובבו בעצמכם והמסלול יעקוב.¦اضغط «الحل» لتحصل على المسار حركة بحركة. شغّله أو تقدّم خطوة خطوة أو دوّر المكعب بنفسك وسيتابعك.¦Pulsa Resolver para obtener la ruta paso a paso. Reprodúcela, avanza o gira tú y te seguirá.¦Appuyez sur Résoudre pour obtenir le chemin coup par coup. Lisez-le, avancez pas à pas ou tournez vous-même.¦Drücke Lösen für den Weg Zug für Zug. Abspielen, einzeln durchgehen oder selbst drehen.
+New to cubing? Learn Daisy, Cross, CFOP & Roux step by step.¦חדשים בקוביות? למדו Daisy, צלב, CFOP ו־Roux צעד אחר צעד.¦جديد على المكعب؟ تعلّم Daisy والصليب وCFOP وRoux خطوة بخطوة.¦¿Empiezas? Aprende Daisy, la cruz, CFOP y Roux paso a paso.¦Vous débutez ? Apprenez Daisy, la croix, CFOP et Roux pas à pas.¦Neu dabei? Lerne Daisy, Kreuz, CFOP und Roux Schritt für Schritt.
+Open Guide¦פתיחת המדריך¦افتح الدليل¦Abrir la guía¦Ouvrir le guide¦Anleitung öffnen
+found in {n} ms¦נמצא תוך {n} מ״ש¦وُجد خلال {n} م.ث¦hallado en {n} ms¦trouvé en {n} ms¦in {n} ms gefunden
+Open this algorithm in Learn¦פתיחת האלגוריתם בלימוד¦افتح الخوارزمية في «التعلّم»¦Abrir este algoritmo en Aprender¦Ouvrir cet algorithme dans Apprendre¦Algorithmus unter Lernen öffnen
+Practise¦תרגול¦تدرّب¦Practicar¦S'exercer¦Üben
+next half¦החצי הבא¦النصف التالي¦siguiente mitad¦moitié suivante¦nächste Hälfte
+That turn isn’t in this solution. Undo it, or solve again from where you are.¦הסיבוב הזה אינו בפתרון. בטלו אותו, או פתרו מחדש מהמצב הנוכחי.¦هذه الحركة ليست في الحل. تراجع عنها أو أعد الحل من وضعك الحالي.¦Ese giro no está en la solución. Deshazlo o resuelve de nuevo desde aquí.¦Ce mouvement n'est pas dans la solution. Annulez-le ou relancez la résolution.¦Dieser Zug gehört nicht zur Lösung. Mache ihn rückgängig oder löse neu.
+Solved. Step back through it, or replay from the start.¦פתורה. אפשר לחזור צעד־צעד או לנגן מההתחלה.¦تم الحل. ارجع خطوة خطوة أو أعد التشغيل.¦Resuelto. Retrocede o repite desde el principio.¦Résolu. Revenez en arrière ou rejouez depuis le début.¦Gelöst. Geh zurück oder spiele von vorn ab.
+Step {n} of {m} · {0}¦שלב {n} מתוך {m} · {0}¦الخطوة {n} من {m} · {0}¦Paso {n} de {m} · {0}¦Étape {n} sur {m} · {0}¦Schritt {n} von {m} · {0}
+✓ Completed¦✓ הושלם¦✓ مكتملة¦✓ Completado¦✓ Terminé¦✓ Abgeschlossen
+Goal:¦מטרה:¦الهدف:¦Objetivo:¦Objectif :¦Ziel:
+Tip:¦טיפ:¦نصيحة:¦Consejo:¦Astuce :¦Tipp:
+All pieces¦כל החלקים¦كل القطع¦Todas las piezas¦Toutes les pièces¦Alle Steine
+Centres (6)¦מרכזים (6)¦المراكز (6)¦Centros (6)¦Centres (6)¦Mittelsteine (6)
+Edges (12)¦קצוות (12)¦الحواف (12)¦Aristas (12)¦Arêtes (12)¦Kanten (12)
+Corners (8)¦פינות (8)¦الزوايا (8)¦Esquinas (8)¦Coins (8)¦Ecken (8)
+Highlight on 3D cube¦הדגשה על הקובייה¦تمييز على المكعب¦Resaltar en el cubo 3D¦Mettre en évidence sur le cube¦Am 3D-Würfel hervorheben
+Practice case¦מקרה תרגול¦حالة تدريب¦Caso de práctica¦Cas d'entraînement¦Übungsfall
+Guided moves (click any step or turn by hand)¦מהלכים מודרכים (לחצו על צעד או סובבו ביד)¦حركات موجّهة (اضغط خطوة أو دوّر يدويًا)¦Giros guiados (pulsa un paso o gira a mano)¦Mouvements guidés (cliquez une étape ou tournez à la main)¦Geführte Züge (Schritt anklicken oder selbst drehen)
+Reset lesson¦איפוס השיעור¦إعادة الدرس¦Reiniciar lección¦Recommencer la leçon¦Lektion zurücksetzen
+Highlight key pieces¦הדגשת החלקים החשובים¦تمييز القطع المهمة¦Resaltar piezas clave¦Montrer les pièces clés¦Wichtige Steine hervorheben
+← Previous step¦→ השלב הקודם¦→ الخطوة السابقة¦← Paso anterior¦← Étape précédente¦← Vorheriger Schritt
+Next: {0} →¦הבא: {0} ←¦التالي: {0} ←¦Siguiente: {0} →¦Suivant : {0} →¦Weiter: {0} →
+Try a full solve →¦נסו פתרון מלא ←¦جرّب حلًا كاملًا ←¦Prueba una resolución completa →¦Essayez une résolution complète →¦Komplett lösen →
+{0} complete! Ready for the next step.¦{0} הושלם! אפשר לעבור לשלב הבא.¦اكتملت «{0}»! جاهز للخطوة التالية.¦¡{0} completado! Listo para el siguiente paso.¦{0} terminé ! Prêt pour l'étape suivante.¦{0} geschafft! Bereit für den nächsten Schritt.
+Cube solved! You completed the whole method.¦הקובייה פתורה! השלמתם את כל השיטה.¦حُلّ المكعب! أكملت الطريقة كلها.¦¡Cubo resuelto! Has completado el método.¦Cube résolu ! Vous avez terminé la méthode.¦Gelöst! Du hast die ganze Methode geschafft.
+Again¦שוב¦مرة أخرى¦Otra vez¦Encore¦Nochmal
+Next step¦השלב הבא¦الخطوة التالية¦Siguiente paso¦Étape suivante¦Nächster Schritt
+Off the guided moves—keep going if you want to solve this step your own way, or Undo / Reset.¦יצאתם מהמהלכים המודרכים — אפשר להמשיך בדרך שלכם, או לבטל / לאפס.¦خرجت عن الحركات الموجّهة — تابع بطريقتك أو تراجع / أعد الضبط.¦Fuera de los giros guiados: sigue a tu manera o deshaz / reinicia.¦Hors des mouvements guidés : continuez à votre façon, ou annulez / réinitialisez.¦Von den geführten Zügen abgewichen – mach auf deine Art weiter oder nimm zurück.
+Blank (eraser)¦ריק (מחק)¦فارغ (ممحاة)¦Vacío (borrador)¦Vide (gomme)¦Leer (Radierer)
+{0}, {n} used¦{0}, בשימוש: {n}¦{0}، المستخدم: {n}¦{0}, usados: {n}¦{0}, utilisés : {n}¦{0}, verwendet: {n}
+This is a solved cube. Paint a position, type a scramble, or load a pattern.¦זו קובייה פתורה. צבעו מצב, הקלידו ערבוב או טענו תבנית.¦هذا مكعب محلول. لوّن وضعية أو اكتب خلطة أو حمّل نمطًا.¦Este cubo está resuelto. Pinta una posición, escribe una mezcla o carga un patrón.¦Ce cube est résolu. Coloriez une position, saisissez un mélange ou chargez un motif.¦Der Würfel ist gelöst. Stellung malen, Mischfolge eingeben oder Muster laden.
+This is a solved cube. Paint a position or type a scramble.¦זו קובייה פתורה. צבעו מצב או הקלידו ערבוב.¦هذا مكعب محلول. لوّن وضعية أو اكتب خلطة.¦Este cubo está resuelto. Pinta una posición o escribe una mezcla.¦Ce cube est résolu. Coloriez une position ou saisissez un mélange.¦Der Würfel ist gelöst. Stellung malen oder Mischfolge eingeben.
+This position is valid and can be solved.¦המצב תקין וניתן לפתרון.¦الوضعية صحيحة ويمكن حلها.¦La posición es válida y tiene solución.¦Position valide et résoluble.¦Die Stellung ist gültig und lösbar.
+Nothing in {0} matches “{1}”.¦אין ב־{0} התאמה ל־„{1}”.¦لا شيء في {0} يطابق «{1}».¦Nada en {0} coincide con «{1}».¦Rien dans {0} ne correspond à « {1} ».¦Nichts in {0} passt zu „{1}“.
+All {0}¦כל {0}¦كل {0}¦Todo {0}¦Tout {0}¦Alle {0}
+Previous¦הקודם¦السابق¦Anterior¦Précédent¦Zurück
+I know this one¦את זה אני מכיר¦أعرف هذه¦Ya me lo sé¦Je le connais¦Den kann ich
+Starts from a solved cube.¦מתחיל מקובייה פתורה.¦يبدأ من مكعب محلول.¦Empieza con el cubo resuelto.¦Part d'un cube résolu.¦Beginnt beim gelösten Würfel.
+Other ways to do it¦דרכים נוספות¦طرق أخرى¦Otras formas¦Autres façons¦Andere Varianten
+Reset position¦איפוס המצב¦إعادة الوضعية¦Reiniciar posición¦Réinitialiser la position¦Stellung zurücksetzen
+Grey out stickers that don’t matter¦הצגת מדבקות לא חשובות באפור¦تظليل الملصقات غير المهمة¦Atenuar pegatinas irrelevantes¦Griser les stickers sans importance¦Unwichtige Sticker ausgrauen
+That turn isn’t part of this algorithm.¦הסיבוב הזה אינו חלק מהאלגוריתם.¦هذه الحركة ليست من الخوارزمية.¦Ese giro no es parte del algoritmo.¦Ce mouvement ne fait pas partie de l'algorithme.¦Dieser Zug gehört nicht zum Algorithmus.
+Pattern made.¦התבנית מוכנה.¦اكتمل النمط.¦Patrón terminado.¦Motif terminé.¦Muster fertig.
+Done. Run it again until your hands know it.¦בוצע. חזרו על זה עד שהידיים זוכרות.¦تم. كرّرها حتى تحفظها يداك.¦Hecho. Repítelo hasta que salga solo.¦Fait. Recommencez jusqu'à l'avoir dans les doigts.¦Geschafft. Wiederhole, bis die Hände es können.
+{0} drill¦תרגול {0}¦تمرين {0}¦Entrenamiento {0}¦Exercice {0}¦{0}-Training
+Case {n}¦מקרה {n}¦الحالة {n}¦Caso {n}¦Cas {n}¦Fall {n}
+best {n} s¦שיא {n} שניות¦الأفضل {n} ث¦mejor {n} s¦meilleur {n} s¦Bestzeit {n} s
+Recognise the case and solve it on the cube. The clock starts on your first turn. Lining up the top layer first is part of the job.¦זהו את המקרה ופתרו אותו. השעון מתחיל בסיבוב הראשון. גם יישור השכבה העליונה חלק מהמשימה.¦تعرّف على الحالة وحلّها. يبدأ الوقت مع أول حركة. ومحاذاة الطبقة العليا جزء من المهمة.¦Reconoce el caso y resuélvelo. El reloj empieza con el primer giro. Alinear la capa superior cuenta.¦Reconnaissez le cas et résolvez-le. Le chrono démarre au premier mouvement. Aligner le dessus en fait partie.¦Erkenne den Fall und löse ihn. Die Zeit läuft ab dem ersten Zug. Das Ausrichten oben gehört dazu.
+Show me the algorithm¦הצגת האלגוריתם¦أرني الخوارزمية¦Mostrar el algoritmo¦Montrer l'algorithme¦Algorithmus zeigen
+Next case¦המקרה הבא¦الحالة التالية¦Siguiente caso¦Cas suivant¦Nächster Fall
+Same case again¦אותו מקרה שוב¦الحالة نفسها¦Repetir caso¦Même cas¦Gleicher Fall
+Only ones I know¦רק מה שאני מכיר¦ما أعرفه فقط¦Solo los que sé¦Seulement ceux que je connais¦Nur bekannte Fälle
+· {0}¦· {0}¦· {0}¦· {0}¦· {0}¦· {0}

@@ -1,0 +1,129 @@
+Shortest route found¦נמצאה הדרך הקצרה ביותר¦وُجد أقصر طريق¦Ruta más corta hallada¦Chemin le plus court trouvé¦Kürzester Weg gefunden
+Found with Kociemba’s two-phase search. God’s number is 20: no position needs more.¦נמצא בחיפוש הדו־שלבי של קוצ'ימבה. „מספר האל” הוא 20: אין מצב שדורש יותר.¦وُجد ببحث كوسيمبا ذي المرحلتين. «رقم الإله» 20: لا وضعية تحتاج أكثر.¦Hallada con la búsqueda en dos fases de Kociemba. El número de Dios es 20.¦Trouvé avec la recherche en deux phases de Kociemba. Le nombre de Dieu est 20.¦Mit Kociembas Zwei-Phasen-Suche gefunden. Gottes Zahl ist 20.
+Finish as a 3×3¦סיום כמו 3×3¦الإنهاء مثل 3×3¦Terminar como un 3×3¦Finir comme un 3×3¦Als 3×3 beenden
+Centres and edges now act like a 3×3’s. Kociemba’s two-phase search finishes it in about 20 turns.¦המרכזים והקצוות מתנהגים כעת כמו ב־3×3. החיפוש של קוצ'ימבה מסיים בכ־20 סיבובים.¦المراكز والحواف تتصرف الآن كمكعب 3×3. بحث كوسيمبا ينهيه بنحو 20 حركة.¦Centros y aristas actúan ya como en un 3×3. Kociemba lo termina en unos 20 giros.¦Centres et arêtes se comportent comme un 3×3. Kociemba finit en environ 20 mouvements.¦Mitten und Kanten verhalten sich nun wie beim 3×3. Kociemba beendet es in etwa 20 Zügen.
+Turn the cube so {0} is on the bottom¦סובבו את הקובייה כך שהצבע ה{0} למטה¦أدر المكعب ليكون {0} في الأسفل¦Gira el cubo para dejar el {0} abajo¦Tournez le cube pour mettre le {0} dessous¦Drehe den Würfel, bis {0} unten ist
+A whole-cube rotation, not a turn.¦סיבוב של כל הקובייה, לא של שכבה.¦تدوير للمكعب كله وليس لطبقة.¦Una rotación del cubo, no un giro.¦Une rotation du cube, pas un mouvement de couche.¦Eine Drehung des ganzen Würfels, kein Zug.
+Four {0} edges around the bottom centre, each matching its side.¦ארבעה קצוות בצבע {0} סביב המרכז התחתון, כל אחד תואם לצדו.¦أربع حواف بلون {0} حول المركز السفلي، كل منها يطابق جانبه.¦Cuatro aristas de color {0} abajo, cada una acorde con su lado.¦Quatre arêtes de couleur {0} en bas, chacune assortie à son côté.¦Vier Kanten in {0} um die untere Mitte, jede passend zur Seite.
+Pair {0} · {1} slot¦זוג {0} · משבצת {1}¦الزوج {0} · الخانة {1}¦Par {0} · hueco {1}¦Paire {0} · emplacement {1}¦Paar {0} · Fach {1}
+Bring the corner and its edge together on top, then drop them in.¦חברו את הפינה והקצה למעלה ואז הכניסו אותם.¦اجمع الزاوية وحافتها في الأعلى ثم أنزلهما.¦Une la esquina y su arista arriba y colócalas.¦Réunissez le coin et son arête en haut, puis insérez-les.¦Ecke und Kante oben zusammenbringen, dann einsetzen.
+Top cross¦צלב עליון¦الصليب العلوي¦Cruz superior¦Croix du dessus¦Oberes Kreuz
+Orient the four top edges.¦כיוון ארבעת הקצוות העליונים.¦وجّه الحواف العلوية الأربع.¦Orienta las cuatro aristas superiores.¦Orientez les quatre arêtes du dessus.¦Die vier oberen Kanten orientieren.
+Top face¦פאה עליונה¦الوجه العلوي¦Cara superior¦Face du dessus¦Oberseite
+Orient the four top corners.¦כיוון ארבע הפינות העליונות.¦وجّه الزوايا العلوية الأربع.¦Orienta las cuatro esquinas superiores.¦Orientez les quatre coins du dessus.¦Die vier oberen Ecken orientieren.
+Place corners¦מיקום הפינות¦وضع الزوايا¦Colocar esquinas¦Placer les coins¦Ecken platzieren
+Every side now shows matching corners.¦כעת בכל צד הפינות תואמות.¦كل جانب يُظهر الآن زوايا متطابقة.¦Ahora cada lado tiene esquinas iguales.¦Chaque côté a maintenant des coins assortis.¦Jede Seite zeigt nun passende Ecken.
+Place edges¦מיקום הקצוות¦وضع الحواف¦Colocar aristas¦Placer les arêtes¦Kanten platzieren
+Cycle the last edges home.¦העבירו את הקצוות האחרונים למקומם.¦حرّك الحواف الأخيرة إلى أماكنها.¦Lleva las últimas aristas a su sitio.¦Ramenez les dernières arêtes à leur place.¦Die letzten Kanten an ihren Platz bringen.
+Orient last layer¦כיוון השכבה האחרונה¦توجيه الطبقة الأخيرة¦Orientar la última capa¦Orienter la dernière couche¦Letzte Schicht orientieren
+One algorithm makes the whole top face one colour.¦אלגוריתם אחד צובע את כל הפאה העליונה.¦خوارزمية واحدة توحّد لون الوجه العلوي.¦Un algoritmo deja la cara superior de un color.¦Un algorithme unifie la face du dessus.¦Ein Algorithmus macht die Oberseite einfarbig.
+Permute last layer¦סידור השכבה האחרונה¦ترتيب الطبقة الأخيرة¦Permutar la última capa¦Permuter la dernière couche¦Letzte Schicht permutieren
+One algorithm moves the top pieces home.¦אלגוריתם אחד מעביר את החלקים העליונים למקומם.¦خوارزمية واحدة تعيد قطع الأعلى إلى أماكنها.¦Un algoritmo coloca las piezas superiores.¦Un algorithme replace les pièces du dessus.¦Ein Algorithmus bringt die oberen Steine heim.
+Align the top layer¦יישור השכבה העליונה¦محاذاة الطبقة العليا¦Alinear la capa superior¦Aligner la couche du dessus¦Obere Schicht ausrichten
+OLL {n}¦OLL {n}¦OLL {n}¦OLL {n}¦OLL {n}¦OLL {n}
+Swap two neighbouring top corners.¦החלפת שתי פינות עליונות סמוכות.¦بدّل زاويتين علويتين متجاورتين.¦Intercambia dos esquinas superiores vecinas.¦Permutez deux coins voisins du dessus.¦Zwei benachbarte obere Ecken tauschen.
+Swap two opposite top corners.¦החלפת שתי פינות עליונות נגדיות.¦بدّل زاويتين علويتين متقابلتين.¦Intercambia dos esquinas superiores opuestas.¦Permutez deux coins opposés du dessus.¦Zwei gegenüberliegende obere Ecken tauschen.
+Turn the cube so a {0} corner is at the back, bottom left¦סובבו כך שפינה בצבע {0} תהיה מאחור, למטה משמאל¦أدر المكعب لتكون زاوية {0} خلفًا أسفل اليسار¦Gira el cubo para dejar una esquina {0} atrás, abajo a la izquierda¦Tournez pour placer un coin {0} à l'arrière, en bas à gauche¦Drehe, bis eine Ecke in {0} hinten unten links ist
+First layer · {0}¦שכבה ראשונה · {0}¦الطبقة الأولى · {0}¦Primera capa · {0}¦Première couche · {0}¦Erste Schicht · {0}
+Four {0} stickers on the bottom, each corner matching its neighbours.¦ארבע מדבקות בצבע {0} למטה, כל פינה תואמת לשכנותיה.¦أربعة ملصقات بلون {0} في الأسفل، وكل زاوية تطابق جاراتها.¦Cuatro pegatinas de color {0} abajo, cada esquina acorde.¦Quatre stickers de couleur {0} dessous, coins assortis.¦Vier Sticker in {0} unten, jede Ecke passend.
+Top face · {0}¦פאה עליונה · {0}¦الوجه العلوي · {0}¦Cara superior · {0}¦Face du dessus · {0}¦Oberseite · {0}
+Turn every top corner so its top colour faces up.¦סובבו כל פינה עליונה כך שהצבע העליון פונה למעלה.¦أدر كل زاوية علوية ليتجه لونها العلوي للأعلى.¦Gira cada esquina superior para que su color mire arriba.¦Orientez chaque coin du dessus vers le haut.¦Jede obere Ecke so drehen, dass die Farbe oben ist.
+Top corners · {0}¦פינות עליונות · {0}¦الزوايا العلوية · {0}¦Esquinas superiores · {0}¦Coins du dessus · {0}¦Obere Ecken · {0}
+The shortest possible route for this position. No 2×2 position needs more than 11 turns.¦הדרך הקצרה ביותר למצב זה. אין מצב ב־2×2 שדורש יותר מ־11 סיבובים.¦أقصر طريق لهذه الوضعية. لا تحتاج أي وضعية 2×2 أكثر من 11 حركة.¦La ruta más corta. Ninguna posición 2×2 requiere más de 11 giros.¦Le chemin le plus court. Aucune position 2×2 ne demande plus de 11 mouvements.¦Der kürzeste Weg. Keine 2×2-Stellung braucht mehr als 11 Züge.
+Centres · gather {0} and {1}¦מרכזים · איסוף {0} ו{1}¦المراكز · جمع {0} و{1}¦Centros · reunir {0} y {1}¦Centres · rassembler {0} et {1}¦Mitten · {0} und {1} sammeln
+Bring the eight {0} and {1} centre pieces onto the top and bottom faces.¦העבירו את שמונת חלקי המרכז ({0} ו{1}) לפאות העליונה והתחתונה.¦انقل قطع المركز الثماني ({0} و{1}) إلى الوجهين العلوي والسفلي.¦Lleva los ocho centros {0} y {1} a las caras superior e inferior.¦Amenez les huit centres {0} et {1} en haut et en bas.¦Bringe die acht Mittelsteine in {0} und {1} nach oben und unten.
+Centres · finish {0} and {1}¦מרכזים · השלמת {0} ו{1}¦المراكز · إكمال {0} و{1}¦Centros · terminar {0} y {1}¦Centres · finir {0} et {1}¦Mitten · {0} und {1} abschließen
+Finish the top and bottom centres, and move the {0} and {1} centres onto two opposite sides.¦השלימו את המרכזים העליון והתחתון, והעבירו את מרכזי ה{0} וה{1} לשני צדדים נגדיים.¦أكمل المركزين العلوي والسفلي، وانقل مركزي {0} و{1} إلى جانبين متقابلين.¦Completa los centros de arriba y abajo y lleva {0} y {1} a lados opuestos.¦Finissez les centres haut et bas et placez {0} et {1} sur deux côtés opposés.¦Obere und untere Mitte fertigstellen, {0} und {1} gegenüber platzieren.
+Centres · the last four sides¦מרכזים · ארבעת הצדדים האחרונים¦المراكز · الجوانب الأربعة الأخيرة¦Centros · los cuatro lados restantes¦Centres · les quatre derniers côtés¦Mitten · die letzten vier Seiten
+Finish the side centres without disturbing the top and bottom.¦השלימו את מרכזי הצדדים בלי לפגוע בעליון ובתחתון.¦أكمل مراكز الجوانب دون المساس بالأعلى والأسفل.¦Completa los centros laterales sin tocar arriba y abajo.¦Finissez les centres latéraux sans toucher haut et bas.¦Seitenmitten fertigstellen, ohne oben und unten zu stören.
+Pair edges · {n} of 12¦זיווג קצוות · {n} מתוך 12¦إقران الحواف · {n} من 12¦Emparejar aristas · {n} de 12¦Apparier les arêtes · {n} sur 12¦Kanten paaren · {n} von 12
+Line up two matching edge halves, slice them together, then put the centres back.¦יישרו שני חצאי קצה תואמים, חברו אותם בפרוסה והחזירו את המרכזים.¦حاذِ نصفي حافة متطابقين، اجمعهما بشريحة ثم أعد المراكز.¦Alinea dos mitades iguales, únelas y repón los centros.¦Alignez deux demi-arêtes, réunissez-les puis replacez les centres.¦Zwei passende Kantenhälften ausrichten, verbinden, Mitten zurücksetzen.
+OLL parity¦זוגיות OLL¦تكافؤ OLL¦Paridad OLL¦Parité OLL¦OLL-Parität
+One edge is flipped in a way a 3×3 never is. This 4×4-only algorithm flips it back.¦קצה אחד הפוך באופן שלא קיים ב־3×3. אלגוריתם ייחודי ל־4×4 מחזיר אותו.¦حافة مقلوبة بشكل لا يحدث في 3×3. هذه الخوارزمية الخاصة بـ4×4 تعيدها.¦Una arista está invertida como nunca en un 3×3. Este algoritmo de 4×4 la corrige.¦Une arête est retournée, impossible sur 3×3. Cet algorithme 4×4 la corrige.¦Eine Kante ist gekippt, wie beim 3×3 unmöglich. Dieser 4×4-Algorithmus behebt das.
+PLL parity¦זוגיות PLL¦تكافؤ PLL¦Paridad PLL¦Parité PLL¦PLL-Parität
+Two edges need swapping, which a 3×3 can never need. This 4×4-only algorithm swaps them.¦צריך להחליף שני קצוות, מצב שלא קיים ב־3×3. אלגוריתם ייחודי ל־4×4 מחליף אותם.¦تحتاج حافتان إلى التبديل، وهذا لا يحدث في 3×3. خوارزمية خاصة بـ4×4 تبدّلهما.¦Hay que intercambiar dos aristas, algo imposible en 3×3. Este algoritmo de 4×4 lo hace.¦Deux arêtes doivent être échangées, impossible sur 3×3. Cet algorithme 4×4 le fait.¦Zwei Kanten müssen getauscht werden, beim 3×3 unmöglich. Dieser 4×4-Algorithmus tauscht sie.
+F2L¦F2L¦F2L¦F2L¦F2L¦F2L
+2-look¦שתי הצצות¦نظرتان¦2-look¦2-look¦2-Look
+Patterns¦תבניות¦الأنماط¦Patrones¦Motifs¦Muster
+The short sequences behind the layer-by-layer method. Learn these first.¦הרצפים הקצרים של שיטת השכבות. התחילו מהם.¦التسلسلات القصيرة لطريقة الطبقات. ابدأ بها.¦Las secuencias cortas del método por capas. Aprende estas primero.¦Les courtes séquences de la méthode couche par couche. À apprendre en premier.¦Die kurzen Folgen der Schichtenmethode. Zuerst lernen.
+First two layers. All 41 ways a corner and its edge can sit, each solved into the front-right slot.¦שתי השכבות הראשונות. כל 41 המצבים של פינה וקצה, כל אחד נפתר למשבצת הקדמית־ימנית.¦الطبقتان الأوليان. كل الحالات الـ41 لزاوية وحافتها، تُحل في الخانة الأمامية اليمنى.¦Primeras dos capas. Las 41 posiciones de esquina y arista, al hueco delantero derecho.¦Deux premières couches. Les 41 positions d'un coin et de son arête, vers l'emplacement avant droit.¦Erste zwei Schichten. Alle 41 Lagen von Ecke und Kante, gelöst ins Fach vorn rechts.
+Orient the last layer. 57 cases; each one turns the whole top face yellow.¦כיוון השכבה האחרונה. 57 מקרים; כל אחד צובע את הפאה העליונה בצהוב.¦توجيه الطبقة الأخيرة. 57 حالة، كل منها يجعل الوجه العلوي أصفر.¦Orientar la última capa. 57 casos; cada uno deja arriba todo amarillo.¦Orienter la dernière couche. 57 cas ; chacun rend le dessus jaune.¦Letzte Schicht orientieren. 57 Fälle, jeder macht oben alles gelb.
+Permute the last layer. 21 cases; each one finishes the cube. Arrows show where pieces travel.¦סידור השכבה האחרונה. 21 מקרים; כל אחד מסיים את הקובייה. החצים מראים לאן החלקים עוברים.¦ترتيب الطبقة الأخيرة. 21 حالة تُنهي المكعب. الأسهم تبيّن انتقال القطع.¦Permutar la última capa. 21 casos; cada uno termina el cubo. Las flechas muestran el recorrido.¦Permuter la dernière couche. 21 cas ; chacun finit le cube. Les flèches montrent les trajets.¦Letzte Schicht permutieren. 21 Fälle, jeder beendet den Würfel. Pfeile zeigen die Wege.
+The 17-algorithm shortcut: make a top cross, finish the top face, place corners, place edges.¦קיצור של 17 אלגוריתמים: צלב עליון, פאה עליונה, מיקום פינות, מיקום קצוות.¦اختصار بـ17 خوارزمية: الصليب، ثم الوجه العلوي، ثم الزوايا، ثم الحواف.¦El atajo de 17 algoritmos: cruz, cara superior, esquinas y aristas.¦Le raccourci en 17 algorithmes : croix, face du dessus, coins, arêtes.¦Die Abkürzung mit 17 Algorithmen: Kreuz, Oberseite, Ecken, Kanten.
+Start from a solved cube and make something pretty.¦התחילו מקובייה פתורה וצרו משהו יפה.¦ابدأ من مكعب محلول واصنع شيئًا جميلًا.¦Parte de un cubo resuelto y crea algo bonito.¦Partez d'un cube résolu et créez quelque chose de joli.¦Starte beim gelösten Würfel und gestalte etwas Schönes.
+Building blocks¦אבני בניין¦اللبنات الأساسية¦Bloques básicos¦Briques de base¦Grundbausteine
+Step 1 · top cross¦שלב 1 · צלב עליון¦الخطوة 1 · الصليب العلوي¦Paso 1 · cruz superior¦Étape 1 · croix du dessus¦Schritt 1 · oberes Kreuz
+Step 2 · top face¦שלב 2 · פאה עליונה¦الخطوة 2 · الوجه العلوي¦Paso 2 · cara superior¦Étape 2 · face du dessus¦Schritt 2 · Oberseite
+Step 3 · place corners¦שלב 3 · מיקום פינות¦الخطوة 3 · وضع الزوايا¦Paso 3 · colocar esquinas¦Étape 3 · placer les coins¦Schritt 3 · Ecken platzieren
+Step 4 · place edges¦שלב 4 · מיקום קצוות¦الخطوة 4 · وضع الحواف¦Paso 4 · colocar aristas¦Étape 4 · placer les arêtes¦Schritt 4 · Kanten platzieren
+From solved¦מקובייה פתורה¦من مكعب محلول¦Desde resuelto¦Depuis le cube résolu¦Vom gelösten Würfel
+Both on top, white facing right¦שניהם למעלה, הלבן ימינה¦كلاهما في الأعلى، الأبيض لليمين¦Ambos arriba, blanco a la derecha¦Les deux en haut, blanc à droite¦Beide oben, Weiß rechts
+Both on top, white facing front¦שניהם למעלה, הלבן לחזית¦كلاهما في الأعلى، الأبيض للأمام¦Ambos arriba, blanco al frente¦Les deux en haut, blanc devant¦Beide oben, Weiß vorn
+Both on top, white facing up¦שניהם למעלה, הלבן למעלה¦كلاهما في الأعلى، الأبيض للأعلى¦Ambos arriba, blanco hacia arriba¦Les deux en haut, blanc dessus¦Beide oben, Weiß oben
+Corner on top, edge in the slot¦פינה למעלה, קצה במשבצת¦الزاوية في الأعلى والحافة في الخانة¦Esquina arriba, arista en el hueco¦Coin en haut, arête en place¦Ecke oben, Kante im Fach
+Edge on top, corner in the slot¦קצה למעלה, פינה במשבצת¦الحافة في الأعلى والزاوية في الخانة¦Arista arriba, esquina en el hueco¦Arête en haut, coin en place¦Kante oben, Ecke im Fach
+Both in the slot¦שניהם במשבצת¦كلاهما في الخانة¦Ambos en el hueco¦Les deux en place¦Beide im Fach
+Dot¦נקודה¦نقطة¦Punto¦Point¦Punkt
+Square¦ריבוע¦مربع¦Cuadrado¦Carré¦Quadrat
+Small lightning bolt¦ברק קטן¦برق صغير¦Rayo pequeño¦Petit éclair¦Kleiner Blitz
+Fish¦דג¦سمكة¦Pez¦Poisson¦Fisch
+Knight move¦מהלך פרש¦حركة الحصان¦Salto de caballo¦Saut du cavalier¦Springerzug
+Cross¦צלב¦صليب¦Cruz¦Croix¦Kreuz
+Corners oriented¦פינות מכוונות¦الزوايا موجّهة¦Esquinas orientadas¦Coins orientés¦Ecken orientiert
+Awkward shape¦צורה מגושמת¦شكل غير منتظم¦Forma rara¦Forme biscornue¦Sperrige Form
+P shape¦צורת P¦شكل P¦Forma P¦Forme P¦P-Form
+T shape¦צורת T¦شكل T¦Forma T¦Forme T¦T-Form
+C shape¦צורת C¦شكل C¦Forma C¦Forme C¦C-Form
+W shape¦צורת W¦شكل W¦Forma W¦Forme W¦W-Form
+Big lightning bolt¦ברק גדול¦برق كبير¦Rayo grande¦Grand éclair¦Großer Blitz
+Small L shape¦צורת L קטנה¦شكل L صغير¦Forma L pequeña¦Petit L¦Kleine L-Form
+I shape¦צורת I¦شكل I¦Forma I¦Forme I¦I-Form
+Edges only¦קצוות בלבד¦الحواف فقط¦Solo aristas¦Arêtes seules¦Nur Kanten
+Corners only¦פינות בלבד¦الزوايا فقط¦Solo esquinas¦Coins seuls¦Nur Ecken
+Adjacent corner swap¦החלפת פינות סמוכות¦تبديل زاويتين متجاورتين¦Cambio de esquinas vecinas¦Échange de coins voisins¦Tausch benachbarter Ecken
+Diagonal corner swap¦החלפת פינות באלכסון¦تبديل زاويتين قطريتين¦Cambio de esquinas diagonales¦Échange de coins diagonaux¦Diagonaler Eckentausch
+G perms¦תמורות G¦تباديل G¦Permutaciones G¦Permutations G¦G-Perms
+Line to cross¦מקו לצלב¦من الخط إلى الصليب¦De línea a cruz¦De la ligne à la croix¦Linie zum Kreuz
+Hold the line left to right.¦החזיקו את הקו משמאל לימין.¦أمسك الخط أفقيًا.¦Sujeta la línea en horizontal.¦Tenez la ligne à l'horizontale.¦Halte die Linie waagerecht.
+L shape to cross¦מצורת L לצלב¦من شكل L إلى الصليب¦De L a cruz¦Du L à la croix¦L zum Kreuz
+Hold the L in the back-left corner.¦החזיקו את ה־L בפינה האחורית־שמאלית.¦أمسك L في الزاوية الخلفية اليسرى.¦Sujeta la L atrás a la izquierda.¦Placez le L à l'arrière gauche.¦Halte das L hinten links.
+Dot to cross¦מנקודה לצלב¦من النقطة إلى الصليب¦De punto a cruz¦Du point à la croix¦Punkt zum Kreuz
+No edges up: do both algorithms back to back.¦אין קצוות למעלה: בצעו את שני האלגוריתמים ברצף.¦لا حواف للأعلى: نفّذ الخوارزميتين تباعًا.¦Sin aristas arriba: haz los dos algoritmos seguidos.¦Aucune arête orientée : enchaînez les deux algorithmes.¦Keine Kante oben: beide Algorithmen nacheinander.
+Right trigger¦טריגר ימני¦الزناد الأيمن¦Gatillo derecho¦Gâchette droite¦Rechter Trigger
+Left trigger¦טריגר שמאלי¦الزناد الأيسر¦Gatillo izquierdo¦Gâchette gauche¦Linker Trigger
+Right Trigger¦טריגר ימני¦الزناد الأيمن¦Gatillo derecho¦Gâchette droite¦Rechter Trigger
+Left Trigger¦טריגר שמאלי¦الزناد الأيسر¦Gatillo izquierdo¦Gâchette gauche¦Linker Trigger
+The most used four moves in cubing. Six repeats bring the cube back.¦ארבעת המהלכים הנפוצים ביותר. שש חזרות מחזירות את הקובייה.¦أشهر أربع حركات. ست تكرارات تعيد المكعب.¦Los cuatro giros más usados. Seis repeticiones devuelven el cubo.¦Les quatre mouvements les plus utilisés. Six répétitions ramènent le cube.¦Die meistgenutzten vier Züge. Sechsmal wiederholt ist alles wie vorher.
+Mirror of the right trigger for the left hand.¦תמונת מראה של הטריגר הימני, ליד שמאל.¦انعكاس الزناد الأيمن لليد اليسرى.¦Espejo del gatillo derecho para la izquierda.¦Miroir de la gâchette droite pour la main gauche.¦Spiegelbild des rechten Triggers für links.
+Sledgehammer¦Sledgehammer (פטיש)¦المطرقة الثقيلة¦Mazo (Sledgehammer)¦Sledgehammer¦Sledgehammer
+Inserts a pair while flipping edges on top.¦מכניס זוג תוך היפוך קצוות למעלה.¦يُدخل زوجًا مع قلب حواف الأعلى.¦Inserta un par volteando aristas arriba.¦Insère une paire en retournant des arêtes en haut.¦Setzt ein Paar ein und kippt obere Kanten.
+Hedgeslammer¦Hedgeslammer¦Hedgeslammer¦Hedgeslammer¦Hedgeslammer¦Hedgeslammer
+The sledgehammer backwards.¦ה־Sledgehammer לאחור.¦المطرقة بالعكس.¦El sledgehammer al revés.¦Le sledgehammer à l'envers.¦Der Sledgehammer rückwärts.
+Insert a bottom corner¦הכנסת פינה תחתונה¦إدخال زاوية سفلية¦Insertar esquina inferior¦Insérer un coin du bas¦Untere Ecke einsetzen
+Corner above its slot with white facing right.¦פינה מעל המשבצת, הלבן פונה ימינה.¦الزاوية فوق خانتها والأبيض لليمين.¦Esquina sobre su hueco con el blanco a la derecha.¦Coin au-dessus de sa place, blanc à droite.¦Ecke über ihrem Fach, Weiß rechts.
+Middle edge to the right¦קצה אמצעי ימינה¦حافة وسطى إلى اليمين¦Arista central a la derecha¦Arête du milieu à droite¦Mittelkante nach rechts
+Second layer: sends the front top edge into the right slot.¦שכבה שנייה: מעביר את הקצה העליון־קדמי למשבצת הימנית.¦الطبقة الثانية: ينقل الحافة الأمامية العليا إلى الخانة اليمنى.¦Segunda capa: lleva la arista delantera superior a la derecha.¦Deuxième couche : envoie l'arête avant-haute à droite.¦Zweite Schicht: vordere obere Kante ins rechte Fach.
+Middle edge to the left¦קצה אמצעי שמאלה¦حافة وسطى إلى اليسار¦Arista central a la izquierda¦Arête du milieu à gauche¦Mittelkante nach links
+Second layer: sends the front top edge into the left slot.¦שכבה שנייה: מעביר את הקצה העליון־קדמי למשבצת השמאלית.¦الطبقة الثانية: ينقل الحافة الأمامية العليا إلى الخانة اليسرى.¦Segunda capa: lleva la arista delantera superior a la izquierda.¦Deuxième couche : envoie l'arête avant-haute à gauche.¦Zweite Schicht: vordere obere Kante ins linke Fach.
+Yellow cross¦צלב צהוב¦الصليب الأصفر¦Cruz amarilla¦Croix jaune¦Gelbes Kreuz
+Repeat until the top shows a cross: dot, then L, then line.¦חזרו עד שמופיע צלב: נקודה, אז L, אז קו.¦كرّر حتى يظهر الصليب: نقطة ثم L ثم خط.¦Repite hasta ver la cruz: punto, L y línea.¦Répétez jusqu'à la croix : point, L, puis ligne.¦Wiederholen bis zum Kreuz: Punkt, L, Linie.
+Turns three top corners. Repeat with a yellow corner front-left.¦מסובב שלוש פינות עליונות. חזרו כשפינה צהובה מקדימה־שמאל.¦يدير ثلاث زوايا علوية. كرّر مع زاوية صفراء أمامًا يسارًا.¦Gira tres esquinas. Repite con una amarilla delante a la izquierda.¦Tourne trois coins. Répétez avec un coin jaune avant gauche.¦Dreht drei obere Ecken. Mit gelber Ecke vorn links wiederholen.
+Cycle three corners¦החלפת שלוש פינות במעגל¦تدوير ثلاث زوايا¦Ciclo de tres esquinas¦Cycle de trois coins¦Drei Ecken zyklisch
+Niklas: moves three top corners, leaves the front-left one.¦Niklas: מזיז שלוש פינות עליונות ומשאיר את הקדמית־שמאלית.¦Niklas: ينقل ثلاث زوايا ويترك الأمامية اليسرى.¦Niklas: mueve tres esquinas y deja la delantera izquierda.¦Niklas : déplace trois coins, laisse l'avant gauche.¦Niklas: bewegt drei Ecken, vorn links bleibt.
+Cycle three edges¦החלפת שלושה קצוות במעגל¦تدوير ثلاث حواف¦Ciclo de tres aristas¦Cycle de trois arêtes¦Drei Kanten zyklisch
+Finishes the cube when only three top edges are wrong.¦מסיים את הקובייה כשרק שלושה קצוות עליונים לא במקום.¦ينهي المكعب عندما تبقى ثلاث حواف علوية خاطئة.¦Termina el cubo si solo faltan tres aristas.¦Finit le cube quand seules trois arêtes sont mal placées.¦Beendet den Würfel, wenn nur drei Kanten falsch sind.
+Twist a corner in place¦סיבוב פינה במקומה¦لفّ زاوية في مكانها¦Girar una esquina en su sitio¦Pivoter un coin sur place¦Ecke am Platz drehen
+Do it twice per corner, turning U between corners. The cube looks scrambled until the last one.¦פעמיים לכל פינה, עם U בין הפינות. הקובייה נראית מבולגנת עד לאחרונה.¦نفّذها مرتين لكل زاوية مع U بينها. يبدو المكعب مخلوطًا حتى الأخيرة.¦Hazlo dos veces por esquina, girando U entre ellas. Parece mezclado hasta la última.¦Deux fois par coin, avec U entre les coins. Le cube semble mélangé jusqu'au dernier.¦Zweimal pro Ecke, dazwischen U. Bis zur letzten sieht es durcheinander aus.
+Checkerboard¦לוח דמקה¦رقعة شطرنج¦Tablero de ajedrez¦Damier¦Schachbrett
+Superflip¦Superflip (היפוך על)¦الانقلاب الفائق¦Superflip¦Superflip¦Superflip
+Cube in a cube¦קובייה בתוך קובייה¦مكعب داخل مكعب¦Cubo en un cubo¦Cube dans un cube¦Würfel im Würfel
+Cube in a cube in a cube¦קובייה בקובייה בקובייה¦مكعب داخل مكعب داخل مكعب¦Cubo en cubo en cubo¦Cube dans cube dans cube¦Würfel im Würfel im Würfel
+Six spots¦שש נקודות¦ست نقاط¦Seis puntos¦Six points¦Sechs Punkte
+Four spots¦ארבע נקודות¦أربع نقاط¦Cuatro puntos¦Quatre points¦Vier Punkte
+Plus signs¦סימני פלוס¦علامات زائد¦Signos más¦Signes plus¦Pluszeichen
+Tetris¦טטריס¦تتريس¦Tetris¦Tetris¦Tetris
+Python¦פיתון¦أفعى البايثون¦Pitón¦Python¦Python
+Wire¦תיל¦سلك¦Alambre¦Fil¦Draht
+Vertical stripes¦פסים אנכיים¦خطوط رأسية¦Rayas verticales¦Rayures verticales¦Senkrechte Streifen
+Twister¦מערבולת¦الإعصار¦Torbellino¦Tornade¦Wirbelsturm
+Headlights¦פנסים קדמיים¦المصابيح الأمامية¦Faros¦Phares¦Scheinwerfer
