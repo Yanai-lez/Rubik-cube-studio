@@ -1,7 +1,7 @@
 {
   "name": "Cube Studio",
   "short_name": "Cube Studio",
-  "description": "Interactive 3D Rubik's Cube simulator and solver",
+  "description": "סימולטור קוביית רוביק תלת־ממדי ופתרון שלבים",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -13,7 +13,7 @@
       "src": "../assets/cube-studio-logo.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
