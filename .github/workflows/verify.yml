@@ -7,7 +7,11 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test-and-build:
@@ -29,3 +33,13 @@ jobs:
           test -s dist/sw.js
           node -e "JSON.parse(require('fs').readFileSync('dist/manifest.webmanifest','utf8'))"
           ! grep -q '\\\\n' dist/index.html
+      - name: Update checked-in site build
+        if: github.event_name == 'push'
+        run: |
+          if ! git diff --quiet -- dist; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add dist
+            git commit -m "Build site from verified source"
+            git push
+          fi
