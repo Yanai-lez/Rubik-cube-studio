@@ -36,7 +36,8 @@ function check3(f3) {
  */
 export function solveCube(facelets, opts = {}) {
   const f = Uint8Array.from(facelets);
-  const N = f.length === 24 ? 2 : f.length === 96 ? 4 : 3;
+  const N = f.length === 24 ? 2 : f.length === 96 ? 4 : f.length === 150 ? 5 : f.length === 216 ? 6 : 3;
+  if (N >= 5) return { ok: false, error: 'The ' + N + '\u00d7' + N + ' solver is still being built.' };
   const P = puzzle(N);
   const t0 = performance.now();
   if (P.isSolved(f)) return { ok: true, stages: [], moves: [], ms: 0 };

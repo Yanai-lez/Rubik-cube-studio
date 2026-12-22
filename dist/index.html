@@ -816,6 +816,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
           <button type="button" data-size="2" aria-pressed="false" title="Pocket cube">2×2</button>
           <button type="button" data-size="3" aria-pressed="true" title="Classic cube">3×3</button>
           <button type="button" data-size="4" aria-pressed="false" title="Revenge cube">4×4</button>
+          <button type="button" data-size="5" aria-pressed="false" title="Professor cube">5×5</button>
+          <button type="button" data-size="6" aria-pressed="false" title="Master cube">6×6</button>
         </div>
         <label class="switch cam-switch" title="Use your webcam to scan your cube and follow your turns">
           <input type="checkbox" role="switch" id="camSwitch">
@@ -3158,7 +3160,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   }
   function solveCube(facelets, opts = {}) {
     const f = Uint8Array.from(facelets);
-    const N = f.length === 24 ? 2 : f.length === 96 ? 4 : 3;
+    const N = f.length === 24 ? 2 : f.length === 96 ? 4 : f.length === 150 ? 5 : f.length === 216 ? 6 : 3;
+    if (N >= 5) return { ok: false, error: "The " + N + "×" + N + " solver is still being built." };
     const P3 = puzzle(N);
     const t0 = performance.now();
     if (P3.isSolved(f)) return { ok: true, stages: [], moves: [], ms: 0 };
@@ -7600,7 +7603,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   }
   function solveCube(facelets, opts = {}) {
     const f = Uint8Array.from(facelets);
-    const N = f.length === 24 ? 2 : f.length === 96 ? 4 : 3;
+    const N = f.length === 24 ? 2 : f.length === 96 ? 4 : f.length === 150 ? 5 : f.length === 216 ? 6 : 3;
+    if (N >= 5) return { ok: false, error: "The " + N + "×" + N + " solver is still being built." };
     const P4 = puzzle(N);
     const t0 = performance.now();
     if (P4.isSolved(f)) return { ok: true, stages: [], moves: [], ms: 0 };
@@ -11824,7 +11828,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return el("label", { class: "switch" }, input, el("span", { class: "track", "aria-hidden": "true" }), el("span", { class: "lbl" }, label));
   }
   var P32 = puzzle(3);
-  var SIZES = [2, 3, 4];
+  var SIZES = [2, 3, 4, 5, 6];
   var zeros = (P4) => new Uint8Array(P4.SIZE);
   var SPEEDS = [900, 720, 560, 440, 340, 260, 200, 150, 110, 80];
   var settings = Object.assign({
@@ -12662,12 +12666,16 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   var PAD_GROUPS = {
     2: [["Faces", "U D L R F B"], ["Rotate", "x y z"]],
     3: [["Faces", "U D L R F B"], ["Slices", "M E S"], ["Wide", "u d l r f b"], ["Rotate", "x y z"]],
-    4: [["Faces", "U D L R F B"], ["Wide", "Uw Dw Lw Rw Fw Bw"], ["Inner", "2U 2D 2L 2R 2F 2B"], ["Slices", "M E S"], ["Rotate", "x y z"]]
+    4: [["Faces", "U D L R F B"], ["Wide", "Uw Dw Lw Rw Fw Bw"], ["Inner", "2U 2D 2L 2R 2F 2B"], ["Slices", "M E S"], ["Rotate", "x y z"]],
+    5: [["Faces", "U D L R F B"], ["Wide", "Uw Dw Lw Rw Fw Bw"], ["Inner", "2U 2D 2L 2R 2F 2B"], ["Deep", "3Uw 3Dw 3Lw 3Rw 3Fw 3Bw"], ["Slices", "M E S"], ["Rotate", "x y z"]],
+    6: [["Faces", "U D L R F B"], ["Wide", "Uw Dw Lw Rw Fw Bw"], ["Inner", "2U 2D 2L 2R 2F 2B"], ["Deep", "3Uw 3Dw 3Lw 3Rw 3Fw 3Bw"], ["Slices", "M E S"], ["Rotate", "x y z"]]
   };
   var QUICK_SEQS = {
     2: [["Sexy", "R U R' U'"], ["Sune", "R U R' U R U2 R'"], ["T-Perm", "R U R' U' R' F R2 U' R' U' R U R' F'"]],
     3: [["Sexy", "R U R' U'"], ["Sune", "R U R' U R U2 R'"], ["T-Perm", "R U R' U' R' F R2 U' R' U' R U R' F'"], ["Checker", "M2 E2 S2"], ["Cube in Cube", "F L F U' R U F2 L2 U' L' B D' B' L2 U"]],
-    4: [["Sexy", "R U R' U'"], ["Checker", "R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2"], ["PLL Parity", "2R2 U2 2R2 Uw2 2R2 Uw2"]]
+    4: [["Sexy", "R U R' U'"], ["Checker", "R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2"], ["PLL Parity", "2R2 U2 2R2 Uw2 2R2 Uw2"]],
+    5: [["Sexy", "R U R' U'"], ["Checker", "R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2"]],
+    6: [["Sexy", "R U R' U'"], ["Checker", "R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2"]]
   };
   function renderPad() {
     const P4 = main.P, pad = $("pad");
@@ -12682,7 +12690,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       }
       pad.append(row);
     }
-    $("algInput").placeholder = { 2: "R U R' U'  or  (R U R' U')3", 3: "R U R' U'  or  (R U R' U')3", 4: "Rw U2 2R' U2  or  (R U R' U')3" }[P4.N];
+    $("algInput").placeholder = { 2: "R U R' U'  or  (R U R' U')3", 3: "R U R' U'  or  (R U R' U')3", 4: "Rw U2 2R' U2  or  (R U R' U')3", 5: "Rw U2 2R' 3Rw  or  (R U R' U')3", 6: "Rw U2 2R' 3Rw  or  (R U R' U')3" }[P4.N] || "R U R' U'";
     const qs = $("quickSeqs");
     qs.innerHTML = "";
     for (const [name, seq] of QUICK_SEQS[P4.N]) {
