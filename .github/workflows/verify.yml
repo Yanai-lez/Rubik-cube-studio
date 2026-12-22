@@ -1,0 +1,31 @@
+name: Verify Cube Studio
+
+on:
+  push:
+    branches: [main, feature/hebrew-pwa]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Verify generated PWA files
+        run: |
+          test -s dist/index.html
+          test -s dist/three.min.js
+          test -s dist/manifest.webmanifest
+          test -s dist/sw.js
+          node -e "JSON.parse(require('fs').readFileSync('dist/manifest.webmanifest','utf8'))"
+          ! grep -q '\\\\n' dist/index.html
