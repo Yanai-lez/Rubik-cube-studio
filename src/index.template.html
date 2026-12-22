@@ -2,7 +2,13 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<meta name="theme-color" content="#061747">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="Cube Studio">\n<link rel="manifest" href="./manifest.webmanifest">\n<link rel="icon" href="../assets/cube-studio-logo.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#061747">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cube Studio">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="../assets/cube-studio-logo.svg" type="image/svg+xml">
 <title>Cube Studio — 3D Rubik's Cube Simulator &amp; Solver</title>
 <meta name="claude:search" content="An interactive 3D Rubik's cube in 2x2, 3x3 and 4x4 sizes that you turn by dragging, with a timer, scrambles and undo. It solves any position step by step, with arrows on the cube for each turn: the 3x3 in about 20 moves or by CFOP, the 2x2 optimally, the 4x4 by reduction. Paint in a real cube or scan it with a webcam, which then follows your turns as you solve. A practice library covers every F2L, OLL and PLL algorithm with diagrams and a drill. Also called a cube solver, speedcubing trainer or magic cube.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,7 +26,8 @@
     <div class="stage-top">
       <div class="brand">
         <svg viewBox="0 0 22 22" aria-hidden="true"><rect x="0" y="0" width="6" height="6" rx="1.6"/><rect x="8" y="0" width="6" height="6" rx="1.6"/><rect class="a" x="16" y="0" width="6" height="6" rx="1.6"/><rect x="0" y="8" width="6" height="6" rx="1.6"/><rect class="a" x="8" y="8" width="6" height="6" rx="1.6"/><rect x="16" y="8" width="6" height="6" rx="1.6"/><rect class="a" x="0" y="16" width="6" height="6" rx="1.6"/><rect x="8" y="16" width="6" height="6" rx="1.6"/><rect x="16" y="16" width="6" height="6" rx="1.6"/></svg>
-        <span>Cube Studio</span>\n        <button class="lang-toggle" id="langToggle" type="button">עברית</button>
+        <span>Cube Studio</span>
+        <button class="lang-toggle" id="langToggle" type="button">עברית</button>
       </div>
       <div class="stage-mid">
         <div class="size-seg" id="sizeSeg" role="group" aria-label="Cube size">
@@ -292,5 +299,6 @@
 <script>
 /*__APP__*/
 </script>
-<script>if ("serviceWorker" in navigator && location.protocol.startsWith("http")) addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));</script>\n</body>
+<script>if ("serviceWorker" in navigator && location.protocol.startsWith("http")) addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));</script>
+</body>
 </html>
