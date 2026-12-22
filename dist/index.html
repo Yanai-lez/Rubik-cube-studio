@@ -1472,9 +1472,11 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       addBase(X, axis, [outer(f, 0)], dir);
       if (N === 3) addBase(X.toLowerCase(), axis, [outer(f, 0), outer(f, 1)], dir);
       if (N >= 4) {
-        addBase(X + "w", axis, [outer(f, 0), outer(f, 1)], dir);
-        addBase("2" + X, axis, [outer(f, 1)], dir);
-        addBase("3" + X + "w", axis, [outer(f, 0), outer(f, 1), outer(f, 2)], dir);
+        for (let k = 2; k < N; k++) {
+          const i = k - 1, layers2 = Array.from({ length: k }, (_, j) => outer(f, j));
+          if (i < N - 1 - i || i === N - 1 - i && "URF".includes(X)) addBase(k + X, axis, [outer(f, i)], dir);
+          addBase(k === 2 ? X + "w" : k + X + "w", axis, layers2, dir);
+        }
       }
     }
     if (N >= 3) {
@@ -1487,7 +1489,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     addBase("x", 0, all, -1);
     addBase("y", 1, all, -1);
     addBase("z", 2, all, -1);
-    const compose2 = (a, b) => {
+    const compose3 = (a, b) => {
       const out = new Uint16Array(SIZE);
       for (let i = 0; i < SIZE; i++) out[i] = b[a[i]];
       return out;
@@ -1499,7 +1501,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       FACELETS2.forEach((fl, i) => {
         d1[i] = coords.includes(fl.p[b.axis]) ? faceletAt(rot2(fl.p, b.axis, b.dir), faceOfNormal2(rot2(fl.n, b.axis, b.dir))) : i;
       });
-      const d2 = compose2(d1, d1), d3 = compose2(d2, d1);
+      const d2 = compose3(d1, d1), d3 = compose3(d2, d1);
       const mk = (suffix, amount, dest) => {
         MOVES2[name + suffix] = {
           name: name + suffix,
@@ -1585,8 +1587,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       }
       return { moves: moves2, error: null };
     }
-    const invertMove = (n) => n.endsWith("'") ? n.slice(0, -1) : n.endsWith("2") ? n : n + "'";
-    const invert = (names) => names.slice().reverse().map(invertMove);
+    const invertMove2 = (n) => n.endsWith("'") ? n.slice(0, -1) : n.endsWith("2") ? n : n + "'";
+    const invert = (names) => names.slice().reverse().map(invertMove2);
     function simplify2(names) {
       const out = [];
       for (const n of names) {
@@ -1791,7 +1793,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       if (corners.bad.length) messages.push(`Corner${corners.bad.length > 1 ? "s" : ""} ${names(corners.bad)}: these three colours can’t meet on one corner. Check them against your cube.`);
       if (corners.dup.length) messages.push(`Corners ${names(corners.dup)} are the same piece twice.`);
       if (N >= 4) {
-        const wings = readWings(fn);
+        const wings = N === 4 ? readWings(fn) : { bad: [], dup: [] };
         const enames = (list) => [...new Set(list.map(edgeNameOfWing))].join(", ");
         if (wings.bad.length) messages.push(`Edge${wings.bad.length > 1 ? "s" : ""} ${enames(wings.bad)}: those two colours can’t share an edge. Check them against your cube.`);
         if (wings.dup.length) messages.push(`Edges ${enames(wings.dup)}: an edge piece appears twice. One is probably painted the wrong way round.`);
@@ -1803,17 +1805,17 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       if (!messages.length && corners.co.reduce((a, b) => a + b, 0) % 3) messages.push("One corner is twisted in place. Re-check the corner colours; on a real cube, twist one corner back.");
       return { ok: messages.length === 0, messages, counts, blanks };
     }
-    const ROTATIONS2 = [];
+    const ROTATIONS3 = [];
     {
       const id = new Uint16Array(SIZE).map((_, i) => i);
       const seen = /* @__PURE__ */ new Set([id.join()]);
-      ROTATIONS2.push({ moves: [], dest: id });
-      for (let i = 0; i < ROTATIONS2.length; i++) {
+      ROTATIONS3.push({ moves: [], dest: id });
+      for (let i = 0; i < ROTATIONS3.length; i++) {
         for (const g of ["x", "y", "z", "x'", "y'", "z'"]) {
-          const dest = compose2(ROTATIONS2[i].dest, MOVES2[g].dest), k = dest.join();
+          const dest = compose3(ROTATIONS3[i].dest, MOVES2[g].dest), k = dest.join();
           if (!seen.has(k)) {
             seen.add(k);
-            ROTATIONS2.push({ moves: simplify2([...ROTATIONS2[i].moves, g]), dest });
+            ROTATIONS3.push({ moves: simplify2([...ROTATIONS3[i].moves, g]), dest });
           }
         }
       }
@@ -1854,7 +1856,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       FACELETS: FACELETS2,
       MOVES: MOVES2,
       BASE_NAMES: BASE_NAMES2,
-      ROTATIONS: ROTATIONS2,
+      ROTATIONS: ROTATIONS3,
       CORNER_FACELETS: CORNER_FACELETS2,
       CENTRES,
       WINGS,
@@ -1862,14 +1864,14 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       faceletAt,
       faceletAtView,
       turnName,
-      compose: compose2,
+      compose: compose3,
       solvedState: solvedState2,
       apply: apply2,
       applyAll: applyAll2,
       equal,
       isSolved: isSolved2,
       parseAlg: parseAlg2,
-      invertMove,
+      invertMove: invertMove2,
       invert,
       simplify: simplify2,
       countMoves,
@@ -2418,10 +2420,10 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     };
     let g = Uint8Array.from(f);
     if (!normalize(g)) throw new Error("unsolvable: centres");
-    const rot3 = [[], ["x"], ["x'"], ["x2"], ["z"], ["z'"]].find((r) => applyAll(g, r)[31] === crossColor);
-    if (!rot3) throw new Error("unknown cross colour");
-    add("orient", `Turn the cube so ${COLOR_NAMES2[crossColor]} is on the bottom`, rot3, { note: "A whole-cube rotation, not a turn." });
-    g = applyAll(g, rot3);
+    const rot4 = [[], ["x"], ["x'"], ["x2"], ["z"], ["z'"]].find((r) => applyAll(g, r)[31] === crossColor);
+    if (!rot4) throw new Error("unknown cross colour");
+    add("orient", `Turn the cube so ${COLOR_NAMES2[crossColor]} is on the bottom`, rot4, { note: "A whole-cube rotation, not a turn." });
+    g = applyAll(g, rot4);
     let fn = normalize(g);
     const run = (mv) => {
       g = applyAll(g, mv);
@@ -2887,8 +2889,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       if (fc === u || fc === OPP[u]) continue;
       const rc = rColourFor(u, fc);
       if (rc == null) continue;
-      const faceOf = (col) => col === fc ? "F" : col === OPP[fc] ? "B" : col === rc ? "R" : col === OPP[rc] ? "L" : null;
-      const fb = faceOf(b), fcc = faceOf(c);
+      const faceOf2 = (col) => col === fc ? "F" : col === OPP[fc] ? "B" : col === rc ? "R" : col === OPP[rc] ? "L" : null;
+      const fb = faceOf2(b), fcc = faceOf2(c);
       const onFB = fb === "F" || fb === "B";
       if (onFB !== ringFB) continue;
       goals.push(FACE_BITS[fb] * 2 ** 24 + FACE_BITS[fcc]);
@@ -3007,7 +3009,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       MACROS.push({ moves: moves2, to });
     }
     MACROS.sort((p, q) => p.moves.length - q.moves.length);
-    const parityOf = (moves2) => {
+    const parityOf2 = (moves2) => {
       const g = P2.applyAll(SOLVED2, moves2);
       if (!P2.CENTRES.every((i) => g[i] === SOLVED2[i])) return null;
       if (pairedCount(readWingPieces(g)) !== 12) return null;
@@ -3017,11 +3019,11 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     OLL_PARITY = [
       "2R2 B2 U2 2L U2 2R' U2 2R U2 F2 2R F2 2L' B2 2R2",
       "Rw2 B2 U2 Lw U2 Rw' U2 Rw U2 F2 Rw F2 Lw' B2 Rw2"
-    ].map((a) => P2.parseAlg(a).moves).find((mv) => parityOf(mv) === "flip");
+    ].map((a) => P2.parseAlg(a).moves).find((mv) => parityOf2(mv) === "flip");
     PLL_PARITY = [
       "2R2 U2 2R2 Uw2 2R2 Uw2",
       "Rw2 U2 Rw2 Uw2 Rw2 Uw2"
-    ].map((a) => P2.parseAlg(a).moves).find((mv) => parityOf(mv) === "parity");
+    ].map((a) => P2.parseAlg(a).moves).find((mv) => parityOf2(mv) === "parity");
     if (!OLL_PARITY || !PLL_PARITY) throw new Error("parity algorithm check failed");
   }
   function readWingPieces(f) {
@@ -3136,6 +3138,1256 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     initEdges();
   }
 
+  // src/vendor/big/shapes.js
+  var H = Math.SQRT1_2;
+  var T2 = 1 / Math.sqrt(3);
+  var plane = (n, d, color) => ({ n, d, color });
+  var tetra = (d, colors) => [[-1, -1, -1], [-1, 1, 1], [1, -1, 1], [1, 1, -1]].map((v, i) => plane(v.map((x) => x * T2), d * T2, colors[i]));
+  var octa = (d, colors) => [[1, 1, 1], [1, 1, -1], [1, -1, 1], [1, -1, -1], [-1, 1, 1], [-1, 1, -1], [-1, -1, 1], [-1, -1, -1]].map((v, i) => plane(v.map((x) => x * T2), d * T2, colors[i]));
+  var box = (lo, hi, colors) => [0, 1, 2].flatMap((a) => {
+    const e = [0, 0, 0];
+    e[a] = 1;
+    return [plane(e, hi[a], colors[a * 2]), plane(e.map((v) => -v), -lo[a], colors[a * 2 + 1])];
+  });
+  var TILT = [[2 / 3, 2 / 3, -1 / 3], [-1 / 3, 2 / 3, 2 / 3], [2 / 3, -1 / 3, 2 / 3]];
+  var FISHER = [
+    plane([0, 1, 0], 1.5, "W"),
+    plane([0, -1, 0], 1.5, "Y"),
+    plane([H, 0, H], 1.5, "G"),
+    plane([H, 0, -H], 1.5, "R"),
+    plane([-H, 0, -H], 1.5, "B"),
+    plane([-H, 0, H], 1.5, "O")
+  ];
+  var WIND = Math.acos(1 / (3 * Math.SQRT2)) - Math.PI / 4;
+  var WC = Math.cos(WIND);
+  var WS = Math.sin(WIND);
+  var WINDMILL = [
+    plane([0, 1, 0], 1.5, "W"),
+    plane([0, -1, 0], 1.5, "Y"),
+    plane([WS, 0, WC], 1.5, "G"),
+    plane([WC, 0, -WS], 1.5, "R"),
+    plane([-WS, 0, -WC], 1.5, "B"),
+    plane([-WC, 0, WS], 1.5, "O")
+  ];
+  var spin = (v, angle) => {
+    const c = Math.cos(angle), s = Math.sin(angle);
+    return [v[0] * c + v[2] * s, v[1], v[2] * c - v[0] * s];
+  };
+  var GHOST = box([-1.72, -1.39, -1.41], [1.28, 1.61, 1.59], "MMMMMM").map((p) => plane(spin(p.n, 0.24), p.d, p.color));
+  var PHI = (1 + Math.sqrt(5)) / 2;
+  var DODECA = [[1, PHI, 0], [0, 1, PHI], [PHI, 0, 1], [PHI, 0, -1], [0, 1, -PHI], [-1, PHI, 0]];
+  var dodeca = (d, colors) => [...DODECA, ...DODECA.map((v) => v.map((x) => -x))].map((v, i) => plane(v.map((x) => x / Math.hypot(1, PHI)), d, colors[i]));
+  var SHAPES = {
+    fisher: {
+      // One cut for all three axes, as on every 3x3: a turn carries one axis's layers onto another's, so
+      // cuts that differed let a turned piece reach across the next turn's cut, into its neighbours.
+      // 1.5 / (1 + √2) makes the sides' middle row and column as wide as each other.
+      label: "Fisher",
+      n: 3,
+      cuts: [0.62, 0.62, 0.62],
+      size: 3.1,
+      planes: FISHER
+    },
+    // The same solid on a 4x4. Its cut through the middle meets each side at a corner, so a side shows
+    // three columns; 0.72 makes them, and the rows, about as wide as each other.
+    fisher4: { label: "Fisher 4x4", n: 4, cuts: [0.72, 0.72, 0.72], size: 3.1, planes: FISHER },
+    // The layers are as thick as a plain 3x3's; a side shows two columns, a narrow and a wide one, and
+    // no upright edge of the solid is cut: a corner of the 3x3 shows two colours, an edge of its middle
+    // layer one.
+    windmill: { label: "Windmill", n: 3, cuts: [0.5, 0.5, 0.5], size: 3.1, planes: WINDMILL },
+    axis: {
+      label: "Axis",
+      n: 3,
+      cuts: [0.5, 0.5, 0.5],
+      size: 3.1,
+      planes: TILT.flatMap((v, i) => [plane(v, 1.5, "RWG"[i]), plane(v.map((x) => -x), 1.5, "OYB"[i])])
+    },
+    // marks: the 3D draws an arrow on the centres and on the one-coloured triangles, whose turn in place
+    // the colours alone do not show (view3d.js).
+    morphix: { label: "Mastermorphix", n: 3, cuts: [0.5, 0.5, 0.5], size: 4.5, marks: true, planes: tetra(2.3, "RGBY") },
+    octa: { label: "Oktahedron", n: 3, cuts: [0.5, 0.5, 0.5], size: 2.9, marks: true, planes: octa(2.3, "WRGOBYPK") },
+    barrel: {
+      label: "Fıçı",
+      n: 3,
+      cuts: [0.5, 0.5, 0.5],
+      size: 3,
+      planes: [
+        ...box([-1.5, -1.5, -1.5], [1.5, 1.5, 1.5], "ROWYGB"),
+        plane([H, 0, H], Math.SQRT2, "P"),
+        plane([H, 0, -H], Math.SQRT2, "K"),
+        plane([-H, 0, -H], Math.SQRT2, "C"),
+        plane([-H, 0, H], Math.SQRT2, "L")
+      ]
+    },
+    pyramorphix: { label: "Pyramorphix", n: 2, cuts: [0, 0, 0], size: 3, marks: true, planes: tetra(1.5, "RGBY") },
+    mirror2: {
+      label: "Mirror 2x2",
+      n: 2,
+      cuts: [0, 0, 0],
+      size: 2.7,
+      metal: true,
+      offset: [-0.25, 0.3, -0.1],
+      planes: box([-0.75, -1.3, -0.9], [1.25, 0.7, 1.1], "MMMMMM")
+    },
+    // The bigger mirror cubes: the cuts lie as on a plain cube, the box round them is pushed aside, so
+    // the six outer layers are each of another thickness and every kind of piece has a size of its own.
+    mirror4: {
+      label: "Mirror 4x4",
+      n: 4,
+      cuts: [1, 1, 1],
+      size: 4.6,
+      metal: true,
+      offset: [-0.3, 0.25, -0.15],
+      planes: box([-1.7, -2.25, -1.85], [2.3, 1.75, 2.15], "MMMMMM")
+    },
+    mirror5: {
+      label: "Mirror 5x5",
+      n: 5,
+      cuts: [0.5, 0.5, 0.5],
+      wide: 1.5,
+      size: 5.6,
+      metal: true,
+      offset: [-0.3, 0.25, -0.15],
+      planes: box([-2.2, -2.75, -2.35], [2.8, 2.25, 2.65], "MMMMMM")
+    },
+    // Ghost cube: one colour, and no two pieces alike. A cube that stands turned and off the middle of
+    // a 3x3. Whole, its bottom and top layers are cut at other angles than the middle one: they must be
+    // turned a little (twist: each layer from the bottom up, about the up axis) before any other layer
+    // turns, and the pieces are kept here as they stand then. exact: every piece has one place only
+    // (in a mirror cube of another size like pieces may swap).
+    ghost: {
+      label: "Ghost 3x3",
+      n: 3,
+      cuts: [0.5, 0.5, 0.5],
+      size: 3.5,
+      metal: true,
+      silver: true,
+      exact: true,
+      twist: [-0.36, 0, 0.29],
+      offset: [0.19, -0.11, -0.14],
+      planes: GHOST
+    },
+    // Twelve colours; every piece shows half of three faces.
+    dodeca2: { label: "Dodekahedron 2x2", n: 2, cuts: [0, 0, 0], size: 3.4, planes: dodeca(1.6, "WRGPYBEOLKNC") }
+  };
+
+  // src/vendor/big/cube.js
+  var FACES3 = ["U", "R", "F", "D", "L", "B"];
+  var NORMALS3 = {
+    U: [0, 1, 0],
+    R: [1, 0, 0],
+    F: [0, 0, 1],
+    D: [0, -1, 0],
+    L: [-1, 0, 0],
+    B: [0, 0, -1]
+  };
+  var DEFAULT_COLORS = { U: "W", R: "R", F: "G", D: "Y", L: "O", B: "B" };
+  var MIRROR_LAYERS = [[13, 19, 25], [29, 19, 9], [21, 19, 17]];
+  var QUARTER = [
+    [1, 0, 0, 0, 0, -1, 0, 1, 0],
+    [0, 0, 1, 0, 1, 0, -1, 0, 0],
+    [0, -1, 0, 1, 0, 0, 0, 0, 1]
+  ];
+  var IDENTITY = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  function mul(a, b) {
+    const r = new Array(9);
+    for (let i = 0; i < 3; i++)
+      for (let j = 0; j < 3; j++)
+        r[i * 3 + j] = a[i * 3] * b[j] + a[i * 3 + 1] * b[3 + j] + a[i * 3 + 2] * b[6 + j];
+    return r;
+  }
+  function rot3(m, v) {
+    return [
+      m[0] * v[0] + m[1] * v[1] + m[2] * v[2],
+      m[3] * v[0] + m[4] * v[1] + m[5] * v[2],
+      m[6] * v[0] + m[7] * v[1] + m[8] * v[2]
+    ];
+  }
+  function faceOf(n) {
+    for (const f of FACES3) {
+      const v = NORMALS3[f];
+      if (v[0] === n[0] && v[1] === n[1] && v[2] === n[2]) return f;
+    }
+    throw new Error("not a face normal");
+  }
+  function faceCell(face, r, c, n) {
+    const k = n - 1;
+    const a = 2 * c - k, b = 2 * r - k;
+    switch (face) {
+      case "U":
+        return [a, k, b];
+      case "D":
+        return [a, -k, -b];
+      case "F":
+        return [a, -b, k];
+      case "B":
+        return [-a, -b, -k];
+      case "R":
+        return [k, -b, -a];
+      case "L":
+        return [-k, -b, a];
+    }
+    throw new Error("unknown face " + face);
+  }
+  var FACE_AXIS = { R: [0, 1], L: [0, -1], U: [1, 1], D: [1, -1], F: [2, 1], B: [2, -1] };
+  var SLICE = { M: "L", E: "D", S: "F" };
+  var WHOLE = { x: "R", y: "U", z: "F" };
+  function parseMove(text, n) {
+    const m = /^(\d*)([URFDLBMESxyz])(w?)(2'|'2|2|')?$/.exec(text.trim());
+    if (!m) throw new Error("Bad move: " + text);
+    const [, num, letter, wide, suffix] = m;
+    const q = !suffix ? 1 : suffix === "'" ? 3 : 2;
+    const k = n - 1;
+    let face = letter, layers2;
+    if (WHOLE[letter]) {
+      if (num || wide) throw new Error("Bad move: " + text);
+      face = WHOLE[letter];
+      layers2 = [];
+      for (let v = -k; v <= k; v += 2) layers2.push(v);
+    } else if (SLICE[letter]) {
+      if (num || wide || n % 2 === 0) throw new Error("Bad move: " + text);
+      face = SLICE[letter];
+      layers2 = [0];
+    } else {
+      const depth = num ? parseInt(num, 10) : wide ? 2 : 1;
+      if (depth < 1 || depth > n) throw new Error("Bad move: " + text);
+      const s = FACE_AXIS[face][1];
+      layers2 = [];
+      for (let d = wide ? 1 : depth; d <= depth; d++) layers2.push(s * (k - 2 * (d - 1)));
+    }
+    const [axis, sign] = FACE_AXIS[face];
+    const turns = (-sign * q % 4 + 4) % 4;
+    return { axis, layers: layers2, turns };
+  }
+  function invertMove(text) {
+    const t = text.trim();
+    if (/2'?$|'2$/.test(t)) return t.replace(/'/, "");
+    return t.endsWith("'") ? t.slice(0, -1) : t + "'";
+  }
+  function mergeTurns(moves2) {
+    const amount = (m) => /2'?$|'2$/.test(m) ? 2 : m.endsWith("'") ? 3 : 1;
+    const layer = (m) => m.replace(/2'?$|'2$|'$/, "");
+    const out = [];
+    for (const m of moves2) {
+      const last = out[out.length - 1];
+      if (last === void 0 || layer(last) !== layer(m)) {
+        out.push(m);
+        continue;
+      }
+      const sum = (amount(last) + amount(m)) % 4;
+      out.pop();
+      if (sum) out.push(layer(m) + ["", "", "2", "'"][sum]);
+    }
+    return out;
+  }
+  function parseMoves(text) {
+    return text.trim().split(/\s+/).filter(Boolean);
+  }
+  var Cube = class {
+    // kind: 'nxn', 'mirror' (a 3x3 whose pieces differ by shape, not colour)
+    // or 'void' (a 3x3 with no centre pieces to see; they are still followed here). Any other kind
+    // is a puzzle whose every piece shows which way it is turned (a shape from shapes.js, or 'super',
+    // a cube with marked centres): solved means all pieces stand the same way.
+    constructor(n = 3, kind = "nxn") {
+      this.n = n;
+      this.kind = kind;
+      if (kind === "mirror") this.layers = MIRROR_LAYERS.map((l) => l.slice());
+      this.cubies = [];
+      const k = n - 1;
+      for (let x = -k; x <= k; x += 2)
+        for (let y = -k; y <= k; y += 2)
+          for (let z = -k; z <= k; z += 2) {
+            const home = [x, y, z];
+            const stickers = [];
+            for (const f of FACES3) {
+              const v = NORMALS3[f];
+              if (home[0] * v[0] + home[1] * v[1] + home[2] * v[2] === k)
+                stickers.push({ normal: v, face: f, color: DEFAULT_COLORS[f] });
+            }
+            if (stickers.length) this.cubies.push({ home, m: IDENTITY.slice(), stickers });
+          }
+    }
+    position(cubie) {
+      return rot3(cubie.m, cubie.home);
+    }
+    // Cubies a parsed move takes with it.
+    affected(move) {
+      return this.cubies.filter((c) => move.layers.includes(this.position(c)[move.axis]));
+    }
+    applyParsed(move) {
+      let r = IDENTITY;
+      for (let i = 0; i < move.turns; i++) r = mul(QUARTER[move.axis], r);
+      for (const c of this.affected(move)) c.m = mul(r, c.m);
+    }
+    apply(text) {
+      for (const t of parseMoves(text)) this.applyParsed(parseMove(t, this.n));
+      return this;
+    }
+    // 6·n² values in the order U R F D L B, each face read row by row.
+    // key 'color' gives what is painted, key 'face' gives the home face of each sticker.
+    facelets(key = "color") {
+      const at = /* @__PURE__ */ new Map();
+      for (const c of this.cubies) {
+        const p = this.position(c);
+        for (const s of c.stickers) at.set(p.join(",") + faceOf(rot3(c.m, s.normal)), s[key]);
+      }
+      const out = [];
+      for (const f of FACES3)
+        for (let r = 0; r < this.n; r++)
+          for (let c = 0; c < this.n; c++) out.push(at.get(faceCell(f, r, c, this.n).join(",") + f));
+      return out;
+    }
+    // Puts every cubie back home and paints the stickers from a facelet list.
+    setFacelets(list) {
+      const n = this.n;
+      if (list.length !== 6 * n * n) throw new Error("Expected " + 6 * n * n + " facelets");
+      const at = /* @__PURE__ */ new Map();
+      let i = 0;
+      for (const f of FACES3)
+        for (let r = 0; r < n; r++)
+          for (let c = 0; c < n; c++) at.set(faceCell(f, r, c, n).join(",") + f, list[i++]);
+      for (const c of this.cubies) {
+        c.m = IDENTITY.slice();
+        for (const s of c.stickers) s.color = at.get(c.home.join(",") + s.face);
+      }
+      return this;
+    }
+    // 3x3 only: puts the pieces where a list of home faces says they are. The list has, for each of
+    // the 54 facelets, the home face of the sticker standing there (what facelets('face') gives).
+    // The middle pieces may stand turned as a whole. Throws when the list is not made of real pieces.
+    setHomes(list) {
+      if (this.n !== 3 || list.length !== 54) throw new Error("Expected 54 home faces");
+      const at = /* @__PURE__ */ new Map();
+      let i = 0;
+      for (const f of FACES3)
+        for (let r = 0; r < 3; r++)
+          for (let c = 0; c < 3; c++) at.set(faceCell(f, r, c, 3).join(",") + f, list[i++]);
+      const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+      const turn3 = (pairs) => {
+        const m = new Array(9).fill(0);
+        for (const [to, from] of pairs) {
+          if (!from) throw new Error("Not a face: " + list.join(""));
+          for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) m[a * 3 + b] += to[a] * from[b];
+        }
+        const det = m[0] * (m[4] * m[8] - m[5] * m[7]) - m[1] * (m[3] * m[8] - m[5] * m[6]) + m[2] * (m[3] * m[7] - m[4] * m[6]);
+        const whole = [0, 1, 2].every((a) => [0, 1, 2].filter((b) => Math.abs(m[a * 3 + b]) === 1).length === 1 && [0, 1, 2].filter((b) => m[a * 3 + b] !== 0).length === 1);
+        if (det !== 1 || !whole) throw new Error("Not a piece");
+        return m;
+      };
+      const core = turn3(["R", "U", "F"].map((f) => [NORMALS3[f], NORMALS3[at.get(NORMALS3[f].map((v) => v * 2).join(",") + f)]]));
+      const placed2 = /* @__PURE__ */ new Map();
+      for (const slot of this.cubies.map((c) => c.home)) {
+        const faces = FACES3.filter((f) => slot[0] * NORMALS3[f][0] + slot[1] * NORMALS3[f][1] + slot[2] * NORMALS3[f][2] === 2);
+        let m = core;
+        if (faces.length > 1) {
+          const pairs = faces.map((f) => [NORMALS3[f], NORMALS3[at.get(slot.join(",") + f)]]);
+          if (pairs.some((pair) => !pair[1])) throw new Error("Not a face");
+          if (pairs.length === 2) pairs.push([cross(pairs[0][0], pairs[1][0]), cross(pairs[0][1], pairs[1][1])]);
+          m = turn3(pairs);
+        }
+        const home = [0, 1, 2].map((b) => m[b] * slot[0] + m[3 + b] * slot[1] + m[6 + b] * slot[2]);
+        const cubie = this.cubies.find((c) => c.home[0] === home[0] && c.home[1] === home[1] && c.home[2] === home[2]);
+        if (!cubie || placed2.has(cubie)) throw new Error("A piece is there twice");
+        placed2.set(cubie, m);
+      }
+      for (const [cubie, m] of placed2) cubie.m = m.slice();
+      return this;
+    }
+    reset() {
+      for (const c of this.cubies) {
+        c.m = IDENTITY.slice();
+        for (const s of c.stickers) s.color = DEFAULT_COLORS[s.face];
+      }
+      return this;
+    }
+    isSolved() {
+      const metal = !!SHAPES[this.kind] && !!SHAPES[this.kind].metal && !SHAPES[this.kind].exact;
+      if (!metal && !["nxn", "mirror", "void"].includes(this.kind)) {
+        const first = this.cubies[0].m;
+        return this.cubies.every((c) => c.m.every((v, i) => v === first[i]));
+      }
+      const f = this.facelets(this.kind === "mirror" || metal ? "face" : "color");
+      const a = this.n * this.n;
+      for (let i = 0; i < f.length; i++) {
+        if (this.kind === "void" && i % a === 4) continue;
+        if (f[i] !== f[i - i % a]) return false;
+      }
+      return true;
+    }
+  };
+
+  // src/vendor/big/guide.js
+  var perms = /* @__PURE__ */ new Map();
+  var permOf = (move) => {
+    if (!perms.has(move)) perms.set(move, new Cube(3).setFacelets(Array.from({ length: 54 }, (_, i) => i)).apply(move).facelets());
+    return perms.get(move);
+  };
+  var turn = (s, p) => {
+    const o = new Array(54);
+    for (let i = 0; i < 54; i++) o[i] = s[p[i]];
+    return o;
+  };
+  var playOn = (s, moves2) => {
+    for (const m of moves2) s = turn(s, permOf(m));
+    return s;
+  };
+  var compose2 = (moves2) => {
+    let p = Array.from({ length: 54 }, (_, i) => i);
+    for (const m of moves2) {
+      const q = permOf(m);
+      p = q.map((j) => p[j]);
+    }
+    return p;
+  };
+  var cells = [];
+  for (const f of FACES3) for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) cells.push(faceCell(f, r, c, 3).join());
+  var stickersAt = (x, y, z) => cells.map((c, i) => c === [x, y, z].join() ? i : -1).filter((i) => i >= 0);
+  var centreOf = (i) => Math.floor(i / 9) * 9 + 4;
+  var right = (s, piece) => piece.every((i) => s[i] === s[centreOf(i)]);
+  var placed = (s, piece) => {
+    const want = piece.map((i) => s[centreOf(i)]).sort().join();
+    return piece.map((i) => s[i]).sort().join() === want;
+  };
+  var ring = [[0, 2], [2, 0], [0, -2], [-2, 0]];
+  var corner4 = [[2, 2], [2, -2], [-2, -2], [-2, 2]];
+  var TOP_EDGES = ring.map(([x, z]) => stickersAt(x, 2, z));
+  var TOP_CORNERS = corner4.map(([x, z]) => stickersAt(x, 2, z));
+  var MID_EDGES = corner4.map(([x, z]) => stickersAt(x, 0, z));
+  var BOTTOM2 = [...ring.map(([x, z]) => stickersAt(x, -2, z)), ...corner4.map(([x, z]) => stickersAt(x, -2, z))];
+  var UP = (piece) => piece.filter((i) => Math.floor(i / 9) === 0);
+  var RING = ["F", "R", "B", "L"];
+  var moved = (moves2, k) => moves2.map((m) => {
+    const at = RING.indexOf(m[0]);
+    return at < 0 ? m : RING[(at + k) % 4] + m.slice(1);
+  });
+  var expandAlg = (text) => text.replace(/\(([^)]*)\)x(\d+)/g, (_, body, n) => Array(Number(n)).fill(body).join(" ")).trim().split(/\s+/).filter(Boolean);
+  var TURNS = (face) => [[], [face], [face + "2"], [face + "'"]];
+  var unit = (id, moves2) => ({ id, moves: moves2, perm: compose2(moves2) });
+  function reach(s, units, deep, better) {
+    const path = [];
+    const dive = (x, left) => {
+      if (left === 0) return better(x);
+      for (const u of units) {
+        path.push(u);
+        if (dive(turn(x, u.perm), left - 1)) return true;
+        path.pop();
+      }
+      return false;
+    };
+    for (let d = 1; d <= deep; d++) if (dive(s, d)) return path.slice();
+    return null;
+  }
+  var T3 = "R' D' R D";
+  var SUNE = "R U R' U R U2 R'";
+  var NIKLAS = "U R U' L' U R' U' L";
+  var FRURUF = "F R U R' U' F'";
+  function onePiece(stepId, pieces, keep, cases, free, deep) {
+    const units = [];
+    for (const pre of TURNS(free)) for (let k = 0; k < 4; k++) for (const c of cases) units.push(unit(c.id, [...pre, ...moved(expandAlg(c.alg), k)]));
+    return (s, out) => {
+      for (; ; ) {
+        const done = pieces.filter((p) => right(s, p));
+        if (done.length === pieces.length) break;
+        const path = reach(s, units, deep, (x) => keep.every((p) => right(x, p)) && done.every((p) => right(x, p)) && pieces.filter((p) => right(x, p)).length > done.length);
+        if (!path) return null;
+        path.forEach((u, i) => out.push({ step: stepId, id: i === path.length - 1 ? u.id : "guide.out", moves: u.moves }));
+        s = turn(s, compose2(path.flatMap((u) => u.moves)));
+      }
+      return s;
+    };
+  }
+  function toGoal(stepId, goal, units, deep) {
+    return (s, out) => {
+      if (goal(s)) return s;
+      const path = reach(s, units, deep, goal);
+      if (!path) return null;
+      for (const u of path) out.push({ step: stepId, id: u.id, moves: u.moves });
+      return turn(s, compose2(path.flatMap((u) => u.moves)));
+    };
+  }
+  var hold = (stepId, id, moves2) => (s, out) => {
+    out.push({ step: stepId, id, moves: moves2 });
+    return playOn(s, moves2);
+  };
+  function twistCorners(stepId, whole) {
+    return (s, out) => {
+      const yellow = s[4];
+      for (let k = 0; k < 4; k++) {
+        const c = stickersAt(2, 2, 2);
+        const up = UP(c)[0];
+        let n = 0;
+        while (s[up] !== yellow && n < 3) {
+          s = playOn(s, expandAlg(`(${T3})x2`));
+          n++;
+        }
+        if (s[up] !== yellow) return null;
+        if (n) out.push({ step: stepId, id: "guide.twist", moves: expandAlg(`(${T3})x${2 * n}`) });
+        if (k < 3) {
+          out.push({ step: stepId, id: "guide.next", moves: ["U"] });
+          s = playOn(s, ["U"]);
+        }
+      }
+      for (const t of TURNS("U")) {
+        const x = playOn(s, t);
+        if (whole(x)) {
+          if (t.length) out.push({ step: stepId, id: "guide.align", moves: t });
+          return x;
+        }
+      }
+      return null;
+    };
+  }
+  var crossCases = [
+    { id: "cube3.cross.down", alg: "F2" },
+    { id: "cube3.cross.side", alg: "F'" },
+    { id: "cube3.cross.front", alg: "U' R U" },
+    { id: "cube3.cross.out", alg: "F' U' R U" },
+    { id: "cube3.cross.flip", alg: "F U' R U" }
+  ];
+  var cornerCases = [
+    { id: "cube3.corners.right", alg: `(${T3})x1` },
+    { id: "cube3.corners.down", alg: `(${T3})x3` },
+    { id: "cube3.corners.front", alg: `(${T3})x5` }
+  ];
+  var middleCases = [{ id: "cube3.middle.right", alg: "U R U' R' U' F' U F" }, { id: "cube3.middle.left", alg: "U' L' U L U F U' F'" }];
+  var lastLayer = (s) => [...MID_EDGES, ...BOTTOM2].every((p) => right(s, p));
+  var yCross = (s) => lastLayer(s) && TOP_EDGES.every((p) => UP(p).every((i) => s[i] === s[4]));
+  var yEdges = (s) => yCross(s) && TOP_EDGES.every((p) => right(s, p));
+  var cornersIn = (s) => yEdges(s) && TOP_CORNERS.every((p) => placed(s, p));
+  var withY = (id, alg) => [0, 1, 2, 3].map((k) => unit(id, [...[[], ["y"], ["y2"], ["y'"]][k], ...expandAlg(alg)]));
+  var uTurns = (id) => TURNS("U").slice(1).map((t) => unit(id, t));
+  var STEPS3 = [
+    ["cube3.cross", onePiece("cube3.cross", TOP_EDGES, [], [...crossCases, { id: "guide.out", alg: "F2" }], "D", 3)],
+    ["cube3.corners", onePiece("cube3.corners", TOP_CORNERS, TOP_EDGES, cornerCases, "D", 2)],
+    ["cube3.middle", (s, out) => onePiece("cube3.middle", MID_EDGES, BOTTOM2, middleCases, "U", 3)(hold("cube3.middle", "guide.flip", ["z2"])(s, out), out)],
+    ["cube3.ycross", toGoal("cube3.ycross", yCross, TURNS("U").map((t) => unit("cube3.ycross.line", [...t, ...FRURUF.split(" ")])), 3)],
+    ["cube3.yedges", toGoal("cube3.yedges", yEdges, [...uTurns("guide.align"), ...withY("cube3.yedges.adjacent", SUNE)], 5)],
+    ["cube3.placed", toGoal("cube3.placed", cornersIn, withY("cube3.placed.one", NIKLAS), 3)],
+    ["cube3.turned", twistCorners("cube3.turned", (x) => [...TOP_EDGES, ...TOP_CORNERS, ...MID_EDGES, ...BOTTOM2].every((p) => right(x, p)))]
+  ];
+  var top2 = (s) => TOP_CORNERS.every((p) => right(s, p));
+  var bottom2 = (s) => corner4.every(([x, z]) => right(s, stickersAt(x, -2, z)));
+  var STEPS2 = [
+    ["cube2.layer", onePiece("cube2.layer", TOP_CORNERS, [], cornerCases, "D", 2)],
+    ["cube2.placed", (s, out) => toGoal(
+      "cube2.placed",
+      (x) => bottom2(x) && TOP_CORNERS.every((p) => placed(x, p)),
+      [...uTurns("guide.align"), ...withY("cube3.placed.one", NIKLAS)],
+      4
+    )(hold("cube2.placed", "guide.flip", ["z2"])(s, out), out)],
+    ["cube2.turned", twistCorners("cube2.turned", (x) => top2(x) && bottom2(x))]
+  ];
+  var ROTATIONS2 = ["", "y", "y2", "y'", "x", "x y", "x y2", "x y'", "x2", "x2 y", "x2 y2", "x2 y'", "x'", "x' y", "x' y2", "x' y'", "z", "z y", "z y2", "z y'", "z'", "z' y", "z' y2", "z' y'"];
+  var CENTRE_ALGS = [
+    { id: "cube3.centres.half", moves: expandAlg("(R U R' U)x5") },
+    { id: "cube3.centres.two", moves: expandAlg("(M' U M U')x5") },
+    { id: "cube3.centres.two", moves: expandAlg("(U M' U' M)x5") }
+  ];
+  function solve3(s, out, fix) {
+    const r = ROTATIONS2.find((r2) => {
+      const x = playOn(s, r2 ? r2.split(" ") : []);
+      return x[4] === "U" && x[22] === "F";
+    });
+    if (r === void 0) return null;
+    if (r) s = hold("cube3.cross", "guide.hold", r.split(" "))(s, out);
+    const again = STEPS3.findIndex(([id]) => id === "cube3.ycross");
+    for (let i = 0, fixes = 0; i < STEPS3.length; i++) {
+      const [id, run] = STEPS3[i], mark = out.length, x = run(s, out);
+      if (x) {
+        s = x;
+        continue;
+      }
+      out.length = mark;
+      if (!fix || i < again || ++fixes > 3) return null;
+      s = fix(id, s, out);
+      if (!s) return null;
+      i = again - 1;
+    }
+    return s;
+  }
+  function stepsOf(out) {
+    const steps = [];
+    for (const part of out) {
+      const moves2 = mergeTurns(part.moves);
+      if (!moves2.length) continue;
+      let st = steps[steps.length - 1];
+      if (!st || st.step !== part.step) steps.push(st = { step: part.step, parts: [] });
+      st.parts.push({ id: part.id, moves: moves2 });
+    }
+    return steps;
+  }
+
+  // src/vendor/big/guidebig.js
+  var engines = /* @__PURE__ */ new Map();
+  function engineOf(n) {
+    if (engines.has(n)) return engines.get(n);
+    const N2 = n * n, size = 6 * N2;
+    const ids = Array.from({ length: size }, (_, i) => i);
+    const perms2 = /* @__PURE__ */ new Map();
+    const permOf2 = (move) => {
+      let p = perms2.get(move);
+      if (!p) {
+        p = Int16Array.from(new Cube(n).setFacelets(ids).apply(move).facelets());
+        perms2.set(move, p);
+      }
+      return p;
+    };
+    const compose3 = (moves2) => {
+      let p = Int16Array.from(ids);
+      for (const m of moves2) {
+        const q = permOf2(m);
+        const o = new Int16Array(size);
+        for (let i = 0; i < size; i++) o[i] = p[q[i]];
+        p = o;
+      }
+      return p;
+    };
+    const at = (f, r, c) => FACES3.indexOf(f) * N2 + r * n + c;
+    const centre = {};
+    for (const f of FACES3) {
+      centre[f] = [];
+      for (let r = 1; r < n - 1; r++) for (let c = 1; c < n - 1; c++) centre[f].push(at(f, r, c));
+    }
+    const e = { n, size, permOf: permOf2, compose: compose3, at, centre, unit: (id, moves2) => ({ id, moves: moves2, perm: compose3(moves2) }) };
+    engines.set(n, e);
+    return e;
+  }
+  var turn2 = (s, p) => {
+    const o = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) o[i] = s[p[i]];
+    return o;
+  };
+  var TURNS2 = (face) => [[], [face], [face + "2"], [face + "'"]];
+  var layerOf = (u) => u.moves[0].replace(/['2]/g, "");
+  function improve(s, units, free, rate, deep = 3) {
+    let best = null, top = -1;
+    const leaf = (path, get) => {
+      const v = rate(get);
+      if (v > top) {
+        top = v;
+        best = path;
+      }
+    };
+    for (const u of units) leaf([u], (i) => s[u.perm[i]]);
+    if (best || deep < 2) return best;
+    for (const a of units) {
+      const sa = turn2(s, a.perm);
+      for (const u of units) if (u !== a) leaf([a, u], (i) => sa[u.perm[i]]);
+    }
+    if (best || deep < 3) return best;
+    for (const a of free) {
+      const sa = turn2(s, a.perm);
+      for (const b of free) {
+        if (layerOf(a) === layerOf(b)) continue;
+        const sb = turn2(sa, b.perm);
+        for (const u of units) if (u !== b) leaf([a, b, u], (i) => sb[u.perm[i]]);
+      }
+    }
+    return best;
+  }
+  function fillCentre(e, s, out, { step, face, col, from, bars, free, keep, ok }) {
+    const { n, centre } = e;
+    const T4 = centre[face], F = centre[from];
+    const lines = [];
+    for (let i = 1; i < n - 1; i++) {
+      lines.push({ i, cells: Array.from({ length: n - 2 }, (_, j) => e.at(from, i, j + 1)) });
+      lines.push({ i, cells: Array.from({ length: n - 2 }, (_, j) => e.at(from, j + 1, i)) });
+    }
+    const tLines = [];
+    for (let i = 1; i < n - 1; i++) {
+      tLines.push({ i, cells: Array.from({ length: n - 2 }, (_, j) => e.at(face, i, j + 1)) });
+      tLines.push({ i, cells: Array.from({ length: n - 2 }, (_, j) => e.at(face, j + 1, i)) });
+    }
+    const count = (get, cells2) => {
+      let k = 0;
+      for (const i of cells2) if (get(i) === col) k++;
+      return k;
+    };
+    const kept = (get) => keep.every(({ cells: cells2, col: c }) => cells2.every((i) => get(i) === c));
+    const gapsOf = (get) => {
+      const gaps = /* @__PURE__ */ new Set();
+      for (const l of tLines) if (count(get, l.cells) < n - 2) {
+        gaps.add(l.i);
+        gaps.add(n - 1 - l.i);
+      }
+      return gaps;
+    };
+    const lineScore = (get, gaps) => {
+      let best = 0;
+      for (const l of lines) if (gaps.has(l.i)) best = Math.max(best, count(get, l.cells));
+      return best;
+    };
+    const W = 1e3;
+    for (let guard = 0; guard < 4 * T4.length + 50; guard++) {
+      const get0 = (i) => s[i];
+      const have = count(get0, T4);
+      if (have === T4.length) return s;
+      const gaps = gapsOf(get0);
+      const now2 = have * W + lineScore(get0, gaps);
+      const rate = (get) => {
+        const c = count(get, T4);
+        if (c < have) return -1;
+        const v = c > have ? c * W : c * W + lineScore(get, gaps);
+        if (v <= now2 || !kept(get) || ok && !ok(get)) return -1;
+        return v;
+      };
+      let path = improve(s, [...bars, ...free], free, rate, 1);
+      if (!path) {
+        const cy = bestCycle(e, s, face, col, keep);
+        if (cy) {
+          out.push({ step, id: "guide.piece", moves: cy.moves });
+          s = turn2(s, e.compose(cy.moves));
+          continue;
+        }
+        path = improve(s, [...bars, ...free], free, rate, 3);
+      }
+      if (!path) return null;
+      for (const u of path) {
+        out.push({ step, id: bars.includes(u) ? u.id : "guide.out", moves: u.moves });
+        s = turn2(s, u.perm);
+      }
+    }
+    return null;
+  }
+  var cycleBase = /* @__PURE__ */ new Map();
+  function cyclesOf(e) {
+    if (cycleBase.has(e.n)) return cycleBase.get(e.n);
+    const { n } = e, cen = new Set(Object.values(e.centre).flat()), base = [];
+    for (let c = 2; c < n; c++) for (let k = 2; k < n; k++) for (const q of ["", "2", "'"]) for (const u of ["U", "U'"]) {
+      const B = [u, k + "R" + q, invertMove(u)];
+      const C2 = [c + "R", ...B, c + "R'", ...B.slice().reverse().map(invertMove)];
+      for (const moves2 of [C2, C2.slice().reverse().map(invertMove)]) {
+        const p = e.compose(moves2), pairs = [];
+        for (const i of cen) if (p[i] !== i) pairs.push([i, p[i]]);
+        if (pairs.length === 3) base.push({ moves: moves2, pairs });
+      }
+    }
+    const setups = [];
+    for (const r of ROT24) for (const a of ["", "U", "U2", "U'"]) {
+      const moves2 = [...r ? r.split(" ") : [], ...a ? [a] : []];
+      setups.push({ moves: moves2, perm: e.compose(moves2) });
+    }
+    const out = { base, setups, byFace: /* @__PURE__ */ new Map() };
+    cycleBase.set(e.n, out);
+    return out;
+  }
+  function cyclesTo(e, face) {
+    const all = cyclesOf(e);
+    if (all.byFace.has(face)) return all.byFace.get(face);
+    const inT = new Uint8Array(e.size);
+    for (const i of e.centre[face]) inT[i] = 1;
+    const to = [], from = [], which = [];
+    all.setups.forEach((S, si) => all.base.forEach((b, bi) => {
+      if (!b.pairs.some(([d]) => inT[S.perm[d]])) return;
+      for (const [d, src] of b.pairs) {
+        to.push(S.perm[d]);
+        from.push(S.perm[src]);
+      }
+      which.push(si, bi);
+    }));
+    const out = { to: Int16Array.from(to), from: Int16Array.from(from), which, inT };
+    all.byFace.set(face, out);
+    return out;
+  }
+  function bestCycle(e, s, face, col, keep) {
+    const { setups, base } = cyclesOf(e);
+    const { to, from, which, inT } = cyclesTo(e, face);
+    const keepCol = new Int16Array(e.size).fill(-1);
+    for (const k of keep) for (const i of k.cells) keepCol[i] = k.col;
+    let best = -1, top = 0;
+    for (let j = 0, m = which.length / 2; j < m; j++) {
+      let gain = 0, bad = false;
+      for (let x = 3 * j; x < 3 * j + 3; x++) {
+        const a = to[x], b2 = from[x];
+        if (keepCol[a] >= 0 && s[b2] !== keepCol[a]) {
+          bad = true;
+          break;
+        }
+        if (inT[a]) gain += (s[b2] === col) - (s[a] === col);
+      }
+      if (!bad && gain > top) {
+        top = gain;
+        best = j;
+      }
+    }
+    if (best < 0) return null;
+    const S = setups[which[2 * best]], b = base[which[2 * best + 1]];
+    return { moves: mergeTurns([...S.moves, ...b.moves, ...S.moves.slice().reverse().map(invertMove)]) };
+  }
+  function barUnits(e, alg, target, front, ids) {
+    const { n } = e, out = [];
+    for (let d = 2; d < n; d++) {
+      if (n % 2 && d === (n + 1) / 2) continue;
+      for (const a of TURNS2(target)) for (const b of TURNS2(front)) {
+        const moves2 = [...a, ...b, ...alg(d)];
+        out.push(e.unit(b.length ? ids[1] : ids[0], moves2));
+      }
+    }
+    return out;
+  }
+  var sliceUnits = (e, face) => {
+    const out = [];
+    for (let d = 2; d < e.n; d++) {
+      if (e.n % 2 && d === (e.n + 1) / 2) continue;
+      for (const q of ["", "2", "'"]) out.push(e.unit("guide.out", [d + face + q]));
+    }
+    return out;
+  };
+  var faceUnits = (e, faces) => faces.flatMap((f) => TURNS2(f).slice(1).map((t) => e.unit("guide.out", t)));
+  var swapUnits = (e, algs) => {
+    const out = [];
+    for (let d = 2; d < e.n; d++) {
+      if (e.n % 2 && d === (e.n + 1) / 2) continue;
+      for (const a of algs) out.push(e.unit("guide.out", a(d)));
+    }
+    return out;
+  };
+  var ROT24 = ["", "y", "y2", "y'", "x", "x y", "x y2", "x y'", "x2", "x2 y", "x2 y2", "x2 y'", "x'", "x' y", "x' y2", "x' y'", "z", "z y", "z y2", "z y'", "z'", "z' y", "z' y2", "z' y'"];
+  var C = Object.fromEntries([..."WYGRBO"].map((ch) => [ch, ch.charCodeAt(0)]));
+  var code = (list) => Uint8Array.from(list, (ch) => ch.charCodeAt(0));
+  var SCHEME2 = ["G", "R", "B", "O"].map((ch) => C[ch]);
+  function bigCentres(n, s, out) {
+    const e = engineOf(n);
+    if (!(s instanceof Uint8Array)) s = code(s);
+    const odd = n % 2 === 1, mid = (n - 1) / 2;
+    const centreCol = (s2, f) => s2[e.at(f, mid, mid)];
+    const hold2 = (step, moves2) => {
+      if (!moves2.length) return;
+      out.push({ step, id: "guide.hold", moves: moves2 });
+      s = turn2(s, e.compose(moves2));
+    };
+    const whole = (f, col) => ({ cells: e.centre[f], col });
+    if (odd) {
+      const r = ROT24.find((r2) => centreCol(turn2(s, e.compose(r2 ? r2.split(" ") : [])), "U") === C.W);
+      hold2("big.c1", r ? r.split(" ") : []);
+    }
+    const barsUF = barUnits(e, (d) => [d + "R", "U2", d + "R'"], "U", "F", ["big.bar", "big.bar.turn"]);
+    const DF = (d) => [d + "R", "F2", d + "R'"];
+    const freeC = [...faceUnits(e, ["F", "R", "L", "B", "D"]), ...sliceUnits(e, "U"), ...swapUnits(e, [DF])];
+    s = fillCentre(e, s, out, { step: "big.c1", face: "U", col: C.W, from: "F", bars: barsUF, free: freeC, keep: [] });
+    if (!s) return null;
+    hold2("big.c2", ["x2"]);
+    s = fillCentre(e, s, out, { step: "big.c2", face: "U", col: C.Y, from: "F", bars: barsUF, free: freeC, keep: [whole("D", C.W)] });
+    if (!s) return null;
+    hold2("big.sides", ["x2"]);
+    const sideCount = (f, c) => e.centre[f].filter((i) => s[i] === c).length;
+    const first = odd ? centreCol(s, "L") : SCHEME2.reduce((a, c) => sideCount("L", c) > sideCount("L", a) ? c : a, SCHEME2[0]);
+    const slice = (d, f, q, back) => [d + "U" + q, f + "2", d + "U" + back];
+    const barsL = barUnits(e, (d) => slice(d, "L", "", "'"), "L", "F", ["big.row", "big.row.turn"]);
+    const swaps = (faces) => swapUnits(e, faces.flatMap((f) => [(d) => slice(d, f, "", "'"), (d) => slice(d, f, "'", "")]));
+    const keepUD = [whole("U", C.W), whole("D", C.Y)];
+    s = fillCentre(e, s, out, { step: "big.sides", face: "L", col: first, from: "F", bars: barsL, free: [...faceUnits(e, ["F", "R", "B"]), ...swaps(["F", "R", "B"])], keep: keepUD });
+    if (!s) return null;
+    hold2("big.sides", ["y"]);
+    const next = SCHEME2[(SCHEME2.indexOf(first) + 1) % 4];
+    s = fillCentre(e, s, out, { step: "big.sides", face: "L", col: next, from: "F", bars: barsL, free: [...faceUnits(e, ["F", "R"]), ...swaps(["F", "R"])], keep: [...keepUD, whole("B", first)] });
+    if (!s) return null;
+    const right2 = SCHEME2[(SCHEME2.indexOf(first) + 3) % 4];
+    const barsR = barUnits(e, (d) => slice(d, "R", "'", ""), "R", "F", ["big.row", "big.row.turn"]);
+    s = fillCentre(e, s, out, { step: "big.last", face: "R", col: right2, from: "F", bars: barsR, free: faceUnits(e, ["F"]), keep: [...keepUD, whole("B", first), whole("L", next)] });
+    return s;
+  }
+  var slotsCache = /* @__PURE__ */ new Map();
+  function slotsOf(e) {
+    if (slotsCache.has(e.n)) return slotsCache.get(e.n);
+    const { n } = e, where = /* @__PURE__ */ new Map();
+    for (const f of FACES3) for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      const key = faceCell(f, r, c, n).join();
+      if (!where.has(key)) where.set(key, []);
+      where.get(key).push(e.at(f, r, c));
+    }
+    const slots = [];
+    for (const name of ["UF", "UR", "UB", "UL", "DF", "DR", "DB", "DL", "FR", "FL", "BR", "BL"]) {
+      const [f, g] = name, wings = [];
+      for (const cells2 of where.values()) {
+        if (cells2.length !== 2) continue;
+        const a = cells2.find((i) => FACES3[Math.floor(i / (n * n))] === f), b = cells2.find((i) => FACES3[Math.floor(i / (n * n))] === g);
+        if (a !== void 0 && b !== void 0) wings.push([a, b]);
+      }
+      slots.push({ name, wings });
+    }
+    slotsCache.set(n, slots);
+    return slots;
+  }
+  var SCORE_KEYS = new Int32Array(16);
+  function slotScore(wings, get, odd) {
+    if (odd) {
+      const [ma, mb] = wings[(wings.length - 1) / 2], a0 = get(ma), b0 = get(mb);
+      let k = 0;
+      for (const [a, b] of wings) if (get(a) === a0 && get(b) === b0) k++;
+      return k;
+    }
+    const keys = SCORE_KEYS;
+    let most = 0;
+    for (let x = 0; x < wings.length; x++) {
+      const k = get(wings[x][0]) * 256 + get(wings[x][1]);
+      keys[x] = k;
+      let v = 1;
+      for (let y = 0; y < x; y++) if (keys[y] === k) v++;
+      if (v > most) most = v;
+    }
+    return most;
+  }
+  var OUTER2 = FACES3.flatMap((f) => [f, f + "2", f + "'"]);
+  var tableCache = /* @__PURE__ */ new Map();
+  function wingTables(e, slots) {
+    if (tableCache.has(e.n)) return tableCache.get(e.n);
+    const { n } = e, nn = n * n, full = n - 2, solved = code(new Cube(n).facelets()), cen = new Set(Object.values(e.centre).flat());
+    const placeOf = new Int16Array(e.size).fill(-1);
+    slots.forEach(({ wings }, j) => wings.forEach(([a, b], w) => {
+      placeOf[a] = j * 64 + w;
+      placeOf[b] = j * 64 + w;
+    }));
+    const base = [];
+    for (let k = 2; k < n; k++) for (const p of ["", "'", "2"]) for (const X of ["U", "U'"]) for (const Y of ["R", "R'", "R2", "L", "L'", "L2"]) {
+      const A = [k + "R" + p], B = [X, Y, invertMove(X)];
+      const fwd = [...A, ...B, ...A.map(invertMove), ...B.slice().reverse().map(invertMove)];
+      for (const moves2 of [fwd, fwd.slice().reverse().map(invertMove)]) {
+        const P3 = e.compose(moves2), pairs = [], still = [];
+        let ok = true;
+        for (let i = 0; i < e.size && ok; i++) {
+          if (P3[i] === i) continue;
+          if (cen.has(i)) {
+            if (solved[P3[i]] !== solved[i]) ok = false;
+            else still.push([i, P3[i]]);
+          } else if (placeOf[i] < 0) ok = false;
+          else pairs.push([i, P3[i]]);
+        }
+        if (ok && pairs.length === 6) base.push({ moves: moves2, pairs, still });
+      }
+    }
+    const ringOf = (pid) => Math.min(pid & 63, full - 1 - (pid & 63));
+    const tables = Array.from({ length: Math.ceil(full / 2) }, () => /* @__PURE__ */ new Map());
+    for (const b of base) b.ring = ringOf(placeOf[b.pairs[0][0]]);
+    for (let o = 0; o < tables.length; o++) {
+      const mine = base.filter((b) => b.ring === o), firsts = [[], ...OUTER2.map((m) => [m])];
+      for (const k of /* @__PURE__ */ new Set([o + 2, n - 1 - o])) for (const f of ["U", "R", "F"]) for (const p of ["", "'", "2"]) firsts.push([k + f + p]);
+      for (const r of ROT24) for (const t of firsts) {
+        const setup = [...r ? r.split(" ") : [], ...t], S = e.compose(setup);
+        for (const b of mine) {
+          if (b.still.some(([d, src]) => Math.floor(S[d] / nn) !== Math.floor(S[src] / nn))) continue;
+          const next = /* @__PURE__ */ new Map();
+          for (const [d, src] of b.pairs) next.set(placeOf[S[src]], placeOf[S[d]]);
+          if (next.size !== 3) continue;
+          const a = Math.min(...next.keys()), key = a + "," + next.get(a) + "," + next.get(next.get(a)), table = tables[ringOf(a)];
+          if (!table.has(key)) table.set(key, mergeTurns([...setup, ...b.moves, ...setup.slice().reverse().map(invertMove)]));
+        }
+      }
+    }
+    const out = { tables, placeOf };
+    tableCache.set(e.n, out);
+    return out;
+  }
+  var leadCache = /* @__PURE__ */ new Map();
+  function leadOf(e, slots, o) {
+    const key = e.n + ":" + o;
+    if (leadCache.has(key)) return leadCache.get(key);
+    const lead = new Int8Array(e.size).fill(-1), inv = [];
+    for (const f of ["U", "R", "F"]) for (let k = 1; k < e.n; k++) {
+      const p = e.permOf(k === 1 ? f : k + f), q = new Int16Array(e.size);
+      for (let x = 0; x < e.size; x++) q[p[x]] = x;
+      inv.push(q);
+    }
+    const [a0, b0] = slots[0].wings[o], queue = [[a0, b0]];
+    lead[a0] = 1;
+    lead[b0] = 0;
+    while (queue.length) {
+      const [a, b] = queue.pop();
+      for (const q of inv) {
+        const na = q[a], nb = q[b];
+        if (lead[na] < 0) {
+          lead[na] = 1;
+          lead[nb] = 0;
+          queue.push([na, nb]);
+        }
+      }
+    }
+    leadCache.set(key, lead);
+    return lead;
+  }
+  function finishEdges(e, s, slots, odd, out, step) {
+    const { n } = e, full = n - 2, m = Math.floor(full / 2);
+    const reads = (j) => slots[j].wings.map(([a, b]) => [s[a], s[b]]);
+    const same = (x) => x.every(([p, q]) => p === x[0][0] && q === x[0][1]);
+    const target = new Array(12).fill(null), used = /* @__PURE__ */ new Set();
+    const key = (p, q) => Math.min(p, q) * 256 + Math.max(p, q);
+    for (let j = 0; j < 12; j++) {
+      const r = reads(j);
+      if (odd) target[j] = r[m];
+      else if (same(r)) target[j] = r[0];
+      if (target[j]) used.add(key(...target[j]));
+    }
+    if (!odd) {
+      const solved = code(new Cube(n).facelets()), free = [];
+      for (const { wings: [[a, b]] } of slots) {
+        const k = key(solved[a], solved[b]);
+        if (!used.has(k)) free.push([solved[a], solved[b]]);
+      }
+      const open = target.map((x, j) => x ? -1 : j).filter((j) => j >= 0);
+      const fitOf = (j, [p, q]) => {
+        let ab = 0, ba = 0;
+        for (const [x, y] of reads(j)) {
+          if (x === p && y === q) ab++;
+          if (x === q && y === p) ba++;
+        }
+        return ab >= ba ? [ab, [p, q]] : [ba, [q, p]];
+      };
+      if (open.length > 7) {
+        const left = free.slice();
+        const todo = open.slice();
+        while (todo.length) {
+          let top = -1, at = null;
+          for (const j of todo) for (const [x, pq] of left.entries()) {
+            const [v, tq] = fitOf(j, pq);
+            if (v > top) {
+              top = v;
+              at = [j, x, tq];
+            }
+          }
+          target[at[0]] = at[2];
+          todo.splice(todo.indexOf(at[0]), 1);
+          left.splice(at[1], 1);
+        }
+      } else {
+        let best = -1, pick = null;
+        const go = (d, left, sum, got) => {
+          if (d === open.length) {
+            if (sum > best) {
+              best = sum;
+              pick = got.slice();
+            }
+            return;
+          }
+          for (let x = 0; x < left.length; x++) {
+            const [v, tq] = fitOf(open[d], left[x]);
+            got.push(tq);
+            go(d + 1, left.filter((_, y) => y !== x), sum + v, got);
+            got.pop();
+          }
+        };
+        go(0, free, 0, []);
+        open.forEach((j, x) => {
+          target[j] = pick[x];
+        });
+      }
+    }
+    const { tables } = wingTables(e, slots);
+    for (let o = 0; o < m; o++) {
+      const lead = leadOf(e, slots, o), pos = [];
+      slots.forEach((_, j) => {
+        for (const w of [o, full - 1 - o]) pos.push(j * 64 + w);
+      });
+      const homes = () => {
+        const home2 = /* @__PURE__ */ new Map();
+        for (const p of pos) {
+          const [a, b] = slots[p >> 6].wings[p & 63], first = lead[a] === 1 ? s[a] : s[b];
+          for (const q of pos) {
+            const jj = q >> 6, [aa] = slots[jj].wings[q & 63];
+            if (key(...target[jj]) === key(s[a], s[b]) && (lead[aa] === 1 ? target[jj][0] : target[jj][1]) === first) home2.set(p, q);
+          }
+        }
+        return home2.size === pos.length && new Set(home2.values()).size === pos.length ? home2 : null;
+      };
+      let home = homes();
+      if (!home) return null;
+      let cycles = 0;
+      const seen = /* @__PURE__ */ new Set();
+      for (const x of pos) {
+        if (seen.has(x)) continue;
+        cycles++;
+        for (let y = x; !seen.has(y); y = home.get(y)) seen.add(y);
+      }
+      if ((pos.length - cycles) % 2) {
+        const k = o + 2, moves2 = `${k}R2 B2 U2 ${k}L U2 ${k}R' U2 ${k}R U2 F2 ${k}R F2 ${k}L' B2 ${k}R2`.split(" ");
+        out.push({ step, id: "guide.ring", moves: moves2 });
+        s = turn2(s, e.compose(moves2));
+        home = homes();
+        if (!home) return null;
+      }
+      for (let guard = 0; guard < 48; guard++) {
+        const wrong = pos.filter((p) => home.get(p) !== p);
+        if (!wrong.length) break;
+        const lookup = (p, q, r) => {
+          const a = Math.min(p, q, r), nx = /* @__PURE__ */ new Map([[p, q], [q, r], [r, p]]);
+          return tables[o].get(a + "," + nx.get(a) + "," + nx.get(nx.get(a)));
+        };
+        let moves2 = null;
+        for (const p of wrong) {
+          const q = home.get(p), r0 = home.get(q);
+          for (const r of [r0, ...wrong]) if (r !== p && r !== q && wrong.includes(r) && (moves2 = lookup(p, q, r))) break;
+          if (moves2) break;
+        }
+        if (!moves2) {
+          const slot = (x) => x >> 6;
+          for (const b of wrong) {
+            if (!wrong.some((x) => x !== b && slot(x) === slot(b))) continue;
+            for (const c of wrong) {
+              if (slot(c) === slot(b) || home.get(c) !== b) continue;
+              for (const x of pos) if (home.get(x) === x && slot(x) !== slot(b) && slot(x) !== slot(c) && (moves2 = lookup(b, x, c))) break;
+              if (moves2) break;
+            }
+            if (moves2) break;
+          }
+        }
+        if (!moves2) for (const p of wrong) {
+          const q = home.get(p);
+          for (const r of pos) if (r !== p && r !== q && !wrong.includes(r) && (moves2 = lookup(p, q, r))) break;
+          if (moves2) break;
+        }
+        if (!moves2) return null;
+        out.push({ step, id: "guide.wing", moves: moves2 });
+        s = turn2(s, e.compose(moves2));
+        home = homes();
+        if (!home) return null;
+      }
+    }
+    for (let j = 0; j < 12; j++) if (!same(reads(j))) return null;
+    return s;
+  }
+  function bigEdges(n, s, out) {
+    const e = engineOf(n), slots = slotsOf(e), odd = n % 2 === 1, h = Math.floor(n / 2);
+    if (!(s instanceof Uint8Array)) s = code(s);
+    const units = [];
+    for (let k = 2; k < n; k++) {
+      if (odd && k === h + 1) continue;
+      units.push(e.unit(k === h && h > 2 ? "big.edges.inner" : "big.edges.top", [k + "U'", "R", "U", "R'", k + "U"]));
+      units.push(e.unit("big.edges.bottom", [k + "D", "R", "U", "R'", k + "D'"]));
+      units.push(e.unit(k === h && h > 2 ? "big.edges2.inner" : "big.edges2.two", [k + "D", "R", "F'", "U", "R'", "F", k + "D'"]));
+    }
+    if (n > 4) for (let k = 2; k <= h; k++) units.push(e.unit("guide.ring", `${k}R2 B2 U2 ${k}L U2 ${k}R' U2 ${k}R U2 F2 ${k}R F2 ${k}L' B2 ${k}R2`.split(" ")));
+    for (const u of units) u.slots = slots.map((sl, j) => j).filter((j) => slots[j].wings.some(([a, b]) => u.perm[a] !== a || u.perm[b] !== b));
+    const full = n - 2, W = 1e3;
+    const scoreAll = (get) => {
+      let total = 0, whole = 0;
+      for (const { wings } of slots) {
+        const v = slotScore(wings, get, odd);
+        total += v;
+        if (v === full) whole++;
+      }
+      return { total, whole };
+    };
+    for (let guard = 0; guard < 12 * n * 4; guard++) {
+      const now2 = scoreAll((i) => s[i]);
+      if (now2.whole === 12) return s;
+      const step = now2.whole >= 10 ? odd ? "big.edges2odd" : "big.edges2" : "big.edges";
+      let best = null, top = 0;
+      const tryAll = (x, path) => {
+        const old = (i) => x[i], was = slots.map(({ wings }) => slotScore(wings, old, odd));
+        for (const u of units) {
+          const nu = (i) => x[u.perm[i]];
+          let gain = 0;
+          for (const j of u.slots) {
+            const a = was[j], b = slotScore(slots[j].wings, nu, odd);
+            gain += b - a + W * ((b === full) - (a === full));
+          }
+          if (gain > top) {
+            top = gain;
+            best = { moves: path.slice(), u };
+          }
+        }
+      };
+      const dive = (x, path, left) => {
+        if (left === 0) return tryAll(x, path);
+        for (const m of OUTER2) {
+          if (path.length && path[path.length - 1][0] === m[0]) continue;
+          path.push(m);
+          dive(turn2(x, e.permOf(m)), path, left - 1);
+          path.pop();
+        }
+      };
+      for (let d = 0; d <= 3 && !best; d++) dive(s, [], d);
+      if (!best) {
+        const done = finishEdges(e, s, slots, odd, out, step);
+        if (done) return done;
+      }
+      if (!best) return null;
+      if (best.moves.length) out.push({ step, id: "guide.out", moves: best.moves });
+      out.push({ step, id: best.u.id, moves: best.u.moves });
+      s = turn2(s, e.compose([...best.moves, ...best.u.moves]));
+    }
+    return null;
+  }
+  var FACE_OF = Object.fromEntries(Object.entries(DEFAULT_COLORS).map(([f, c]) => [c.charCodeAt(0), f]));
+  function as3(n, s) {
+    const at = [0, 1, n - 1], out = [];
+    for (let f = 0; f < 6; f++) for (const r of at) for (const c of at) out.push(FACE_OF[s[f * n * n + r * n + c]]);
+    return out;
+  }
+  function parityOf(n) {
+    const h = Math.floor(n / 2), W = h === 2 ? "Rw" : h + "Rw", L = h === 2 ? "Lw" : h + "Lw";
+    const r2 = n === 4 ? "2R2" : `${W}2 R2`, Uw2 = n === 4 ? "Uw2" : `${h}Uw2`, u2 = n === 4 ? "2U2" : `${h}Uw2 U2`;
+    return {
+      flip: `${W}2 B2 U2 ${L} U2 ${W}' U2 ${W} U2 F2 ${W} F2 ${L}' B2 ${W}2`.split(" "),
+      swap: `${r2} U2 ${r2} ${Uw2} ${r2} ${u2}`.split(" ")
+    };
+  }
+  var BIG_GUIDED = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
+  function guideBig(puzzle2) {
+    const n = puzzle2.n;
+    if (!BIG_GUIDED.includes(n)) return { ok: false };
+    const e = engineOf(n), out = [];
+    let s = bigCentres(n, code(puzzle2.facelets()), out);
+    if (s) s = bigEdges(n, s, out);
+    if (!s) return { ok: false };
+    const start = s, from = out.length, fixes = parityOf(n);
+    const now2 = () => turn2(start, e.compose(out.slice(from).flatMap((p) => p.moves)));
+    const fix = (stepId, _, parts) => {
+      if (n % 2) return null;
+      const oll = stepId === "cube3.ycross";
+      parts.push(oll ? { step: "big.oll", id: "big.oll.three", moves: fixes.flip } : { step: "big.pll", id: "big.pll.swap", moves: fixes.swap });
+      return as3(n, now2());
+    };
+    const end = solve3(as3(n, s), out, fix);
+    if (!end) return { ok: false };
+    return { ok: true, steps: stepsOf(out), solved: end };
+  }
+
+  // src/solve-big.js
+  var LETTERS = ["W", "R", "G", "Y", "O", "B"];
+  var LABELS = {
+    "big.notation": "Learn the turns",
+    "big.c1": "Centres: white",
+    "big.c2": "Centres: yellow",
+    "big.sides": "Side centres",
+    "big.last": "Last centres",
+    "big.edges": "Pair the edges",
+    "big.edges2": "Pair the last edges",
+    "big.edges2odd": "Pair the last edges",
+    "big.as3": "Finish as a 3×3",
+    "big.as3odd": "Finish as a 3×3",
+    "big.oll": "Parity: flip one edge",
+    "big.pll": "Parity: swap two edges",
+    "cube3.ycross": "Yellow cross",
+    "cube3.cross": "White cross",
+    "cube3.centres": "Centres"
+  };
+  function solveBig(n, facelets) {
+    const P3 = puzzle(n);
+    const model = {
+      n,
+      facelets: () => Array.from(facelets, (v) => LETTERS[v].charCodeAt(0)).map((c) => String.fromCharCode(c))
+    };
+    const res = guideBig(model);
+    if (!res.ok) return { ok: false, error: "The solver could not finish this state." };
+    const stages = res.steps.map((s) => ({
+      id: s.step,
+      label: LABELS[s.step] || s.step,
+      moves: s.parts.flatMap((p) => p.moves).map((m) => /^[xyz]/.test(m) ? m : canon(m, P3, n))
+    }));
+    return { ok: true, stages, moves: stages.flatMap((s) => s.moves) };
+  }
+  var OPPOSITE = { U: "D", D: "U", R: "L", L: "R", F: "B", B: "F" };
+  var invertSuffix = (x) => x === "" ? "'" : x === "'" ? "" : x;
+  function canon(m, P3, n) {
+    if (P3.MOVES[m]) return m;
+    const t = /^(\d+)([URFDLB])(2|')?$/.exec(m);
+    if (!t) throw new Error("unknown move " + m);
+    const k2 = n - +t[1] + 1;
+    const alt = k2 + OPPOSITE[t[2]] + invertSuffix(t[3] || "");
+    if (!P3.MOVES[alt]) throw new Error("no move for " + m);
+    return alt;
+  }
+
   // src/solver-api.js
   function warm(size = 3) {
     if (size === 2) init3();
@@ -3145,7 +4397,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       if (size === 4) init4();
     }
   }
-  function solve3(f, opts) {
+  function solve32(f, opts) {
     if (opts.method === "cfop" || opts.method === "beginner") {
       return solveCFOP(f, { crossColor: opts.crossColor ?? 0, twoLook: opts.method === "beginner" });
     }
@@ -3161,7 +4413,6 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   function solveCube(facelets, opts = {}) {
     const f = Uint8Array.from(facelets);
     const N = f.length === 24 ? 2 : f.length === 96 ? 4 : f.length === 150 ? 5 : f.length === 216 ? 6 : 3;
-    if (N >= 5) return { ok: false, error: "The " + N + "×" + N + " solver is still being built." };
     const P3 = puzzle(N);
     const t0 = performance.now();
     if (P3.isSolved(f)) return { ok: true, stages: [], moves: [], ms: 0 };
@@ -3170,11 +4421,15 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     try {
       let out;
       if (N === 2) out = solve2(f, { method: opts.method === "layers" ? "layers" : "fewest", crossColor: opts.crossColor ?? 0 });
-      else if (N === 3) out = solve3(f, opts);
-      else {
+      else if (N === 3) out = solve32(f, opts);
+      else if (N >= 5) {
+        out = solveBig(N, f);
+        if (!out.ok) return { ok: false, error: out.error };
+        if (!P3.isSolved(P3.applyAll(f, out.moves))) throw new Error("big cube check failed");
+      } else {
         const red = reduce(f, { check3 });
         const f3 = to3x3(red.f);
-        const s3 = isSolved(f3) ? { stages: [] } : solve3(f3, opts);
+        const s3 = isSolved(f3) ? { stages: [] } : solve32(f3, opts);
         const finish = s3.stages.map((s) => ({
           ...s,
           moves: map3to4(s.moves),
@@ -3608,9 +4863,11 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       addBase(X, axis, [outer(f, 0)], dir);
       if (N === 3) addBase(X.toLowerCase(), axis, [outer(f, 0), outer(f, 1)], dir);
       if (N >= 4) {
-        addBase(X + "w", axis, [outer(f, 0), outer(f, 1)], dir);
-        addBase("2" + X, axis, [outer(f, 1)], dir);
-        addBase("3" + X + "w", axis, [outer(f, 0), outer(f, 1), outer(f, 2)], dir);
+        for (let k = 2; k < N; k++) {
+          const i = k - 1, layers2 = Array.from({ length: k }, (_, j) => outer(f, j));
+          if (i < N - 1 - i || i === N - 1 - i && "URF".includes(X)) addBase(k + X, axis, [outer(f, i)], dir);
+          addBase(k === 2 ? X + "w" : k + X + "w", axis, layers2, dir);
+        }
       }
     }
     if (N >= 3) {
@@ -3623,7 +4880,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     addBase("x", 0, all, -1);
     addBase("y", 1, all, -1);
     addBase("z", 2, all, -1);
-    const compose2 = (a, b) => {
+    const compose3 = (a, b) => {
       const out = new Uint16Array(SIZE);
       for (let i = 0; i < SIZE; i++) out[i] = b[a[i]];
       return out;
@@ -3635,7 +4892,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       FACELETS2.forEach((fl, i) => {
         d1[i] = coords.includes(fl.p[b.axis]) ? faceletAt(rot2(fl.p, b.axis, b.dir), faceOfNormal2(rot2(fl.n, b.axis, b.dir))) : i;
       });
-      const d2 = compose2(d1, d1), d3 = compose2(d2, d1);
+      const d2 = compose3(d1, d1), d3 = compose3(d2, d1);
       const mk = (suffix, amount, dest) => {
         MOVES2[name + suffix] = {
           name: name + suffix,
@@ -3721,8 +4978,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       }
       return { moves: moves2, error: null };
     }
-    const invertMove2 = (n) => n.endsWith("'") ? n.slice(0, -1) : n.endsWith("2") ? n : n + "'";
-    const invert2 = (names) => names.slice().reverse().map(invertMove2);
+    const invertMove3 = (n) => n.endsWith("'") ? n.slice(0, -1) : n.endsWith("2") ? n : n + "'";
+    const invert2 = (names) => names.slice().reverse().map(invertMove3);
     function simplify2(names) {
       const out = [];
       for (const n of names) {
@@ -3927,7 +5184,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       if (corners.bad.length) messages.push(`Corner${corners.bad.length > 1 ? "s" : ""} ${names(corners.bad)}: these three colours can’t meet on one corner. Check them against your cube.`);
       if (corners.dup.length) messages.push(`Corners ${names(corners.dup)} are the same piece twice.`);
       if (N >= 4) {
-        const wings = readWings(fn);
+        const wings = N === 4 ? readWings(fn) : { bad: [], dup: [] };
         const enames = (list) => [...new Set(list.map(edgeNameOfWing))].join(", ");
         if (wings.bad.length) messages.push(`Edge${wings.bad.length > 1 ? "s" : ""} ${enames(wings.bad)}: those two colours can’t share an edge. Check them against your cube.`);
         if (wings.dup.length) messages.push(`Edges ${enames(wings.dup)}: an edge piece appears twice. One is probably painted the wrong way round.`);
@@ -3939,17 +5196,17 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       if (!messages.length && corners.co.reduce((a, b) => a + b, 0) % 3) messages.push("One corner is twisted in place. Re-check the corner colours; on a real cube, twist one corner back.");
       return { ok: messages.length === 0, messages, counts, blanks };
     }
-    const ROTATIONS2 = [];
+    const ROTATIONS3 = [];
     {
       const id = new Uint16Array(SIZE).map((_, i) => i);
       const seen = /* @__PURE__ */ new Set([id.join()]);
-      ROTATIONS2.push({ moves: [], dest: id });
-      for (let i = 0; i < ROTATIONS2.length; i++) {
+      ROTATIONS3.push({ moves: [], dest: id });
+      for (let i = 0; i < ROTATIONS3.length; i++) {
         for (const g of ["x", "y", "z", "x'", "y'", "z'"]) {
-          const dest = compose2(ROTATIONS2[i].dest, MOVES2[g].dest), k = dest.join();
+          const dest = compose3(ROTATIONS3[i].dest, MOVES2[g].dest), k = dest.join();
           if (!seen.has(k)) {
             seen.add(k);
-            ROTATIONS2.push({ moves: simplify2([...ROTATIONS2[i].moves, g]), dest });
+            ROTATIONS3.push({ moves: simplify2([...ROTATIONS3[i].moves, g]), dest });
           }
         }
       }
@@ -3990,7 +5247,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       FACELETS: FACELETS2,
       MOVES: MOVES2,
       BASE_NAMES: BASE_NAMES2,
-      ROTATIONS: ROTATIONS2,
+      ROTATIONS: ROTATIONS3,
       CORNER_FACELETS: CORNER_FACELETS2,
       CENTRES,
       WINGS,
@@ -3998,14 +5255,14 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       faceletAt,
       faceletAtView,
       turnName,
-      compose: compose2,
+      compose: compose3,
       solvedState: solvedState2,
       apply: apply2,
       applyAll: applyAll2,
       equal: equal2,
       isSolved: isSolved2,
       parseAlg: parseAlg2,
-      invertMove: invertMove2,
+      invertMove: invertMove3,
       invert: invert2,
       simplify: simplify2,
       countMoves,
@@ -4280,9 +5537,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return { n, up: u, right: cross(n.map((v) => -v), u) };
   }
   function faceGrid(P4, face, up = FACE_UP[face]) {
-    const N = P4.N, M = N - 1, { n, up: u, right } = faceFrame(face, up), out = new Int16Array(N * N);
+    const N = P4.N, M = N - 1, { n, up: u, right: right2 } = faceFrame(face, up), out = new Int16Array(N * N);
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
-      const p = [0, 1, 2].map((k) => (2 * c - M) * right[k] + (M - 2 * r) * u[k] + M * n[k]);
+      const p = [0, 1, 2].map((k) => (2 * c - M) * right2[k] + (M - 2 * r) * u[k] + M * n[k]);
       out[r * N + c] = P4.faceletAt(p, face);
     }
     return out;
@@ -4338,19 +5595,19 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   var cross2 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   var dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   function arrowsFor(P4, move) {
-    const H = (P4.N - 1) / 2, out = [];
+    const H2 = (P4.N - 1) / 2, out = [];
     const s = Math.sign(move.turns), double = Math.abs(move.turns) === 2;
     const a = AXES[move.axis];
     const layers2 = move.isRotation ? [0] : move.layers;
     for (let face = 0; face < 6; face++) {
-      const n = NORMALS4[face], { right, up } = faceFrame(face), along = dot(n, a);
+      const n = NORMALS4[face], { right: right2, up } = faceFrame(face), along = dot(n, a);
       if (along !== 0) {
-        if (move.isRotation || move.layers.some((l) => Math.abs(l - along * H) < 1e-6)) out.push({ face, kind: "arc", ccw: s * along > 0, double });
+        if (move.isRotation || move.layers.some((l) => Math.abs(l - along * H2) < 1e-6)) out.push({ face, kind: "arc", ccw: s * along > 0, double });
         continue;
       }
       const v = cross2(a, n).map((x) => x * s);
-      const dir = [dot(v, right), dot(v, up)];
-      const off = [dot(a, right), dot(a, up)];
+      const dir = [dot(v, right2), dot(v, up)];
+      const off = [dot(a, right2), dot(a, up)];
       for (const l of layers2) out.push({ face, kind: "line", at: [off[0] * l, off[1] * l], dir, double });
     }
     return out;
@@ -4459,27 +5716,27 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     { id: "cyber", label: "Midnight Cyber", desc: "Luminous metallic finish" }
   ];
   function createView(canvas, hooks2 = {}) {
-    const T2 = window.THREE;
-    const renderer = new T2.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+    const T4 = window.THREE;
+    const renderer = new T4.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setClearColor(0, 0);
-    renderer.toneMapping = T2.NoToneMapping;
-    const scene = new T2.Scene();
-    const camera = new T2.PerspectiveCamera(30, 1, 0.5, 90);
+    renderer.toneMapping = T4.NoToneMapping;
+    const scene = new T4.Scene();
+    const camera = new T4.PerspectiveCamera(30, 1, 0.5, 90);
     {
-      const env = new T2.Scene();
-      const box = new T2.BoxGeometry(1, 1, 1);
+      const env = new T4.Scene();
+      const box2 = new T4.BoxGeometry(1, 1, 1);
       const envMats = [];
       const lum = (v, tint = [1, 1, 1]) => {
-        const m = new T2.MeshBasicMaterial({ color: new T2.Color(v * tint[0], v * tint[1], v * tint[2]), side: T2.DoubleSide });
+        const m = new T4.MeshBasicMaterial({ color: new T4.Color(v * tint[0], v * tint[1], v * tint[2]), side: T4.DoubleSide });
         envMats.push(m);
         return m;
       };
-      const room = new T2.Mesh(box, lum(0.15, [0.95, 0.98, 1.05]));
+      const room = new T4.Mesh(box2, lum(0.15, [0.95, 0.98, 1.05]));
       room.scale.set(30, 30, 30);
       env.add(room);
       const panel = (v, pos, scale, tint) => {
-        const m = new T2.Mesh(box, lum(v, tint));
+        const m = new T4.Mesh(box2, lum(v, tint));
         m.position.set(...pos);
         m.scale.set(...scale);
         env.add(m);
@@ -4489,13 +5746,13 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       panel(2.2, [12, 2, 3], [0.2, 7, 8], [0.92, 0.96, 1]);
       panel(2.3, [3, 4, 13], [10, 7, 0.2]);
       panel(0.7, [0, -12, 0], [14, 0.2, 14]);
-      const pmrem = new T2.PMREMGenerator(renderer);
+      const pmrem = new T4.PMREMGenerator(renderer);
       scene.environment = pmrem.fromScene(env, 0.032).texture;
       pmrem.dispose();
-      box.dispose();
+      box2.dispose();
       envMats.forEach((m) => m.dispose());
     }
-    const key = new T2.DirectionalLight(16777215, 1.85);
+    const key = new T4.DirectionalLight(16777215, 1.85);
     key.position.set(5, 9, 7);
     scene.add(key);
     function makeCarbonTexture(hex) {
@@ -4526,14 +5783,14 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       g.fillStyle = hex;
       g.fillRect(pad, pad, 128 - pad * 2, 128 - pad * 2);
       g.restore();
-      const tex = new T2.CanvasTexture(c);
+      const tex = new T4.CanvasTexture(c);
       tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 1);
-      if ("colorSpace" in tex && T2.SRGBColorSpace) tex.colorSpace = T2.SRGBColorSpace;
+      if ("colorSpace" in tex && T4.SRGBColorSpace) tex.colorSpace = T4.SRGBColorSpace;
       return tex;
     }
     const carbonTextures = STICKER_HEX.map(makeCarbonTexture);
     function roundedBox(size, radius, k) {
-      const seg = 2 * k + 1, g = new T2.BoxGeometry(size, size, size, seg, seg, seg);
+      const seg = 2 * k + 1, g = new T4.BoxGeometry(size, size, size, seg, seg, seg);
       const pos = g.attributes.position, nor = g.attributes.normal, h = size / 2 - radius;
       const remap = (v2) => {
         const i = Math.round((v2 / size + 0.5) * seg);
@@ -4541,7 +5798,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         if (i >= seg - k) return h + radius * Math.tan(Math.PI / 4 * (1 - (seg - i) / k));
         return -h + 2 * h * (i - k) / (seg - 2 * k);
       };
-      const v = new T2.Vector3(), c = new T2.Vector3(), n = new T2.Vector3();
+      const v = new T4.Vector3(), c = new T4.Vector3(), n = new T4.Vector3();
       for (let i = 0; i < pos.count; i++) {
         v.set(remap(pos.getX(i)), remap(pos.getY(i)), remap(pos.getZ(i)));
         c.set(clamp(v.x, -h, h), clamp(v.y, -h, h), clamp(v.z, -h, h));
@@ -4554,7 +5811,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       return g;
     }
     function tileGeometry(w, r) {
-      const s = new T2.Shape(), h = w / 2;
+      const s = new T4.Shape(), h = w / 2;
       s.moveTo(-h + r, -h);
       s.lineTo(h - r, -h);
       s.absarc(h - r, -h + r, r, -HALF_PI, 0, false);
@@ -4564,7 +5821,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       s.absarc(-h + r, h - r, r, HALF_PI, Math.PI, false);
       s.lineTo(-h, -h + r);
       s.absarc(-h + r, -h + r, r, Math.PI, Math.PI * 1.5, false);
-      const g = new T2.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.017, bevelSize: 0.017, bevelSegments: 4, curveSegments: 10 });
+      const g = new T4.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.017, bevelSize: 0.017, bevelSegments: 4, curveSegments: 10 });
       g.translate(0, 0, 8e-3);
       const uv = g.attributes.uv, pos = g.attributes.position, span = w + 0.034;
       for (let i = 0; i < pos.count; i++) {
@@ -4576,10 +5833,10 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     const BODY = 0.985;
     const bodyGeo = roundedBox(BODY, 0.088, 4);
     const tileGeo = tileGeometry(0.805, 0.132);
-    const bodyMat = new T2.MeshPhysicalMaterial({ color: 723984, roughness: 0.36, metalness: 0.02, clearcoat: 0.28, clearcoatRoughness: 0.34, envMapIntensity: 1 });
-    const tileMats = STICKER_HEX.map((hex) => new T2.MeshPhysicalMaterial({ color: hex, roughness: 0.36, metalness: 0, clearcoat: 0.42, clearcoatRoughness: 0.26, envMapIntensity: 0.88, specularIntensity: 0.55 }));
-    const blankMat = new T2.MeshStandardMaterial({ color: 5659753, roughness: 0.85, metalness: 0 });
-    const dimMat = new T2.MeshStandardMaterial({ color: 2895929, roughness: 0.7, metalness: 0 });
+    const bodyMat = new T4.MeshPhysicalMaterial({ color: 723984, roughness: 0.36, metalness: 0.02, clearcoat: 0.28, clearcoatRoughness: 0.34, envMapIntensity: 1 });
+    const tileMats = STICKER_HEX.map((hex) => new T4.MeshPhysicalMaterial({ color: hex, roughness: 0.36, metalness: 0, clearcoat: 0.42, clearcoatRoughness: 0.26, envMapIntensity: 0.88, specularIntensity: 0.55 }));
+    const blankMat = new T4.MeshStandardMaterial({ color: 5659753, roughness: 0.85, metalness: 0 });
+    const dimMat = new T4.MeshStandardMaterial({ color: 2895929, roughness: 0.7, metalness: 0 });
     let currentFinish = "matte";
     function applyFinish(name) {
       const id = FINISHES.some((f) => f.id === name) ? name : "matte";
@@ -4690,13 +5947,13 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       for (const tile of tiles) if (tile) tile.scale.set(tScale, tScale, 1);
       invalidate();
     }
-    const root = new T2.Group(), pivot = new T2.Group();
+    const root = new T4.Group(), pivot = new T4.Group();
     root.add(pivot);
     scene.add(root);
-    let P4 = null, N = 3, H = 1;
+    let P4 = null, N = 3, H2 = 1;
     let cubies2 = [], tiles = [];
-    const NORMALS5 = [[0, 1, 0], [1, 0, 0], [0, 0, 1], [0, -1, 0], [-1, 0, 0], [0, 0, -1]];
-    const zAxis = new T2.Vector3(0, 0, 1);
+    const NORMALS6 = [[0, 1, 0], [1, 0, 0], [0, 0, 1], [0, -1, 0], [-1, 0, 0], [0, 0, -1]];
+    const zAxis = new T4.Vector3(0, 0, 1);
     let explodeTarget = 0, explodeCur = 0;
     let buildAnim = null;
     function positionCubies(now2) {
@@ -4729,23 +5986,23 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       pivot.quaternion.identity();
       P4 = puz;
       N = puz.N;
-      H = (N - 1) / 2;
+      H2 = (N - 1) / 2;
       cubies2 = [];
       tiles = new Array(P4.SIZE);
       const tScale = currentFinish === "stickerless" ? 1.085 : 1;
       for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) for (let k = 0; k < N; k++) {
         if (i > 0 && i < N - 1 && j > 0 && j < N - 1 && k > 0 && k < N - 1) continue;
-        const c = [i - H, j - H, k - H];
-        const g = new T2.Group();
+        const c = [i - H2, j - H2, k - H2];
+        const g = new T4.Group();
         g.position.set(...c);
         g.userData.c = c;
         g.userData.stagger = Math.min(0.32, Math.hypot(c[0], c[1], c[2]) * 0.09);
-        g.add(new T2.Mesh(bodyGeo, bodyMat));
-        NORMALS5.forEach((n, face) => {
-          if (n[0] * c[0] + n[1] * c[1] + n[2] * c[2] !== H) return;
-          const tile = new T2.Mesh(tileGeo, blankMat);
+        g.add(new T4.Mesh(bodyGeo, bodyMat));
+        NORMALS6.forEach((n, face) => {
+          if (n[0] * c[0] + n[1] * c[1] + n[2] * c[2] !== H2) return;
+          const tile = new T4.Mesh(tileGeo, blankMat);
           tile.position.set(n[0], n[1], n[2]).multiplyScalar(BODY / 2);
-          tile.quaternion.setFromUnitVectors(zAxis, new T2.Vector3(n[0], n[1], n[2]));
+          tile.quaternion.setFromUnitVectors(zAxis, new T4.Vector3(n[0], n[1], n[2]));
           tile.scale.set(tScale, tScale, 1);
           tiles[P4.faceletAtView(c, face)] = tile;
           g.add(tile);
@@ -4754,7 +6011,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         cubies2.push(g);
       }
       hitBox.geometry.dispose();
-      hitBox.geometry = new T2.BoxGeometry(N, N, N);
+      hitBox.geometry = new T4.BoxGeometry(N, N, N);
       hitBox.updateMatrixWorld();
       shadow.scale.setScalar(N / 3);
       shadow.position.y = -2.3 * (N / 3);
@@ -4781,8 +6038,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       g.fillStyle = grd;
       g.fillRect(0, 0, 256, 256);
     }
-    const shadowMat = new T2.MeshBasicMaterial({ map: new T2.CanvasTexture(shadowCanvas), transparent: true, depthWrite: false, toneMapped: false, opacity: 0.45 });
-    const shadow = new T2.Mesh(new T2.PlaneGeometry(8.4, 8.4), shadowMat);
+    const shadowMat = new T4.MeshBasicMaterial({ map: new T4.CanvasTexture(shadowCanvas), transparent: true, depthWrite: false, toneMapped: false, opacity: 0.45 });
+    const shadow = new T4.Mesh(new T4.PlaneGeometry(8.4, 8.4), shadowMat);
     shadow.rotation.x = -HALF_PI;
     shadow.position.y = -2.3;
     shadow.renderOrder = -1;
@@ -4799,14 +6056,14 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       g.fillStyle = grd;
       g.fillRect(0, 0, 256, 256);
     }
-    const ringMat = new T2.MeshBasicMaterial({ map: new T2.CanvasTexture(ringCanvas), transparent: true, depthWrite: false, toneMapped: false, opacity: 0.4 });
-    const stageRing = new T2.Mesh(new T2.PlaneGeometry(7.2, 7.2), ringMat);
+    const ringMat = new T4.MeshBasicMaterial({ map: new T4.CanvasTexture(ringCanvas), transparent: true, depthWrite: false, toneMapped: false, opacity: 0.4 });
+    const stageRing = new T4.Mesh(new T4.PlaneGeometry(7.2, 7.2), ringMat);
     stageRing.rotation.x = -HALF_PI;
     stageRing.position.y = -2.32;
     stageRing.renderOrder = -2;
     scene.add(stageRing);
     const MOTE_COUNT = 56;
-    const moteGeo = new T2.BufferGeometry();
+    const moteGeo = new T4.BufferGeometry();
     const motePos = new Float32Array(MOTE_COUNT * 3);
     for (let i = 0; i < MOTE_COUNT; i++) {
       const rad = 4.6 + Math.random() * 5.8;
@@ -4816,7 +6073,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       motePos[i * 3 + 1] = rad * Math.cos(ph) * 0.72;
       motePos[i * 3 + 2] = rad * Math.sin(ph) * Math.sin(th);
     }
-    moteGeo.setAttribute("position", new T2.BufferAttribute(motePos, 3));
+    moteGeo.setAttribute("position", new T4.BufferAttribute(motePos, 3));
     const moteCanvas = document.createElement("canvas");
     moteCanvas.width = moteCanvas.height = 32;
     {
@@ -4827,19 +6084,19 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       g.fillStyle = grd;
       g.fillRect(0, 0, 32, 32);
     }
-    const moteMat = new T2.PointsMaterial({ map: new T2.CanvasTexture(moteCanvas), size: 0.18, transparent: true, opacity: 0.35, depthWrite: false, color: 6060031 });
-    const motes = new T2.Points(moteGeo, moteMat);
+    const moteMat = new T4.PointsMaterial({ map: new T4.CanvasTexture(moteCanvas), size: 0.18, transparent: true, opacity: 0.35, depthWrite: false, color: 6060031 });
+    const motes = new T4.Points(moteGeo, moteMat);
     scene.add(motes);
     const CONFETTI_N = 110;
-    const confettiGeo = new T2.BoxGeometry(0.16, 0.16, 0.03);
-    const confettiMat = new T2.MeshPhysicalMaterial({ color: 16777215, roughness: 0.25, metalness: 0.1, clearcoat: 0.7 });
-    const confettiMesh = new T2.InstancedMesh(confettiGeo, confettiMat, CONFETTI_N);
+    const confettiGeo = new T4.BoxGeometry(0.16, 0.16, 0.03);
+    const confettiMat = new T4.MeshPhysicalMaterial({ color: 16777215, roughness: 0.25, metalness: 0.1, clearcoat: 0.7 });
+    const confettiMesh = new T4.InstancedMesh(confettiGeo, confettiMat, CONFETTI_N);
     confettiMesh.visible = false;
     confettiMesh.frustumCulled = false;
     scene.add(confettiMesh);
     const confettiParts = [];
-    const cDummy = new T2.Object3D();
-    const cColor = new T2.Color();
+    const cDummy = new T4.Object3D();
+    const cColor = new T4.Color();
     let confettiActive = false, confettiT0 = 0;
     function burst() {
       if (prefersReducedMotion()) return;
@@ -4905,7 +6162,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       return true;
     }
     function roundedRectShape(w, h, r) {
-      const s = new T2.Shape(), hw = w / 2, hh = h / 2, cr = Math.min(r, hw, hh);
+      const s = new T4.Shape(), hw = w / 2, hh = h / 2, cr = Math.min(r, hw, hh);
       s.moveTo(-hw + cr, -hh);
       s.lineTo(hw - cr, -hh);
       s.absarc(hw - cr, -hh + cr, cr, -HALF_PI, 0, false);
@@ -4921,7 +6178,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const s = roundedRectShape(w, h, r);
       const iw = Math.max(0.05, w - t * 2), ih = Math.max(0.05, h - t * 2);
       const ir = Math.max(0.02, Math.min(r - t * 0.75, iw / 2, ih / 2));
-      const hw = iw / 2, hh = ih / 2, hole = new T2.Path();
+      const hw = iw / 2, hh = ih / 2, hole = new T4.Path();
       hole.moveTo(-hw + ir, -hh);
       hole.lineTo(hw - ir, -hh);
       hole.absarc(hw - ir, -hh + ir, ir, -HALF_PI, 0, false);
@@ -4934,15 +6191,15 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       s.holes.push(hole);
       return s;
     }
-    const hoverShape = new T2.ShapeGeometry(roundedFrameShape(0.88, 0.88, 0.14, 0.065));
-    const hoverMat = new T2.MeshBasicMaterial({ color: 16777215, transparent: true, opacity: 0.72, side: T2.DoubleSide, depthWrite: false, toneMapped: false });
-    const hoverMesh = new T2.Mesh(hoverShape, hoverMat);
+    const hoverShape = new T4.ShapeGeometry(roundedFrameShape(0.88, 0.88, 0.14, 0.065));
+    const hoverMat = new T4.MeshBasicMaterial({ color: 16777215, transparent: true, opacity: 0.72, side: T4.DoubleSide, depthWrite: false, toneMapped: false });
+    const hoverMesh = new T4.Mesh(hoverShape, hoverMat);
     hoverMesh.visible = false;
     hoverMesh.renderOrder = 4;
     const hoverTicks = (() => {
-      const g = new T2.Group();
+      const g = new T4.Group();
       const mkChev = (dir) => {
-        const s = new T2.Shape();
+        const s = new T4.Shape();
         s.moveTo(dir * 0.34, 0);
         s.lineTo(dir * 0.23, 0.095);
         s.lineTo(dir * 0.255, 0);
@@ -4950,15 +6207,15 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         s.closePath();
         return s;
       };
-      const darkMat = new T2.MeshBasicMaterial({ color: 461590, transparent: true, opacity: 0.52, side: T2.DoubleSide, depthWrite: false, toneMapped: false });
-      const liteMat = new T2.MeshBasicMaterial({ color: 16777215, transparent: true, opacity: 0.96, side: T2.DoubleSide, depthWrite: false, toneMapped: false });
+      const darkMat = new T4.MeshBasicMaterial({ color: 461590, transparent: true, opacity: 0.52, side: T4.DoubleSide, depthWrite: false, toneMapped: false });
+      const liteMat = new T4.MeshBasicMaterial({ color: 16777215, transparent: true, opacity: 0.96, side: T4.DoubleSide, depthWrite: false, toneMapped: false });
       for (const dir of [-1, 1]) {
-        const geo = new T2.ShapeGeometry(mkChev(dir));
-        const d = new T2.Mesh(geo, darkMat);
+        const geo = new T4.ShapeGeometry(mkChev(dir));
+        const d = new T4.Mesh(geo, darkMat);
         d.scale.setScalar(1.24);
         d.position.z = 1e-3;
         d.renderOrder = 4;
-        const l = new T2.Mesh(geo, liteMat);
+        const l = new T4.Mesh(geo, liteMat);
         l.position.z = 3e-3;
         l.renderOrder = 5;
         g.add(d, l);
@@ -4967,14 +6224,14 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     })();
     hoverMesh.add(hoverTicks);
     scene.add(hoverMesh);
-    const sliceBand = new T2.Group();
+    const sliceBand = new T4.Group();
     sliceBand.visible = false;
     root.add(sliceBand);
-    const sliceDarkMat = new T2.MeshBasicMaterial({ color: 461590, transparent: true, opacity: 0.46, side: T2.DoubleSide, depthWrite: false, toneMapped: false });
-    const sliceFillMat = new T2.MeshBasicMaterial({ color: 3718648, transparent: true, opacity: 0.14, side: T2.DoubleSide, depthWrite: false, toneMapped: false });
-    const sliceRimMat = new T2.MeshBasicMaterial({ color: 15268351, transparent: true, opacity: 0.9, side: T2.DoubleSide, depthWrite: false, toneMapped: false });
-    const sliceCapFillMat = new T2.MeshBasicMaterial({ color: 3718648, transparent: true, opacity: 0.06, side: T2.DoubleSide, depthWrite: false, toneMapped: false });
-    const sliceCapRimMat = new T2.MeshBasicMaterial({ color: 15268351, transparent: true, opacity: 0.36, side: T2.DoubleSide, depthWrite: false, toneMapped: false });
+    const sliceDarkMat = new T4.MeshBasicMaterial({ color: 461590, transparent: true, opacity: 0.46, side: T4.DoubleSide, depthWrite: false, toneMapped: false });
+    const sliceFillMat = new T4.MeshBasicMaterial({ color: 3718648, transparent: true, opacity: 0.14, side: T4.DoubleSide, depthWrite: false, toneMapped: false });
+    const sliceRimMat = new T4.MeshBasicMaterial({ color: 15268351, transparent: true, opacity: 0.9, side: T4.DoubleSide, depthWrite: false, toneMapped: false });
+    const sliceCapFillMat = new T4.MeshBasicMaterial({ color: 3718648, transparent: true, opacity: 0.06, side: T4.DoubleSide, depthWrite: false, toneMapped: false });
+    const sliceCapRimMat = new T4.MeshBasicMaterial({ color: 15268351, transparent: true, opacity: 0.36, side: T4.DoubleSide, depthWrite: false, toneMapped: false });
     let sliceStrips = [], sliceCap = null, sliceBandKey = "";
     function rebuildSliceBand() {
       while (sliceBand.children.length) {
@@ -4985,28 +6242,28 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       }
       sliceStrips = [];
       sliceBandKey = "";
-      const stripDarkGeo = new T2.ShapeGeometry(roundedFrameShape(N - 0.01, 0.97, 0.16, 0.095));
-      const stripFillGeo = new T2.ShapeGeometry(roundedRectShape(N - 0.07, 0.91, 0.13));
-      const stripRimGeo = new T2.ShapeGeometry(roundedFrameShape(N - 0.05, 0.93, 0.14, 0.056));
+      const stripDarkGeo = new T4.ShapeGeometry(roundedFrameShape(N - 0.01, 0.97, 0.16, 0.095));
+      const stripFillGeo = new T4.ShapeGeometry(roundedRectShape(N - 0.07, 0.91, 0.13));
+      const stripRimGeo = new T4.ShapeGeometry(roundedFrameShape(N - 0.05, 0.93, 0.14, 0.056));
       for (let i = 0; i < 4; i++) {
-        const g = new T2.Group();
-        const dm = new T2.Mesh(stripDarkGeo, sliceDarkMat);
+        const g = new T4.Group();
+        const dm = new T4.Mesh(stripDarkGeo, sliceDarkMat);
         dm.position.z = -2e-3;
         dm.renderOrder = 2;
-        const fm = new T2.Mesh(stripFillGeo, sliceFillMat);
+        const fm = new T4.Mesh(stripFillGeo, sliceFillMat);
         fm.position.z = 0;
         fm.renderOrder = 2;
-        const rm = new T2.Mesh(stripRimGeo, sliceRimMat);
+        const rm = new T4.Mesh(stripRimGeo, sliceRimMat);
         rm.position.z = 2e-3;
         rm.renderOrder = 3;
         g.add(dm, fm, rm);
         sliceStrips.push(g);
         sliceBand.add(g);
       }
-      sliceCap = new T2.Group();
-      const cf = new T2.Mesh(new T2.ShapeGeometry(roundedRectShape(N - 0.08, N - 0.08, 0.15)), sliceCapFillMat);
+      sliceCap = new T4.Group();
+      const cf = new T4.Mesh(new T4.ShapeGeometry(roundedRectShape(N - 0.08, N - 0.08, 0.15)), sliceCapFillMat);
       cf.renderOrder = 2;
-      const cr = new T2.Mesh(new T2.ShapeGeometry(roundedFrameShape(N - 0.05, N - 0.05, 0.16, 0.044)), sliceCapRimMat);
+      const cr = new T4.Mesh(new T4.ShapeGeometry(roundedFrameShape(N - 0.05, N - 0.05, 0.16, 0.044)), sliceCapRimMat);
       cr.position.z = 2e-3;
       cr.renderOrder = 3;
       sliceCap.add(cf, cr);
@@ -5018,23 +6275,23 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       if (key2 === sliceBandKey) return;
       sliceBandKey = key2;
       const a = axis === 0 ? [1, 0, 0] : axis === 1 ? [0, 1, 0] : [0, 0, 1];
-      const lift = H + BODY / 2 + 0.043;
+      const lift = H2 + BODY / 2 + 0.043;
       let si = 0, hasCap = false;
       for (let face = 0; face < 6; face++) {
-        const { n, right, up: up2 } = faceFrame(face);
-        const nV = new T2.Vector3(...n), rV = new T2.Vector3(...right), upV = new T2.Vector3(...up2);
+        const { n, right: right2, up: up2 } = faceFrame(face);
+        const nV = new T4.Vector3(...n), rV = new T4.Vector3(...right2), upV = new T4.Vector3(...up2);
         const dotN = n[0] * a[0] + n[1] * a[1] + n[2] * a[2];
         if (dotN === 0) {
           const st = sliceStrips[si++];
           if (!st) continue;
-          const alongR = right[0] * a[0] + right[1] * a[1] + right[2] * a[2];
+          const alongR = right2[0] * a[0] + right2[1] * a[1] + right2[2] * a[2];
           const alongU = up2[0] * a[0] + up2[1] * a[1] + up2[2] * a[2];
-          const basis = alongR !== 0 ? new T2.Matrix4().makeBasis(upV, rV.clone().negate(), nV) : new T2.Matrix4().makeBasis(rV, upV, nV);
+          const basis = alongR !== 0 ? new T4.Matrix4().makeBasis(upV, rV.clone().negate(), nV) : new T4.Matrix4().makeBasis(rV, upV, nV);
           st.quaternion.setFromRotationMatrix(basis);
           st.position.copy(nV).multiplyScalar(lift).addScaledVector(rV, alongR * layer).addScaledVector(upV, alongU * layer);
-        } else if (Math.abs(layer - dotN * H) < 1e-4 && sliceCap) {
+        } else if (Math.abs(layer - dotN * H2) < 1e-4 && sliceCap) {
           hasCap = true;
-          const basis = new T2.Matrix4().makeBasis(rV, upV, nV);
+          const basis = new T4.Matrix4().makeBasis(rV, upV, nV);
           sliceCap.quaternion.setFromRotationMatrix(basis);
           sliceCap.position.copy(nV).multiplyScalar(lift);
         }
@@ -5052,7 +6309,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         const axis = 3 - hit.na - k;
         const layer = hit.c[axis];
         const score = Math.abs(hoverMotion.dx * ux + hoverMotion.dy * uy);
-        return { k, axis, layer, ux, uy, score, outer: Math.abs(Math.abs(layer) - H) < 1e-4 };
+        return { k, axis, layer, ux, uy, score, outer: Math.abs(Math.abs(layer) - H2) < 1e-4 };
       });
       const hi = cands[0].score >= cands[1].score ? cands[0] : cands[1];
       const lo = hi === cands[0] ? cands[1] : cands[0];
@@ -5098,24 +6355,24 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const { c, n } = hoveredHit;
       hoverMesh.position.set(c[0] + n[0] * (BODY / 2 + 0.045), c[1] + n[1] * (BODY / 2 + 0.045), c[2] + n[2] * (BODY / 2 + 0.045));
       if (mode === "turn" && hoverSlice) {
-        const nV = new T2.Vector3(n[0], n[1], n[2]);
+        const nV = new T4.Vector3(n[0], n[1], n[2]);
         const tV = axisVec[hoverSlice.tAxis].clone();
-        const perpV = new T2.Vector3().crossVectors(nV, tV);
-        hoverMesh.quaternion.setFromRotationMatrix(new T2.Matrix4().makeBasis(tV, perpV, nV));
+        const perpV = new T4.Vector3().crossVectors(nV, tV);
+        hoverMesh.quaternion.setFromRotationMatrix(new T4.Matrix4().makeBasis(tV, perpV, nV));
         hoverTicks.visible = true;
         hoverMat.color.setHex(16777215);
         hoverMat.opacity = 0.85;
       } else {
-        hoverMesh.quaternion.setFromUnitVectors(zAxis, new T2.Vector3(n[0], n[1], n[2]));
+        hoverMesh.quaternion.setFromUnitVectors(zAxis, new T4.Vector3(n[0], n[1], n[2]));
         hoverTicks.visible = false;
         hoverMat.color.setHex(mode === "paint" ? 6128383 : 16777215);
         hoverMat.opacity = mode === "paint" ? 0.92 : 0.6;
       }
       hoverMesh.visible = true;
     }
-    const hitBox = new T2.Mesh(new T2.BoxGeometry(3, 3, 3), new T2.MeshBasicMaterial());
+    const hitBox = new T4.Mesh(new T4.BoxGeometry(3, 3, 3), new T4.MeshBasicMaterial());
     hitBox.updateMatrixWorld();
-    const raycaster = new T2.Raycaster(), ndc = new T2.Vector2();
+    const raycaster = new T4.Raycaster(), ndc = new T4.Vector2();
     let shownF = null, shownMask = null;
     function paint(f, mask) {
       if (f.length !== tiles.length) return;
@@ -5123,7 +6380,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       shownMask = mask;
       for (let i = 0; i < tiles.length; i++) tiles[i].material = mask && mask[i] ? dimMat : f[i] > 5 ? blankMat : tileMats[f[i]];
     }
-    const hint = new T2.Group();
+    const hint = new T4.Group();
     scene.add(hint);
     let hintMove = null, hintBadge = null, hintKey = "";
     let hintRevealT0 = 0, wasHintVisible = false;
@@ -5150,15 +6407,15 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       gloss.addColorStop(1, "rgba(0,10,40,0.22)");
       g.fillStyle = gloss;
       g.fillRect(0, 0, 256, 64);
-      const tex = new T2.CanvasTexture(c);
-      tex.wrapS = T2.RepeatWrapping;
-      tex.wrapT = T2.ClampToEdgeWrapping;
-      if ("colorSpace" in tex && T2.SRGBColorSpace) tex.colorSpace = T2.SRGBColorSpace;
+      const tex = new T4.CanvasTexture(c);
+      tex.wrapS = T4.RepeatWrapping;
+      tex.wrapT = T4.ClampToEdgeWrapping;
+      if ("colorSpace" in tex && T4.SRGBColorSpace) tex.colorSpace = T4.SRGBColorSpace;
       return tex;
     })();
-    const arrowCoreMat = new T2.MeshPhysicalMaterial({
+    const arrowCoreMat = new T4.MeshPhysicalMaterial({
       map: arrowFlowTex,
-      emissive: new T2.Color(2001151),
+      emissive: new T4.Color(2001151),
       emissiveMap: arrowFlowTex,
       emissiveIntensity: 0.72,
       roughness: 0.18,
@@ -5166,19 +6423,19 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       clearcoat: 1,
       clearcoatRoughness: 0.1,
       envMapIntensity: 0.9,
-      side: T2.DoubleSide
+      side: T4.DoubleSide
     });
-    const arrowRimMat = new T2.MeshBasicMaterial({
+    const arrowRimMat = new T4.MeshBasicMaterial({
       color: 15137023,
-      side: T2.DoubleSide,
+      side: T4.DoubleSide,
       toneMapped: false,
       transparent: true,
       opacity: 0.88,
       depthWrite: false
     });
-    const arrowShadowMat = new T2.MeshBasicMaterial({
+    const arrowShadowMat = new T4.MeshBasicMaterial({
       color: 461590,
-      side: T2.DoubleSide,
+      side: T4.DoubleSide,
       toneMapped: false,
       transparent: true,
       opacity: 0.68,
@@ -5205,15 +6462,15 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       gloss.addColorStop(1, "rgba(20,0,48,0.24)");
       g.fillStyle = gloss;
       g.fillRect(0, 0, 256, 64);
-      const tex = new T2.CanvasTexture(c);
-      tex.wrapS = T2.RepeatWrapping;
-      tex.wrapT = T2.ClampToEdgeWrapping;
-      if ("colorSpace" in tex && T2.SRGBColorSpace) tex.colorSpace = T2.SRGBColorSpace;
+      const tex = new T4.CanvasTexture(c);
+      tex.wrapS = T4.RepeatWrapping;
+      tex.wrapT = T4.ClampToEdgeWrapping;
+      if ("colorSpace" in tex && T4.SRGBColorSpace) tex.colorSpace = T4.SRGBColorSpace;
       return tex;
     })();
-    const rotCoreMat = new T2.MeshPhysicalMaterial({
+    const rotCoreMat = new T4.MeshPhysicalMaterial({
       map: rotFlowTex,
-      emissive: new T2.Color(11032055),
+      emissive: new T4.Color(11032055),
       emissiveMap: rotFlowTex,
       emissiveIntensity: 0.78,
       roughness: 0.16,
@@ -5221,24 +6478,24 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       clearcoat: 1,
       clearcoatRoughness: 0.1,
       envMapIntensity: 0.9,
-      side: T2.DoubleSide
+      side: T4.DoubleSide
     });
-    const rotRimMat = new T2.MeshBasicMaterial({
+    const rotRimMat = new T4.MeshBasicMaterial({
       color: 16247039,
-      side: T2.DoubleSide,
+      side: T4.DoubleSide,
       toneMapped: false,
       transparent: true,
       opacity: 0.9,
       depthWrite: false
     });
-    const rotTrackMat = new T2.MeshBasicMaterial({
+    const rotTrackMat = new T4.MeshBasicMaterial({
       color: 12019967,
       transparent: true,
       opacity: 0.52,
       toneMapped: false,
       depthWrite: false
     });
-    const rotTrackShadowMat = new T2.MeshBasicMaterial({
+    const rotTrackShadowMat = new T4.MeshBasicMaterial({
       color: 722716,
       transparent: true,
       opacity: 0.34,
@@ -5246,7 +6503,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       depthWrite: false
     });
     function lineShape(len, w, hw, hl, tail = 0, tip = 0) {
-      const s = new T2.Shape();
+      const s = new T4.Shape();
       const x0 = -len / 2 - tail;
       const xh = len / 2 - hl;
       const xNotch = xh - hl * 0.16;
@@ -5263,7 +6520,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       return s;
     }
     function arcShape(r, w, hw, hl, tail = 0, tip = 0) {
-      const s = new T2.Shape();
+      const s = new T4.Shape();
       const a0 = 0.44 * Math.PI - tail / r;
       const a1 = a0 + 1.38 * Math.PI + tail / r;
       const steps = 48;
@@ -5289,7 +6546,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       return s;
     }
     function orbitArcShape(r, aStart, aSpan, w, hw, hl, tail = 0, tip = 0) {
-      const s = new T2.Shape();
+      const s = new T4.Shape();
       const a0 = aStart - tail / r;
       const a1 = aStart + aSpan + tail / r;
       const steps = 28;
@@ -5402,11 +6659,11 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         g.textAlign = "center";
         g.textBaseline = "middle";
         g.fillText(key2, isOne ? 125 : 128, 134);
-        tex = new T2.CanvasTexture(c);
-        if ("colorSpace" in tex && T2.SRGBColorSpace) tex.colorSpace = T2.SRGBColorSpace;
+        tex = new T4.CanvasTexture(c);
+        if ("colorSpace" in tex && T4.SRGBColorSpace) tex.colorSpace = T4.SRGBColorSpace;
         badgeCache.set(key2, tex);
       }
-      const sp = new T2.Sprite(new T2.SpriteMaterial({ map: tex, toneMapped: false, transparent: true }));
+      const sp = new T4.Sprite(new T4.SpriteMaterial({ map: tex, toneMapped: false, transparent: true }));
       sp.scale.setScalar(0.52);
       return sp;
     }
@@ -5430,42 +6687,42 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       hintRevealT0 = performance.now();
       clearHint();
       if (move && P4) {
-        const len = N - 0.88, e = 0.044, lift = H + 0.585, r = Math.max(0.62, N * 0.275);
+        const len = N - 0.88, e = 0.044, lift = H2 + 0.585, r = Math.max(0.62, N * 0.275);
         const SW = 0.155, HW = 0.45, HL = 0.37;
         const badgeLabel = nextBadge || (Math.abs(move.turns) === 2 ? "2" : null);
         if (move.isRotation) {
           const faceIdx = move.axis === 0 ? 1 : move.axis === 1 ? 0 : 2;
-          const { n, up: up2, right } = faceFrame(faceIdx), V = (v) => new T2.Vector3(...v);
-          const nV = V(n), upV = V(up2), rV = V(right);
-          const g = new T2.Group();
-          const basis = new T2.Matrix4().makeBasis(rV, upV, nV);
+          const { n, up: up2, right: right2 } = faceFrame(faceIdx), V = (v) => new T4.Vector3(...v);
+          const nV = V(n), upV = V(up2), rV = V(right2);
+          const g = new T4.Group();
+          const basis = new T4.Matrix4().makeBasis(rV, upV, nV);
           g.quaternion.setFromRotationMatrix(basis);
           const rOrb = N * 0.75 + 0.34;
           const ccw = Math.sign(move.turns) > 0;
-          const trackShadow = new T2.Mesh(new T2.TorusGeometry(rOrb, 0.056, 10, 96), rotTrackShadowMat);
+          const trackShadow = new T4.Mesh(new T4.TorusGeometry(rOrb, 0.056, 10, 96), rotTrackShadowMat);
           trackShadow.renderOrder = 2;
-          const track = new T2.Mesh(new T2.TorusGeometry(rOrb, 0.032, 12, 96), rotTrackMat);
+          const track = new T4.Mesh(new T4.TorusGeometry(rOrb, 0.032, 12, 96), rotTrackMat);
           track.renderOrder = 3;
           g.add(trackShadow, track);
-          const sub = new T2.Group();
+          const sub = new T4.Group();
           if (!ccw) sub.scale.set(1, -1, 1);
           const aSpan = 0.35 * Math.PI, baseA = -0.14 * Math.PI;
           const oSW = 0.17, oHW = 0.48, oHL = 0.4;
           for (let k = 0; k < 3; k++) {
             const a0 = baseA + k * Math.PI * 2 / 3;
-            const shMesh = new T2.Mesh(new T2.ShapeGeometry(orbitArcShape(rOrb, a0, aSpan, oSW + 3.4 * e, oHW + 3.6 * e, oHL, e * 1.4, 2.2 * e)), arrowShadowMat);
+            const shMesh = new T4.Mesh(new T4.ShapeGeometry(orbitArcShape(rOrb, a0, aSpan, oSW + 3.4 * e, oHW + 3.6 * e, oHL, e * 1.4, 2.2 * e)), arrowShadowMat);
             shMesh.position.z = -0.044;
             shMesh.renderOrder = 3;
-            const rimMesh = new T2.Mesh(new T2.ShapeGeometry(orbitArcShape(rOrb, a0, aSpan, oSW + 1.8 * e, oHW + 2.2 * e, oHL, e * 0.8, 1.3 * e)), rotRimMat);
+            const rimMesh = new T4.Mesh(new T4.ShapeGeometry(orbitArcShape(rOrb, a0, aSpan, oSW + 1.8 * e, oHW + 2.2 * e, oHL, e * 0.8, 1.3 * e)), rotRimMat);
             rimMesh.position.z = -0.026;
             rimMesh.renderOrder = 4;
             const coreGeo = mapOrbitUV(
-              new T2.ExtrudeGeometry(orbitArcShape(rOrb, a0, aSpan, oSW, oHW, oHL), { depth: 0.044, bevelEnabled: true, bevelThickness: 0.016, bevelSize: 0.012, bevelSegments: 3, curveSegments: 12 }),
+              new T4.ExtrudeGeometry(orbitArcShape(rOrb, a0, aSpan, oSW, oHW, oHL), { depth: 0.044, bevelEnabled: true, bevelThickness: 0.016, bevelSize: 0.012, bevelSegments: 3, curveSegments: 12 }),
               a0,
               aSpan,
               rOrb
             );
-            const coreMesh = new T2.Mesh(coreGeo, rotCoreMat);
+            const coreMesh = new T4.Mesh(coreGeo, rotCoreMat);
             coreMesh.position.z = -0.022;
             coreMesh.renderOrder = 5;
             sub.add(shMesh, rimMesh, coreMesh);
@@ -5498,19 +6755,19 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
           const items = arrowsFor(P4, move), front = (x) => x.face <= 2;
           const first = items.find((x) => x.kind === "arc" && front(x)) || items.find(front) || items[0];
           for (const it of items) {
-            const { n, up: up2, right } = faceFrame(it.face), V = (v) => new T2.Vector3(...v);
-            const nV = V(n), upV = V(up2), rV = V(right);
-            const g = new T2.Group();
-            const basis = new T2.Matrix4().makeBasis(rV, upV, nV);
+            const { n, up: up2, right: right2 } = faceFrame(it.face), V = (v) => new T4.Vector3(...v);
+            const nV = V(n), upV = V(up2), rV = V(right2);
+            const g = new T4.Group();
+            const basis = new T4.Matrix4().makeBasis(rV, upV, nV);
             g.quaternion.setFromRotationMatrix(basis);
             g.position.copy(nV).multiplyScalar(lift);
-            const sub = new T2.Group();
+            const sub = new T4.Group();
             let shadowShape, rimShape, coreShape, badgeAt, moveDirLocal = null;
             if (it.kind === "line") {
               const ang = Math.atan2(it.dir[1], it.dir[0]);
               sub.position.set(it.at[0], it.at[1], 0);
               sub.rotation.z = ang;
-              moveDirLocal = new T2.Vector3(it.dir[0], it.dir[1], 0).normalize();
+              moveDirLocal = new T4.Vector3(it.dir[0], it.dir[1], 0).normalize();
               shadowShape = lineShape(len, SW + 3.4 * e, HW + 3.6 * e, HL, e * 1.4, 2.2 * e);
               rimShape = lineShape(len, SW + 1.8 * e, HW + 2.2 * e, HL, e * 0.8, 1.3 * e);
               coreShape = lineShape(len, SW, HW, HL);
@@ -5527,19 +6784,19 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
               coreShape = arcShape(r, SW, HW, HL);
               badgeAt = [0, 0];
             }
-            const shMesh = new T2.Mesh(new T2.ShapeGeometry(shadowShape), arrowShadowMat);
+            const shMesh = new T4.Mesh(new T4.ShapeGeometry(shadowShape), arrowShadowMat);
             shMesh.position.z = -0.022;
             shMesh.renderOrder = 3;
-            const rimMesh = new T2.Mesh(new T2.ShapeGeometry(rimShape), arrowRimMat);
+            const rimMesh = new T4.Mesh(new T4.ShapeGeometry(rimShape), arrowRimMat);
             rimMesh.position.z = -6e-3;
             rimMesh.renderOrder = 4;
             const coreGeo = mapArrowUV(
-              new T2.ExtrudeGeometry(coreShape, { depth: 0.024, bevelEnabled: true, bevelThickness: 0.013, bevelSize: 0.011, bevelSegments: 3, curveSegments: 12 }),
+              new T4.ExtrudeGeometry(coreShape, { depth: 0.024, bevelEnabled: true, bevelThickness: 0.013, bevelSize: 0.011, bevelSegments: 3, curveSegments: 12 }),
               it.kind,
               len,
               r
             );
-            const coreMesh = new T2.Mesh(coreGeo, arrowCoreMat);
+            const coreMesh = new T4.Mesh(coreGeo, arrowCoreMat);
             coreMesh.position.z = 2e-3;
             coreMesh.renderOrder = 5;
             sub.add(shMesh, rimMesh, coreMesh);
@@ -5594,7 +6851,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     }
     const queue = [];
     let anim = null, idleWaiters = [];
-    const axisVec = [new T2.Vector3(1, 0, 0), new T2.Vector3(0, 1, 0), new T2.Vector3(0, 0, 1)];
+    const axisVec = [new T4.Vector3(1, 0, 0), new T4.Vector3(0, 1, 0), new T4.Vector3(0, 0, 1)];
     function grab(axis, layers2) {
       for (const c of cubies2) if (layers2.includes(c.userData.c[axis])) pivot.add(c);
     }
@@ -5695,7 +6952,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       if (!hit) return null;
       const n = [Math.round(hit.face.normal.x), Math.round(hit.face.normal.y), Math.round(hit.face.normal.z)];
       const na = n[0] ? 0 : n[1] ? 1 : 2, pt = [hit.point.x, hit.point.y, hit.point.z];
-      const c = pt.map((v, k) => k === na ? n[k] * H : clamp(Math.floor(v + N / 2), 0, N - 1) - H);
+      const c = pt.map((v, k) => k === na ? n[k] * H2 : clamp(Math.floor(v + N / 2), 0, N - 1) - H2);
       const face = n[1] === 1 ? 0 : n[0] === 1 ? 1 : n[2] === 1 ? 2 : n[1] === -1 ? 3 : n[0] === -1 ? 4 : 5;
       return { n, na, c, point: hit.point.clone(), facelet: P4.faceletAtView(c, face) };
     }
@@ -5711,7 +6968,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       });
       const t = cand[0].score >= cand[1].score ? cand[0] : cand[1];
       const axis = 3 - g.hit.na - t.k;
-      const nV = new T2.Vector3(...g.hit.n), sign = Math.sign(nV.cross(axisVec[t.k]).getComponent(axis)) || 1;
+      const nV = new T4.Vector3(...g.hit.n), sign = Math.sign(nV.cross(axisVec[t.k]).getComponent(axis)) || 1;
       const layer = g.hit.c[axis];
       grab(axis, [layer]);
       drag = { type: "turn", axis, layer, sign, t, x0: g.x0, y0: g.y0, angle: 0 };
@@ -5878,7 +7135,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     function flipCamera() {
       tweenCamera({ theta: orbit.theta + Math.PI, phi: Math.PI - orbit.phi, zoom: orbit.zoom }, 700);
     }
-    function spin() {
+    function spin2() {
       tweenCamera({ theta: orbit.theta + 2 * Math.PI, phi: orbit.phi, zoom: orbit.zoom }, 1700);
     }
     let raf = 0, lastNow = performance.now();
@@ -5994,7 +7251,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       nudge,
       resetCamera,
       flipCamera,
-      spin,
+      spin: spin2,
       burst,
       resize,
       setPuzzle,
@@ -6055,7 +7312,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         placeCamera();
         renderer.render(scene, camera);
       },
-      debug: { T: T2, renderer, scene, camera, key, orbit, pivot, get turnName() {
+      debug: { T: T4, renderer, scene, camera, key, orbit, pivot, get turnName() {
         return P4.turnName;
       }, toScreen, mats: [bodyMat, blankMat, dimMat, ...tileMats], bodyMat, tileMats }
     };
@@ -6392,9 +7649,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     let moves2 = algMoves;
     const auf = opts.auf || 0;
     if (auf) {
-      const turn = ["", "U", "U2", "U'"][auf], undo2 = ["", "U'", "U2", "U"][auf];
-      f = apply(f, turn);
-      mask = apply(mask, turn);
+      const turn3 = ["", "U", "U2", "U'"][auf], undo2 = ["", "U'", "U2", "U"][auf];
+      f = apply(f, turn3);
+      mask = apply(mask, turn3);
       moves2 = [undo2, ...algMoves];
     }
     return { f, mask, moves: moves2, target: applyAll(f, moves2) };
@@ -6874,10 +8131,10 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     };
     let g = Uint8Array.from(f);
     if (!normalize(g)) throw new Error("unsolvable: centres");
-    const rot3 = [[], ["x"], ["x'"], ["x2"], ["z"], ["z'"]].find((r) => applyAll(g, r)[31] === crossColor);
-    if (!rot3) throw new Error("unknown cross colour");
-    add2("orient", `Turn the cube so ${COLOR_NAMES2[crossColor]} is on the bottom`, rot3, { note: "A whole-cube rotation, not a turn." });
-    g = applyAll(g, rot3);
+    const rot4 = [[], ["x"], ["x'"], ["x2"], ["z"], ["z'"]].find((r) => applyAll(g, r)[31] === crossColor);
+    if (!rot4) throw new Error("unknown cross colour");
+    add2("orient", `Turn the cube so ${COLOR_NAMES2[crossColor]} is on the bottom`, rot4, { note: "A whole-cube rotation, not a turn." });
+    g = applyAll(g, rot4);
     let fn = normalize(g);
     const run = (mv) => {
       g = applyAll(g, mv);
@@ -7343,8 +8600,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       if (fc === u || fc === OPP[u]) continue;
       const rc = rColourFor(u, fc);
       if (rc == null) continue;
-      const faceOf = (col) => col === fc ? "F" : col === OPP[fc] ? "B" : col === rc ? "R" : col === OPP[rc] ? "L" : null;
-      const fb = faceOf(b), fcc = faceOf(c);
+      const faceOf2 = (col) => col === fc ? "F" : col === OPP[fc] ? "B" : col === rc ? "R" : col === OPP[rc] ? "L" : null;
+      const fb = faceOf2(b), fcc = faceOf2(c);
       const onFB = fb === "F" || fb === "B";
       if (onFB !== ringFB) continue;
       goals.push(FACE_BITS[fb] * 2 ** 24 + FACE_BITS[fcc]);
@@ -7463,7 +8720,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       MACROS.push({ moves: moves2, to });
     }
     MACROS.sort((p, q) => p.moves.length - q.moves.length);
-    const parityOf = (moves2) => {
+    const parityOf2 = (moves2) => {
       const g = P3.applyAll(SOLVED2, moves2);
       if (!P3.CENTRES.every((i) => g[i] === SOLVED2[i])) return null;
       if (pairedCount(readWingPieces(g)) !== 12) return null;
@@ -7473,11 +8730,11 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     OLL_PARITY = [
       "2R2 B2 U2 2L U2 2R' U2 2R U2 F2 2R F2 2L' B2 2R2",
       "Rw2 B2 U2 Lw U2 Rw' U2 Rw U2 F2 Rw F2 Lw' B2 Rw2"
-    ].map((a) => P3.parseAlg(a).moves).find((mv) => parityOf(mv) === "flip");
+    ].map((a) => P3.parseAlg(a).moves).find((mv) => parityOf2(mv) === "flip");
     PLL_PARITY = [
       "2R2 U2 2R2 Uw2 2R2 Uw2",
       "Rw2 U2 Rw2 Uw2 Rw2 Uw2"
-    ].map((a) => P3.parseAlg(a).moves).find((mv) => parityOf(mv) === "parity");
+    ].map((a) => P3.parseAlg(a).moves).find((mv) => parityOf2(mv) === "parity");
     if (!OLL_PARITY || !PLL_PARITY) throw new Error("parity algorithm check failed");
   }
   function readWingPieces(f) {
@@ -7587,8 +8844,1258 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return { f: g, stages };
   }
 
+  // src/vendor/big/shapes.js
+  var H = Math.SQRT1_2;
+  var T2 = 1 / Math.sqrt(3);
+  var plane = (n, d, color) => ({ n, d, color });
+  var tetra = (d, colors) => [[-1, -1, -1], [-1, 1, 1], [1, -1, 1], [1, 1, -1]].map((v, i) => plane(v.map((x) => x * T2), d * T2, colors[i]));
+  var octa = (d, colors) => [[1, 1, 1], [1, 1, -1], [1, -1, 1], [1, -1, -1], [-1, 1, 1], [-1, 1, -1], [-1, -1, 1], [-1, -1, -1]].map((v, i) => plane(v.map((x) => x * T2), d * T2, colors[i]));
+  var box = (lo, hi, colors) => [0, 1, 2].flatMap((a) => {
+    const e = [0, 0, 0];
+    e[a] = 1;
+    return [plane(e, hi[a], colors[a * 2]), plane(e.map((v) => -v), -lo[a], colors[a * 2 + 1])];
+  });
+  var TILT = [[2 / 3, 2 / 3, -1 / 3], [-1 / 3, 2 / 3, 2 / 3], [2 / 3, -1 / 3, 2 / 3]];
+  var FISHER = [
+    plane([0, 1, 0], 1.5, "W"),
+    plane([0, -1, 0], 1.5, "Y"),
+    plane([H, 0, H], 1.5, "G"),
+    plane([H, 0, -H], 1.5, "R"),
+    plane([-H, 0, -H], 1.5, "B"),
+    plane([-H, 0, H], 1.5, "O")
+  ];
+  var WIND = Math.acos(1 / (3 * Math.SQRT2)) - Math.PI / 4;
+  var WC = Math.cos(WIND);
+  var WS = Math.sin(WIND);
+  var WINDMILL = [
+    plane([0, 1, 0], 1.5, "W"),
+    plane([0, -1, 0], 1.5, "Y"),
+    plane([WS, 0, WC], 1.5, "G"),
+    plane([WC, 0, -WS], 1.5, "R"),
+    plane([-WS, 0, -WC], 1.5, "B"),
+    plane([-WC, 0, WS], 1.5, "O")
+  ];
+  var spin = (v, angle) => {
+    const c = Math.cos(angle), s = Math.sin(angle);
+    return [v[0] * c + v[2] * s, v[1], v[2] * c - v[0] * s];
+  };
+  var GHOST = box([-1.72, -1.39, -1.41], [1.28, 1.61, 1.59], "MMMMMM").map((p) => plane(spin(p.n, 0.24), p.d, p.color));
+  var PHI = (1 + Math.sqrt(5)) / 2;
+  var DODECA = [[1, PHI, 0], [0, 1, PHI], [PHI, 0, 1], [PHI, 0, -1], [0, 1, -PHI], [-1, PHI, 0]];
+  var dodeca = (d, colors) => [...DODECA, ...DODECA.map((v) => v.map((x) => -x))].map((v, i) => plane(v.map((x) => x / Math.hypot(1, PHI)), d, colors[i]));
+  var SHAPES = {
+    fisher: {
+      // One cut for all three axes, as on every 3x3: a turn carries one axis's layers onto another's, so
+      // cuts that differed let a turned piece reach across the next turn's cut, into its neighbours.
+      // 1.5 / (1 + √2) makes the sides' middle row and column as wide as each other.
+      label: "Fisher",
+      n: 3,
+      cuts: [0.62, 0.62, 0.62],
+      size: 3.1,
+      planes: FISHER
+    },
+    // The same solid on a 4x4. Its cut through the middle meets each side at a corner, so a side shows
+    // three columns; 0.72 makes them, and the rows, about as wide as each other.
+    fisher4: { label: "Fisher 4x4", n: 4, cuts: [0.72, 0.72, 0.72], size: 3.1, planes: FISHER },
+    // The layers are as thick as a plain 3x3's; a side shows two columns, a narrow and a wide one, and
+    // no upright edge of the solid is cut: a corner of the 3x3 shows two colours, an edge of its middle
+    // layer one.
+    windmill: { label: "Windmill", n: 3, cuts: [0.5, 0.5, 0.5], size: 3.1, planes: WINDMILL },
+    axis: {
+      label: "Axis",
+      n: 3,
+      cuts: [0.5, 0.5, 0.5],
+      size: 3.1,
+      planes: TILT.flatMap((v, i) => [plane(v, 1.5, "RWG"[i]), plane(v.map((x) => -x), 1.5, "OYB"[i])])
+    },
+    // marks: the 3D draws an arrow on the centres and on the one-coloured triangles, whose turn in place
+    // the colours alone do not show (view3d.js).
+    morphix: { label: "Mastermorphix", n: 3, cuts: [0.5, 0.5, 0.5], size: 4.5, marks: true, planes: tetra(2.3, "RGBY") },
+    octa: { label: "Oktahedron", n: 3, cuts: [0.5, 0.5, 0.5], size: 2.9, marks: true, planes: octa(2.3, "WRGOBYPK") },
+    barrel: {
+      label: "Fıçı",
+      n: 3,
+      cuts: [0.5, 0.5, 0.5],
+      size: 3,
+      planes: [
+        ...box([-1.5, -1.5, -1.5], [1.5, 1.5, 1.5], "ROWYGB"),
+        plane([H, 0, H], Math.SQRT2, "P"),
+        plane([H, 0, -H], Math.SQRT2, "K"),
+        plane([-H, 0, -H], Math.SQRT2, "C"),
+        plane([-H, 0, H], Math.SQRT2, "L")
+      ]
+    },
+    pyramorphix: { label: "Pyramorphix", n: 2, cuts: [0, 0, 0], size: 3, marks: true, planes: tetra(1.5, "RGBY") },
+    mirror2: {
+      label: "Mirror 2x2",
+      n: 2,
+      cuts: [0, 0, 0],
+      size: 2.7,
+      metal: true,
+      offset: [-0.25, 0.3, -0.1],
+      planes: box([-0.75, -1.3, -0.9], [1.25, 0.7, 1.1], "MMMMMM")
+    },
+    // The bigger mirror cubes: the cuts lie as on a plain cube, the box round them is pushed aside, so
+    // the six outer layers are each of another thickness and every kind of piece has a size of its own.
+    mirror4: {
+      label: "Mirror 4x4",
+      n: 4,
+      cuts: [1, 1, 1],
+      size: 4.6,
+      metal: true,
+      offset: [-0.3, 0.25, -0.15],
+      planes: box([-1.7, -2.25, -1.85], [2.3, 1.75, 2.15], "MMMMMM")
+    },
+    mirror5: {
+      label: "Mirror 5x5",
+      n: 5,
+      cuts: [0.5, 0.5, 0.5],
+      wide: 1.5,
+      size: 5.6,
+      metal: true,
+      offset: [-0.3, 0.25, -0.15],
+      planes: box([-2.2, -2.75, -2.35], [2.8, 2.25, 2.65], "MMMMMM")
+    },
+    // Ghost cube: one colour, and no two pieces alike. A cube that stands turned and off the middle of
+    // a 3x3. Whole, its bottom and top layers are cut at other angles than the middle one: they must be
+    // turned a little (twist: each layer from the bottom up, about the up axis) before any other layer
+    // turns, and the pieces are kept here as they stand then. exact: every piece has one place only
+    // (in a mirror cube of another size like pieces may swap).
+    ghost: {
+      label: "Ghost 3x3",
+      n: 3,
+      cuts: [0.5, 0.5, 0.5],
+      size: 3.5,
+      metal: true,
+      silver: true,
+      exact: true,
+      twist: [-0.36, 0, 0.29],
+      offset: [0.19, -0.11, -0.14],
+      planes: GHOST
+    },
+    // Twelve colours; every piece shows half of three faces.
+    dodeca2: { label: "Dodekahedron 2x2", n: 2, cuts: [0, 0, 0], size: 3.4, planes: dodeca(1.6, "WRGPYBEOLKNC") }
+  };
+
+  // src/vendor/big/cube.js
+  var FACES3 = ["U", "R", "F", "D", "L", "B"];
+  var NORMALS5 = {
+    U: [0, 1, 0],
+    R: [1, 0, 0],
+    F: [0, 0, 1],
+    D: [0, -1, 0],
+    L: [-1, 0, 0],
+    B: [0, 0, -1]
+  };
+  var DEFAULT_COLORS = { U: "W", R: "R", F: "G", D: "Y", L: "O", B: "B" };
+  var MIRROR_LAYERS = [[13, 19, 25], [29, 19, 9], [21, 19, 17]];
+  var QUARTER = [
+    [1, 0, 0, 0, 0, -1, 0, 1, 0],
+    [0, 0, 1, 0, 1, 0, -1, 0, 0],
+    [0, -1, 0, 1, 0, 0, 0, 0, 1]
+  ];
+  var IDENTITY = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  function mul(a, b) {
+    const r = new Array(9);
+    for (let i = 0; i < 3; i++)
+      for (let j = 0; j < 3; j++)
+        r[i * 3 + j] = a[i * 3] * b[j] + a[i * 3 + 1] * b[3 + j] + a[i * 3 + 2] * b[6 + j];
+    return r;
+  }
+  function rot3(m, v) {
+    return [
+      m[0] * v[0] + m[1] * v[1] + m[2] * v[2],
+      m[3] * v[0] + m[4] * v[1] + m[5] * v[2],
+      m[6] * v[0] + m[7] * v[1] + m[8] * v[2]
+    ];
+  }
+  function faceOf(n) {
+    for (const f of FACES3) {
+      const v = NORMALS5[f];
+      if (v[0] === n[0] && v[1] === n[1] && v[2] === n[2]) return f;
+    }
+    throw new Error("not a face normal");
+  }
+  function faceCell(face, r, c, n) {
+    const k = n - 1;
+    const a = 2 * c - k, b = 2 * r - k;
+    switch (face) {
+      case "U":
+        return [a, k, b];
+      case "D":
+        return [a, -k, -b];
+      case "F":
+        return [a, -b, k];
+      case "B":
+        return [-a, -b, -k];
+      case "R":
+        return [k, -b, -a];
+      case "L":
+        return [-k, -b, a];
+    }
+    throw new Error("unknown face " + face);
+  }
+  var FACE_AXIS = { R: [0, 1], L: [0, -1], U: [1, 1], D: [1, -1], F: [2, 1], B: [2, -1] };
+  var SLICE = { M: "L", E: "D", S: "F" };
+  var WHOLE = { x: "R", y: "U", z: "F" };
+  function parseMove(text, n) {
+    const m = /^(\d*)([URFDLBMESxyz])(w?)(2'|'2|2|')?$/.exec(text.trim());
+    if (!m) throw new Error("Bad move: " + text);
+    const [, num, letter, wide, suffix] = m;
+    const q = !suffix ? 1 : suffix === "'" ? 3 : 2;
+    const k = n - 1;
+    let face = letter, layers2;
+    if (WHOLE[letter]) {
+      if (num || wide) throw new Error("Bad move: " + text);
+      face = WHOLE[letter];
+      layers2 = [];
+      for (let v = -k; v <= k; v += 2) layers2.push(v);
+    } else if (SLICE[letter]) {
+      if (num || wide || n % 2 === 0) throw new Error("Bad move: " + text);
+      face = SLICE[letter];
+      layers2 = [0];
+    } else {
+      const depth = num ? parseInt(num, 10) : wide ? 2 : 1;
+      if (depth < 1 || depth > n) throw new Error("Bad move: " + text);
+      const s = FACE_AXIS[face][1];
+      layers2 = [];
+      for (let d = wide ? 1 : depth; d <= depth; d++) layers2.push(s * (k - 2 * (d - 1)));
+    }
+    const [axis, sign] = FACE_AXIS[face];
+    const turns = (-sign * q % 4 + 4) % 4;
+    return { axis, layers: layers2, turns };
+  }
+  function invertMove2(text) {
+    const t = text.trim();
+    if (/2'?$|'2$/.test(t)) return t.replace(/'/, "");
+    return t.endsWith("'") ? t.slice(0, -1) : t + "'";
+  }
+  function mergeTurns(moves2) {
+    const amount = (m) => /2'?$|'2$/.test(m) ? 2 : m.endsWith("'") ? 3 : 1;
+    const layer = (m) => m.replace(/2'?$|'2$|'$/, "");
+    const out = [];
+    for (const m of moves2) {
+      const last = out[out.length - 1];
+      if (last === void 0 || layer(last) !== layer(m)) {
+        out.push(m);
+        continue;
+      }
+      const sum = (amount(last) + amount(m)) % 4;
+      out.pop();
+      if (sum) out.push(layer(m) + ["", "", "2", "'"][sum]);
+    }
+    return out;
+  }
+  function parseMoves(text) {
+    return text.trim().split(/\s+/).filter(Boolean);
+  }
+  var Cube = class {
+    // kind: 'nxn', 'mirror' (a 3x3 whose pieces differ by shape, not colour)
+    // or 'void' (a 3x3 with no centre pieces to see; they are still followed here). Any other kind
+    // is a puzzle whose every piece shows which way it is turned (a shape from shapes.js, or 'super',
+    // a cube with marked centres): solved means all pieces stand the same way.
+    constructor(n = 3, kind = "nxn") {
+      this.n = n;
+      this.kind = kind;
+      if (kind === "mirror") this.layers = MIRROR_LAYERS.map((l) => l.slice());
+      this.cubies = [];
+      const k = n - 1;
+      for (let x = -k; x <= k; x += 2)
+        for (let y = -k; y <= k; y += 2)
+          for (let z = -k; z <= k; z += 2) {
+            const home = [x, y, z];
+            const stickers = [];
+            for (const f of FACES3) {
+              const v = NORMALS5[f];
+              if (home[0] * v[0] + home[1] * v[1] + home[2] * v[2] === k)
+                stickers.push({ normal: v, face: f, color: DEFAULT_COLORS[f] });
+            }
+            if (stickers.length) this.cubies.push({ home, m: IDENTITY.slice(), stickers });
+          }
+    }
+    position(cubie) {
+      return rot3(cubie.m, cubie.home);
+    }
+    // Cubies a parsed move takes with it.
+    affected(move) {
+      return this.cubies.filter((c) => move.layers.includes(this.position(c)[move.axis]));
+    }
+    applyParsed(move) {
+      let r = IDENTITY;
+      for (let i = 0; i < move.turns; i++) r = mul(QUARTER[move.axis], r);
+      for (const c of this.affected(move)) c.m = mul(r, c.m);
+    }
+    apply(text) {
+      for (const t of parseMoves(text)) this.applyParsed(parseMove(t, this.n));
+      return this;
+    }
+    // 6·n² values in the order U R F D L B, each face read row by row.
+    // key 'color' gives what is painted, key 'face' gives the home face of each sticker.
+    facelets(key = "color") {
+      const at = /* @__PURE__ */ new Map();
+      for (const c of this.cubies) {
+        const p = this.position(c);
+        for (const s of c.stickers) at.set(p.join(",") + faceOf(rot3(c.m, s.normal)), s[key]);
+      }
+      const out = [];
+      for (const f of FACES3)
+        for (let r = 0; r < this.n; r++)
+          for (let c = 0; c < this.n; c++) out.push(at.get(faceCell(f, r, c, this.n).join(",") + f));
+      return out;
+    }
+    // Puts every cubie back home and paints the stickers from a facelet list.
+    setFacelets(list) {
+      const n = this.n;
+      if (list.length !== 6 * n * n) throw new Error("Expected " + 6 * n * n + " facelets");
+      const at = /* @__PURE__ */ new Map();
+      let i = 0;
+      for (const f of FACES3)
+        for (let r = 0; r < n; r++)
+          for (let c = 0; c < n; c++) at.set(faceCell(f, r, c, n).join(",") + f, list[i++]);
+      for (const c of this.cubies) {
+        c.m = IDENTITY.slice();
+        for (const s of c.stickers) s.color = at.get(c.home.join(",") + s.face);
+      }
+      return this;
+    }
+    // 3x3 only: puts the pieces where a list of home faces says they are. The list has, for each of
+    // the 54 facelets, the home face of the sticker standing there (what facelets('face') gives).
+    // The middle pieces may stand turned as a whole. Throws when the list is not made of real pieces.
+    setHomes(list) {
+      if (this.n !== 3 || list.length !== 54) throw new Error("Expected 54 home faces");
+      const at = /* @__PURE__ */ new Map();
+      let i = 0;
+      for (const f of FACES3)
+        for (let r = 0; r < 3; r++)
+          for (let c = 0; c < 3; c++) at.set(faceCell(f, r, c, 3).join(",") + f, list[i++]);
+      const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+      const turn3 = (pairs) => {
+        const m = new Array(9).fill(0);
+        for (const [to, from] of pairs) {
+          if (!from) throw new Error("Not a face: " + list.join(""));
+          for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) m[a * 3 + b] += to[a] * from[b];
+        }
+        const det = m[0] * (m[4] * m[8] - m[5] * m[7]) - m[1] * (m[3] * m[8] - m[5] * m[6]) + m[2] * (m[3] * m[7] - m[4] * m[6]);
+        const whole = [0, 1, 2].every((a) => [0, 1, 2].filter((b) => Math.abs(m[a * 3 + b]) === 1).length === 1 && [0, 1, 2].filter((b) => m[a * 3 + b] !== 0).length === 1);
+        if (det !== 1 || !whole) throw new Error("Not a piece");
+        return m;
+      };
+      const core = turn3(["R", "U", "F"].map((f) => [NORMALS5[f], NORMALS5[at.get(NORMALS5[f].map((v) => v * 2).join(",") + f)]]));
+      const placed2 = /* @__PURE__ */ new Map();
+      for (const slot of this.cubies.map((c) => c.home)) {
+        const faces = FACES3.filter((f) => slot[0] * NORMALS5[f][0] + slot[1] * NORMALS5[f][1] + slot[2] * NORMALS5[f][2] === 2);
+        let m = core;
+        if (faces.length > 1) {
+          const pairs = faces.map((f) => [NORMALS5[f], NORMALS5[at.get(slot.join(",") + f)]]);
+          if (pairs.some((pair) => !pair[1])) throw new Error("Not a face");
+          if (pairs.length === 2) pairs.push([cross3(pairs[0][0], pairs[1][0]), cross3(pairs[0][1], pairs[1][1])]);
+          m = turn3(pairs);
+        }
+        const home = [0, 1, 2].map((b) => m[b] * slot[0] + m[3 + b] * slot[1] + m[6 + b] * slot[2]);
+        const cubie = this.cubies.find((c) => c.home[0] === home[0] && c.home[1] === home[1] && c.home[2] === home[2]);
+        if (!cubie || placed2.has(cubie)) throw new Error("A piece is there twice");
+        placed2.set(cubie, m);
+      }
+      for (const [cubie, m] of placed2) cubie.m = m.slice();
+      return this;
+    }
+    reset() {
+      for (const c of this.cubies) {
+        c.m = IDENTITY.slice();
+        for (const s of c.stickers) s.color = DEFAULT_COLORS[s.face];
+      }
+      return this;
+    }
+    isSolved() {
+      const metal = !!SHAPES[this.kind] && !!SHAPES[this.kind].metal && !SHAPES[this.kind].exact;
+      if (!metal && !["nxn", "mirror", "void"].includes(this.kind)) {
+        const first = this.cubies[0].m;
+        return this.cubies.every((c) => c.m.every((v, i) => v === first[i]));
+      }
+      const f = this.facelets(this.kind === "mirror" || metal ? "face" : "color");
+      const a = this.n * this.n;
+      for (let i = 0; i < f.length; i++) {
+        if (this.kind === "void" && i % a === 4) continue;
+        if (f[i] !== f[i - i % a]) return false;
+      }
+      return true;
+    }
+  };
+
+  // src/vendor/big/guide.js
+  var perms = /* @__PURE__ */ new Map();
+  var permOf = (move) => {
+    if (!perms.has(move)) perms.set(move, new Cube(3).setFacelets(Array.from({ length: 54 }, (_, i) => i)).apply(move).facelets());
+    return perms.get(move);
+  };
+  var turn = (s, p) => {
+    const o = new Array(54);
+    for (let i = 0; i < 54; i++) o[i] = s[p[i]];
+    return o;
+  };
+  var playOn = (s, moves2) => {
+    for (const m of moves2) s = turn(s, permOf(m));
+    return s;
+  };
+  var compose2 = (moves2) => {
+    let p = Array.from({ length: 54 }, (_, i) => i);
+    for (const m of moves2) {
+      const q = permOf(m);
+      p = q.map((j) => p[j]);
+    }
+    return p;
+  };
+  var cells = [];
+  for (const f of FACES3) for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) cells.push(faceCell(f, r, c, 3).join());
+  var stickersAt = (x, y, z) => cells.map((c, i) => c === [x, y, z].join() ? i : -1).filter((i) => i >= 0);
+  var centreOf = (i) => Math.floor(i / 9) * 9 + 4;
+  var right = (s, piece) => piece.every((i) => s[i] === s[centreOf(i)]);
+  var placed = (s, piece) => {
+    const want = piece.map((i) => s[centreOf(i)]).sort().join();
+    return piece.map((i) => s[i]).sort().join() === want;
+  };
+  var ring = [[0, 2], [2, 0], [0, -2], [-2, 0]];
+  var corner4 = [[2, 2], [2, -2], [-2, -2], [-2, 2]];
+  var TOP_EDGES = ring.map(([x, z]) => stickersAt(x, 2, z));
+  var TOP_CORNERS = corner4.map(([x, z]) => stickersAt(x, 2, z));
+  var MID_EDGES = corner4.map(([x, z]) => stickersAt(x, 0, z));
+  var BOTTOM2 = [...ring.map(([x, z]) => stickersAt(x, -2, z)), ...corner4.map(([x, z]) => stickersAt(x, -2, z))];
+  var UP = (piece) => piece.filter((i) => Math.floor(i / 9) === 0);
+  var RING = ["F", "R", "B", "L"];
+  var moved = (moves2, k) => moves2.map((m) => {
+    const at = RING.indexOf(m[0]);
+    return at < 0 ? m : RING[(at + k) % 4] + m.slice(1);
+  });
+  var expandAlg = (text) => text.replace(/\(([^)]*)\)x(\d+)/g, (_, body, n) => Array(Number(n)).fill(body).join(" ")).trim().split(/\s+/).filter(Boolean);
+  var TURNS = (face) => [[], [face], [face + "2"], [face + "'"]];
+  var unit = (id, moves2) => ({ id, moves: moves2, perm: compose2(moves2) });
+  function reach(s, units, deep, better) {
+    const path = [];
+    const dive = (x, left) => {
+      if (left === 0) return better(x);
+      for (const u of units) {
+        path.push(u);
+        if (dive(turn(x, u.perm), left - 1)) return true;
+        path.pop();
+      }
+      return false;
+    };
+    for (let d = 1; d <= deep; d++) if (dive(s, d)) return path.slice();
+    return null;
+  }
+  var T3 = "R' D' R D";
+  var SUNE = "R U R' U R U2 R'";
+  var NIKLAS = "U R U' L' U R' U' L";
+  var FRURUF = "F R U R' U' F'";
+  function onePiece(stepId, pieces, keep, cases, free, deep) {
+    const units = [];
+    for (const pre of TURNS(free)) for (let k = 0; k < 4; k++) for (const c of cases) units.push(unit(c.id, [...pre, ...moved(expandAlg(c.alg), k)]));
+    return (s, out) => {
+      for (; ; ) {
+        const done = pieces.filter((p) => right(s, p));
+        if (done.length === pieces.length) break;
+        const path = reach(s, units, deep, (x) => keep.every((p) => right(x, p)) && done.every((p) => right(x, p)) && pieces.filter((p) => right(x, p)).length > done.length);
+        if (!path) return null;
+        path.forEach((u, i) => out.push({ step: stepId, id: i === path.length - 1 ? u.id : "guide.out", moves: u.moves }));
+        s = turn(s, compose2(path.flatMap((u) => u.moves)));
+      }
+      return s;
+    };
+  }
+  function toGoal(stepId, goal, units, deep) {
+    return (s, out) => {
+      if (goal(s)) return s;
+      const path = reach(s, units, deep, goal);
+      if (!path) return null;
+      for (const u of path) out.push({ step: stepId, id: u.id, moves: u.moves });
+      return turn(s, compose2(path.flatMap((u) => u.moves)));
+    };
+  }
+  var hold = (stepId, id, moves2) => (s, out) => {
+    out.push({ step: stepId, id, moves: moves2 });
+    return playOn(s, moves2);
+  };
+  function twistCorners(stepId, whole) {
+    return (s, out) => {
+      const yellow = s[4];
+      for (let k = 0; k < 4; k++) {
+        const c = stickersAt(2, 2, 2);
+        const up = UP(c)[0];
+        let n = 0;
+        while (s[up] !== yellow && n < 3) {
+          s = playOn(s, expandAlg(`(${T3})x2`));
+          n++;
+        }
+        if (s[up] !== yellow) return null;
+        if (n) out.push({ step: stepId, id: "guide.twist", moves: expandAlg(`(${T3})x${2 * n}`) });
+        if (k < 3) {
+          out.push({ step: stepId, id: "guide.next", moves: ["U"] });
+          s = playOn(s, ["U"]);
+        }
+      }
+      for (const t of TURNS("U")) {
+        const x = playOn(s, t);
+        if (whole(x)) {
+          if (t.length) out.push({ step: stepId, id: "guide.align", moves: t });
+          return x;
+        }
+      }
+      return null;
+    };
+  }
+  var crossCases = [
+    { id: "cube3.cross.down", alg: "F2" },
+    { id: "cube3.cross.side", alg: "F'" },
+    { id: "cube3.cross.front", alg: "U' R U" },
+    { id: "cube3.cross.out", alg: "F' U' R U" },
+    { id: "cube3.cross.flip", alg: "F U' R U" }
+  ];
+  var cornerCases = [
+    { id: "cube3.corners.right", alg: `(${T3})x1` },
+    { id: "cube3.corners.down", alg: `(${T3})x3` },
+    { id: "cube3.corners.front", alg: `(${T3})x5` }
+  ];
+  var middleCases = [{ id: "cube3.middle.right", alg: "U R U' R' U' F' U F" }, { id: "cube3.middle.left", alg: "U' L' U L U F U' F'" }];
+  var lastLayer = (s) => [...MID_EDGES, ...BOTTOM2].every((p) => right(s, p));
+  var yCross = (s) => lastLayer(s) && TOP_EDGES.every((p) => UP(p).every((i) => s[i] === s[4]));
+  var yEdges = (s) => yCross(s) && TOP_EDGES.every((p) => right(s, p));
+  var cornersIn = (s) => yEdges(s) && TOP_CORNERS.every((p) => placed(s, p));
+  var withY = (id, alg) => [0, 1, 2, 3].map((k) => unit(id, [...[[], ["y"], ["y2"], ["y'"]][k], ...expandAlg(alg)]));
+  var uTurns = (id) => TURNS("U").slice(1).map((t) => unit(id, t));
+  var STEPS3 = [
+    ["cube3.cross", onePiece("cube3.cross", TOP_EDGES, [], [...crossCases, { id: "guide.out", alg: "F2" }], "D", 3)],
+    ["cube3.corners", onePiece("cube3.corners", TOP_CORNERS, TOP_EDGES, cornerCases, "D", 2)],
+    ["cube3.middle", (s, out) => onePiece("cube3.middle", MID_EDGES, BOTTOM2, middleCases, "U", 3)(hold("cube3.middle", "guide.flip", ["z2"])(s, out), out)],
+    ["cube3.ycross", toGoal("cube3.ycross", yCross, TURNS("U").map((t) => unit("cube3.ycross.line", [...t, ...FRURUF.split(" ")])), 3)],
+    ["cube3.yedges", toGoal("cube3.yedges", yEdges, [...uTurns("guide.align"), ...withY("cube3.yedges.adjacent", SUNE)], 5)],
+    ["cube3.placed", toGoal("cube3.placed", cornersIn, withY("cube3.placed.one", NIKLAS), 3)],
+    ["cube3.turned", twistCorners("cube3.turned", (x) => [...TOP_EDGES, ...TOP_CORNERS, ...MID_EDGES, ...BOTTOM2].every((p) => right(x, p)))]
+  ];
+  var top2 = (s) => TOP_CORNERS.every((p) => right(s, p));
+  var bottom2 = (s) => corner4.every(([x, z]) => right(s, stickersAt(x, -2, z)));
+  var STEPS2 = [
+    ["cube2.layer", onePiece("cube2.layer", TOP_CORNERS, [], cornerCases, "D", 2)],
+    ["cube2.placed", (s, out) => toGoal(
+      "cube2.placed",
+      (x) => bottom2(x) && TOP_CORNERS.every((p) => placed(x, p)),
+      [...uTurns("guide.align"), ...withY("cube3.placed.one", NIKLAS)],
+      4
+    )(hold("cube2.placed", "guide.flip", ["z2"])(s, out), out)],
+    ["cube2.turned", twistCorners("cube2.turned", (x) => top2(x) && bottom2(x))]
+  ];
+  var ROTATIONS2 = ["", "y", "y2", "y'", "x", "x y", "x y2", "x y'", "x2", "x2 y", "x2 y2", "x2 y'", "x'", "x' y", "x' y2", "x' y'", "z", "z y", "z y2", "z y'", "z'", "z' y", "z' y2", "z' y'"];
+  var CENTRE_ALGS = [
+    { id: "cube3.centres.half", moves: expandAlg("(R U R' U)x5") },
+    { id: "cube3.centres.two", moves: expandAlg("(M' U M U')x5") },
+    { id: "cube3.centres.two", moves: expandAlg("(U M' U' M)x5") }
+  ];
+  function solve3(s, out, fix) {
+    const r = ROTATIONS2.find((r2) => {
+      const x = playOn(s, r2 ? r2.split(" ") : []);
+      return x[4] === "U" && x[22] === "F";
+    });
+    if (r === void 0) return null;
+    if (r) s = hold("cube3.cross", "guide.hold", r.split(" "))(s, out);
+    const again = STEPS3.findIndex(([id]) => id === "cube3.ycross");
+    for (let i = 0, fixes = 0; i < STEPS3.length; i++) {
+      const [id, run] = STEPS3[i], mark = out.length, x = run(s, out);
+      if (x) {
+        s = x;
+        continue;
+      }
+      out.length = mark;
+      if (!fix || i < again || ++fixes > 3) return null;
+      s = fix(id, s, out);
+      if (!s) return null;
+      i = again - 1;
+    }
+    return s;
+  }
+  function stepsOf(out) {
+    const steps = [];
+    for (const part of out) {
+      const moves2 = mergeTurns(part.moves);
+      if (!moves2.length) continue;
+      let st = steps[steps.length - 1];
+      if (!st || st.step !== part.step) steps.push(st = { step: part.step, parts: [] });
+      st.parts.push({ id: part.id, moves: moves2 });
+    }
+    return steps;
+  }
+
+  // src/vendor/big/guidebig.js
+  var engines = /* @__PURE__ */ new Map();
+  function engineOf(n) {
+    if (engines.has(n)) return engines.get(n);
+    const N2 = n * n, size = 6 * N2;
+    const ids = Array.from({ length: size }, (_, i) => i);
+    const perms2 = /* @__PURE__ */ new Map();
+    const permOf2 = (move) => {
+      let p = perms2.get(move);
+      if (!p) {
+        p = Int16Array.from(new Cube(n).setFacelets(ids).apply(move).facelets());
+        perms2.set(move, p);
+      }
+      return p;
+    };
+    const compose3 = (moves2) => {
+      let p = Int16Array.from(ids);
+      for (const m of moves2) {
+        const q = permOf2(m);
+        const o = new Int16Array(size);
+        for (let i = 0; i < size; i++) o[i] = p[q[i]];
+        p = o;
+      }
+      return p;
+    };
+    const at = (f, r, c) => FACES3.indexOf(f) * N2 + r * n + c;
+    const centre = {};
+    for (const f of FACES3) {
+      centre[f] = [];
+      for (let r = 1; r < n - 1; r++) for (let c = 1; c < n - 1; c++) centre[f].push(at(f, r, c));
+    }
+    const e = { n, size, permOf: permOf2, compose: compose3, at, centre, unit: (id, moves2) => ({ id, moves: moves2, perm: compose3(moves2) }) };
+    engines.set(n, e);
+    return e;
+  }
+  var turn2 = (s, p) => {
+    const o = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) o[i] = s[p[i]];
+    return o;
+  };
+  var TURNS2 = (face) => [[], [face], [face + "2"], [face + "'"]];
+  var layerOf = (u) => u.moves[0].replace(/['2]/g, "");
+  function improve(s, units, free, rate, deep = 3) {
+    let best = null, top = -1;
+    const leaf = (path, get) => {
+      const v = rate(get);
+      if (v > top) {
+        top = v;
+        best = path;
+      }
+    };
+    for (const u of units) leaf([u], (i) => s[u.perm[i]]);
+    if (best || deep < 2) return best;
+    for (const a of units) {
+      const sa = turn2(s, a.perm);
+      for (const u of units) if (u !== a) leaf([a, u], (i) => sa[u.perm[i]]);
+    }
+    if (best || deep < 3) return best;
+    for (const a of free) {
+      const sa = turn2(s, a.perm);
+      for (const b of free) {
+        if (layerOf(a) === layerOf(b)) continue;
+        const sb = turn2(sa, b.perm);
+        for (const u of units) if (u !== b) leaf([a, b, u], (i) => sb[u.perm[i]]);
+      }
+    }
+    return best;
+  }
+  function fillCentre(e, s, out, { step, face, col, from, bars, free, keep, ok }) {
+    const { n, centre } = e;
+    const T4 = centre[face], F = centre[from];
+    const lines = [];
+    for (let i = 1; i < n - 1; i++) {
+      lines.push({ i, cells: Array.from({ length: n - 2 }, (_, j) => e.at(from, i, j + 1)) });
+      lines.push({ i, cells: Array.from({ length: n - 2 }, (_, j) => e.at(from, j + 1, i)) });
+    }
+    const tLines = [];
+    for (let i = 1; i < n - 1; i++) {
+      tLines.push({ i, cells: Array.from({ length: n - 2 }, (_, j) => e.at(face, i, j + 1)) });
+      tLines.push({ i, cells: Array.from({ length: n - 2 }, (_, j) => e.at(face, j + 1, i)) });
+    }
+    const count = (get, cells2) => {
+      let k = 0;
+      for (const i of cells2) if (get(i) === col) k++;
+      return k;
+    };
+    const kept = (get) => keep.every(({ cells: cells2, col: c }) => cells2.every((i) => get(i) === c));
+    const gapsOf = (get) => {
+      const gaps = /* @__PURE__ */ new Set();
+      for (const l of tLines) if (count(get, l.cells) < n - 2) {
+        gaps.add(l.i);
+        gaps.add(n - 1 - l.i);
+      }
+      return gaps;
+    };
+    const lineScore = (get, gaps) => {
+      let best = 0;
+      for (const l of lines) if (gaps.has(l.i)) best = Math.max(best, count(get, l.cells));
+      return best;
+    };
+    const W = 1e3;
+    for (let guard = 0; guard < 4 * T4.length + 50; guard++) {
+      const get0 = (i) => s[i];
+      const have = count(get0, T4);
+      if (have === T4.length) return s;
+      const gaps = gapsOf(get0);
+      const now2 = have * W + lineScore(get0, gaps);
+      const rate = (get) => {
+        const c = count(get, T4);
+        if (c < have) return -1;
+        const v = c > have ? c * W : c * W + lineScore(get, gaps);
+        if (v <= now2 || !kept(get) || ok && !ok(get)) return -1;
+        return v;
+      };
+      let path = improve(s, [...bars, ...free], free, rate, 1);
+      if (!path) {
+        const cy = bestCycle(e, s, face, col, keep);
+        if (cy) {
+          out.push({ step, id: "guide.piece", moves: cy.moves });
+          s = turn2(s, e.compose(cy.moves));
+          continue;
+        }
+        path = improve(s, [...bars, ...free], free, rate, 3);
+      }
+      if (!path) return null;
+      for (const u of path) {
+        out.push({ step, id: bars.includes(u) ? u.id : "guide.out", moves: u.moves });
+        s = turn2(s, u.perm);
+      }
+    }
+    return null;
+  }
+  var cycleBase = /* @__PURE__ */ new Map();
+  function cyclesOf(e) {
+    if (cycleBase.has(e.n)) return cycleBase.get(e.n);
+    const { n } = e, cen = new Set(Object.values(e.centre).flat()), base = [];
+    for (let c = 2; c < n; c++) for (let k = 2; k < n; k++) for (const q of ["", "2", "'"]) for (const u of ["U", "U'"]) {
+      const B = [u, k + "R" + q, invertMove2(u)];
+      const C2 = [c + "R", ...B, c + "R'", ...B.slice().reverse().map(invertMove2)];
+      for (const moves2 of [C2, C2.slice().reverse().map(invertMove2)]) {
+        const p = e.compose(moves2), pairs = [];
+        for (const i of cen) if (p[i] !== i) pairs.push([i, p[i]]);
+        if (pairs.length === 3) base.push({ moves: moves2, pairs });
+      }
+    }
+    const setups = [];
+    for (const r of ROT24) for (const a of ["", "U", "U2", "U'"]) {
+      const moves2 = [...r ? r.split(" ") : [], ...a ? [a] : []];
+      setups.push({ moves: moves2, perm: e.compose(moves2) });
+    }
+    const out = { base, setups, byFace: /* @__PURE__ */ new Map() };
+    cycleBase.set(e.n, out);
+    return out;
+  }
+  function cyclesTo(e, face) {
+    const all = cyclesOf(e);
+    if (all.byFace.has(face)) return all.byFace.get(face);
+    const inT = new Uint8Array(e.size);
+    for (const i of e.centre[face]) inT[i] = 1;
+    const to = [], from = [], which = [];
+    all.setups.forEach((S, si) => all.base.forEach((b, bi) => {
+      if (!b.pairs.some(([d]) => inT[S.perm[d]])) return;
+      for (const [d, src] of b.pairs) {
+        to.push(S.perm[d]);
+        from.push(S.perm[src]);
+      }
+      which.push(si, bi);
+    }));
+    const out = { to: Int16Array.from(to), from: Int16Array.from(from), which, inT };
+    all.byFace.set(face, out);
+    return out;
+  }
+  function bestCycle(e, s, face, col, keep) {
+    const { setups, base } = cyclesOf(e);
+    const { to, from, which, inT } = cyclesTo(e, face);
+    const keepCol = new Int16Array(e.size).fill(-1);
+    for (const k of keep) for (const i of k.cells) keepCol[i] = k.col;
+    let best = -1, top = 0;
+    for (let j = 0, m = which.length / 2; j < m; j++) {
+      let gain = 0, bad = false;
+      for (let x = 3 * j; x < 3 * j + 3; x++) {
+        const a = to[x], b2 = from[x];
+        if (keepCol[a] >= 0 && s[b2] !== keepCol[a]) {
+          bad = true;
+          break;
+        }
+        if (inT[a]) gain += (s[b2] === col) - (s[a] === col);
+      }
+      if (!bad && gain > top) {
+        top = gain;
+        best = j;
+      }
+    }
+    if (best < 0) return null;
+    const S = setups[which[2 * best]], b = base[which[2 * best + 1]];
+    return { moves: mergeTurns([...S.moves, ...b.moves, ...S.moves.slice().reverse().map(invertMove2)]) };
+  }
+  function barUnits(e, alg, target, front, ids) {
+    const { n } = e, out = [];
+    for (let d = 2; d < n; d++) {
+      if (n % 2 && d === (n + 1) / 2) continue;
+      for (const a of TURNS2(target)) for (const b of TURNS2(front)) {
+        const moves2 = [...a, ...b, ...alg(d)];
+        out.push(e.unit(b.length ? ids[1] : ids[0], moves2));
+      }
+    }
+    return out;
+  }
+  var sliceUnits = (e, face) => {
+    const out = [];
+    for (let d = 2; d < e.n; d++) {
+      if (e.n % 2 && d === (e.n + 1) / 2) continue;
+      for (const q of ["", "2", "'"]) out.push(e.unit("guide.out", [d + face + q]));
+    }
+    return out;
+  };
+  var faceUnits = (e, faces) => faces.flatMap((f) => TURNS2(f).slice(1).map((t) => e.unit("guide.out", t)));
+  var swapUnits = (e, algs) => {
+    const out = [];
+    for (let d = 2; d < e.n; d++) {
+      if (e.n % 2 && d === (e.n + 1) / 2) continue;
+      for (const a of algs) out.push(e.unit("guide.out", a(d)));
+    }
+    return out;
+  };
+  var ROT24 = ["", "y", "y2", "y'", "x", "x y", "x y2", "x y'", "x2", "x2 y", "x2 y2", "x2 y'", "x'", "x' y", "x' y2", "x' y'", "z", "z y", "z y2", "z y'", "z'", "z' y", "z' y2", "z' y'"];
+  var C = Object.fromEntries([..."WYGRBO"].map((ch) => [ch, ch.charCodeAt(0)]));
+  var code = (list) => Uint8Array.from(list, (ch) => ch.charCodeAt(0));
+  var SCHEME2 = ["G", "R", "B", "O"].map((ch) => C[ch]);
+  function bigCentres(n, s, out) {
+    const e = engineOf(n);
+    if (!(s instanceof Uint8Array)) s = code(s);
+    const odd = n % 2 === 1, mid = (n - 1) / 2;
+    const centreCol = (s2, f) => s2[e.at(f, mid, mid)];
+    const hold2 = (step, moves2) => {
+      if (!moves2.length) return;
+      out.push({ step, id: "guide.hold", moves: moves2 });
+      s = turn2(s, e.compose(moves2));
+    };
+    const whole = (f, col) => ({ cells: e.centre[f], col });
+    if (odd) {
+      const r = ROT24.find((r2) => centreCol(turn2(s, e.compose(r2 ? r2.split(" ") : [])), "U") === C.W);
+      hold2("big.c1", r ? r.split(" ") : []);
+    }
+    const barsUF = barUnits(e, (d) => [d + "R", "U2", d + "R'"], "U", "F", ["big.bar", "big.bar.turn"]);
+    const DF = (d) => [d + "R", "F2", d + "R'"];
+    const freeC = [...faceUnits(e, ["F", "R", "L", "B", "D"]), ...sliceUnits(e, "U"), ...swapUnits(e, [DF])];
+    s = fillCentre(e, s, out, { step: "big.c1", face: "U", col: C.W, from: "F", bars: barsUF, free: freeC, keep: [] });
+    if (!s) return null;
+    hold2("big.c2", ["x2"]);
+    s = fillCentre(e, s, out, { step: "big.c2", face: "U", col: C.Y, from: "F", bars: barsUF, free: freeC, keep: [whole("D", C.W)] });
+    if (!s) return null;
+    hold2("big.sides", ["x2"]);
+    const sideCount = (f, c) => e.centre[f].filter((i) => s[i] === c).length;
+    const first = odd ? centreCol(s, "L") : SCHEME2.reduce((a, c) => sideCount("L", c) > sideCount("L", a) ? c : a, SCHEME2[0]);
+    const slice = (d, f, q, back) => [d + "U" + q, f + "2", d + "U" + back];
+    const barsL = barUnits(e, (d) => slice(d, "L", "", "'"), "L", "F", ["big.row", "big.row.turn"]);
+    const swaps = (faces) => swapUnits(e, faces.flatMap((f) => [(d) => slice(d, f, "", "'"), (d) => slice(d, f, "'", "")]));
+    const keepUD = [whole("U", C.W), whole("D", C.Y)];
+    s = fillCentre(e, s, out, { step: "big.sides", face: "L", col: first, from: "F", bars: barsL, free: [...faceUnits(e, ["F", "R", "B"]), ...swaps(["F", "R", "B"])], keep: keepUD });
+    if (!s) return null;
+    hold2("big.sides", ["y"]);
+    const next = SCHEME2[(SCHEME2.indexOf(first) + 1) % 4];
+    s = fillCentre(e, s, out, { step: "big.sides", face: "L", col: next, from: "F", bars: barsL, free: [...faceUnits(e, ["F", "R"]), ...swaps(["F", "R"])], keep: [...keepUD, whole("B", first)] });
+    if (!s) return null;
+    const right2 = SCHEME2[(SCHEME2.indexOf(first) + 3) % 4];
+    const barsR = barUnits(e, (d) => slice(d, "R", "'", ""), "R", "F", ["big.row", "big.row.turn"]);
+    s = fillCentre(e, s, out, { step: "big.last", face: "R", col: right2, from: "F", bars: barsR, free: faceUnits(e, ["F"]), keep: [...keepUD, whole("B", first), whole("L", next)] });
+    return s;
+  }
+  var slotsCache = /* @__PURE__ */ new Map();
+  function slotsOf(e) {
+    if (slotsCache.has(e.n)) return slotsCache.get(e.n);
+    const { n } = e, where = /* @__PURE__ */ new Map();
+    for (const f of FACES3) for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      const key = faceCell(f, r, c, n).join();
+      if (!where.has(key)) where.set(key, []);
+      where.get(key).push(e.at(f, r, c));
+    }
+    const slots = [];
+    for (const name of ["UF", "UR", "UB", "UL", "DF", "DR", "DB", "DL", "FR", "FL", "BR", "BL"]) {
+      const [f, g] = name, wings = [];
+      for (const cells2 of where.values()) {
+        if (cells2.length !== 2) continue;
+        const a = cells2.find((i) => FACES3[Math.floor(i / (n * n))] === f), b = cells2.find((i) => FACES3[Math.floor(i / (n * n))] === g);
+        if (a !== void 0 && b !== void 0) wings.push([a, b]);
+      }
+      slots.push({ name, wings });
+    }
+    slotsCache.set(n, slots);
+    return slots;
+  }
+  var SCORE_KEYS = new Int32Array(16);
+  function slotScore(wings, get, odd) {
+    if (odd) {
+      const [ma, mb] = wings[(wings.length - 1) / 2], a0 = get(ma), b0 = get(mb);
+      let k = 0;
+      for (const [a, b] of wings) if (get(a) === a0 && get(b) === b0) k++;
+      return k;
+    }
+    const keys = SCORE_KEYS;
+    let most = 0;
+    for (let x = 0; x < wings.length; x++) {
+      const k = get(wings[x][0]) * 256 + get(wings[x][1]);
+      keys[x] = k;
+      let v = 1;
+      for (let y = 0; y < x; y++) if (keys[y] === k) v++;
+      if (v > most) most = v;
+    }
+    return most;
+  }
+  var OUTER2 = FACES3.flatMap((f) => [f, f + "2", f + "'"]);
+  var tableCache = /* @__PURE__ */ new Map();
+  function wingTables(e, slots) {
+    if (tableCache.has(e.n)) return tableCache.get(e.n);
+    const { n } = e, nn = n * n, full = n - 2, solved = code(new Cube(n).facelets()), cen = new Set(Object.values(e.centre).flat());
+    const placeOf = new Int16Array(e.size).fill(-1);
+    slots.forEach(({ wings }, j) => wings.forEach(([a, b], w) => {
+      placeOf[a] = j * 64 + w;
+      placeOf[b] = j * 64 + w;
+    }));
+    const base = [];
+    for (let k = 2; k < n; k++) for (const p of ["", "'", "2"]) for (const X of ["U", "U'"]) for (const Y of ["R", "R'", "R2", "L", "L'", "L2"]) {
+      const A = [k + "R" + p], B = [X, Y, invertMove2(X)];
+      const fwd = [...A, ...B, ...A.map(invertMove2), ...B.slice().reverse().map(invertMove2)];
+      for (const moves2 of [fwd, fwd.slice().reverse().map(invertMove2)]) {
+        const P4 = e.compose(moves2), pairs = [], still = [];
+        let ok = true;
+        for (let i = 0; i < e.size && ok; i++) {
+          if (P4[i] === i) continue;
+          if (cen.has(i)) {
+            if (solved[P4[i]] !== solved[i]) ok = false;
+            else still.push([i, P4[i]]);
+          } else if (placeOf[i] < 0) ok = false;
+          else pairs.push([i, P4[i]]);
+        }
+        if (ok && pairs.length === 6) base.push({ moves: moves2, pairs, still });
+      }
+    }
+    const ringOf = (pid) => Math.min(pid & 63, full - 1 - (pid & 63));
+    const tables = Array.from({ length: Math.ceil(full / 2) }, () => /* @__PURE__ */ new Map());
+    for (const b of base) b.ring = ringOf(placeOf[b.pairs[0][0]]);
+    for (let o = 0; o < tables.length; o++) {
+      const mine = base.filter((b) => b.ring === o), firsts = [[], ...OUTER2.map((m) => [m])];
+      for (const k of /* @__PURE__ */ new Set([o + 2, n - 1 - o])) for (const f of ["U", "R", "F"]) for (const p of ["", "'", "2"]) firsts.push([k + f + p]);
+      for (const r of ROT24) for (const t of firsts) {
+        const setup = [...r ? r.split(" ") : [], ...t], S = e.compose(setup);
+        for (const b of mine) {
+          if (b.still.some(([d, src]) => Math.floor(S[d] / nn) !== Math.floor(S[src] / nn))) continue;
+          const next = /* @__PURE__ */ new Map();
+          for (const [d, src] of b.pairs) next.set(placeOf[S[src]], placeOf[S[d]]);
+          if (next.size !== 3) continue;
+          const a = Math.min(...next.keys()), key = a + "," + next.get(a) + "," + next.get(next.get(a)), table = tables[ringOf(a)];
+          if (!table.has(key)) table.set(key, mergeTurns([...setup, ...b.moves, ...setup.slice().reverse().map(invertMove2)]));
+        }
+      }
+    }
+    const out = { tables, placeOf };
+    tableCache.set(e.n, out);
+    return out;
+  }
+  var leadCache = /* @__PURE__ */ new Map();
+  function leadOf(e, slots, o) {
+    const key = e.n + ":" + o;
+    if (leadCache.has(key)) return leadCache.get(key);
+    const lead = new Int8Array(e.size).fill(-1), inv = [];
+    for (const f of ["U", "R", "F"]) for (let k = 1; k < e.n; k++) {
+      const p = e.permOf(k === 1 ? f : k + f), q = new Int16Array(e.size);
+      for (let x = 0; x < e.size; x++) q[p[x]] = x;
+      inv.push(q);
+    }
+    const [a0, b0] = slots[0].wings[o], queue = [[a0, b0]];
+    lead[a0] = 1;
+    lead[b0] = 0;
+    while (queue.length) {
+      const [a, b] = queue.pop();
+      for (const q of inv) {
+        const na = q[a], nb = q[b];
+        if (lead[na] < 0) {
+          lead[na] = 1;
+          lead[nb] = 0;
+          queue.push([na, nb]);
+        }
+      }
+    }
+    leadCache.set(key, lead);
+    return lead;
+  }
+  function finishEdges(e, s, slots, odd, out, step) {
+    const { n } = e, full = n - 2, m = Math.floor(full / 2);
+    const reads = (j) => slots[j].wings.map(([a, b]) => [s[a], s[b]]);
+    const same = (x) => x.every(([p, q]) => p === x[0][0] && q === x[0][1]);
+    const target = new Array(12).fill(null), used = /* @__PURE__ */ new Set();
+    const key = (p, q) => Math.min(p, q) * 256 + Math.max(p, q);
+    for (let j = 0; j < 12; j++) {
+      const r = reads(j);
+      if (odd) target[j] = r[m];
+      else if (same(r)) target[j] = r[0];
+      if (target[j]) used.add(key(...target[j]));
+    }
+    if (!odd) {
+      const solved = code(new Cube(n).facelets()), free = [];
+      for (const { wings: [[a, b]] } of slots) {
+        const k = key(solved[a], solved[b]);
+        if (!used.has(k)) free.push([solved[a], solved[b]]);
+      }
+      const open = target.map((x, j) => x ? -1 : j).filter((j) => j >= 0);
+      const fitOf = (j, [p, q]) => {
+        let ab = 0, ba = 0;
+        for (const [x, y] of reads(j)) {
+          if (x === p && y === q) ab++;
+          if (x === q && y === p) ba++;
+        }
+        return ab >= ba ? [ab, [p, q]] : [ba, [q, p]];
+      };
+      if (open.length > 7) {
+        const left = free.slice();
+        const todo = open.slice();
+        while (todo.length) {
+          let top = -1, at = null;
+          for (const j of todo) for (const [x, pq] of left.entries()) {
+            const [v, tq] = fitOf(j, pq);
+            if (v > top) {
+              top = v;
+              at = [j, x, tq];
+            }
+          }
+          target[at[0]] = at[2];
+          todo.splice(todo.indexOf(at[0]), 1);
+          left.splice(at[1], 1);
+        }
+      } else {
+        let best = -1, pick = null;
+        const go = (d, left, sum, got) => {
+          if (d === open.length) {
+            if (sum > best) {
+              best = sum;
+              pick = got.slice();
+            }
+            return;
+          }
+          for (let x = 0; x < left.length; x++) {
+            const [v, tq] = fitOf(open[d], left[x]);
+            got.push(tq);
+            go(d + 1, left.filter((_, y) => y !== x), sum + v, got);
+            got.pop();
+          }
+        };
+        go(0, free, 0, []);
+        open.forEach((j, x) => {
+          target[j] = pick[x];
+        });
+      }
+    }
+    const { tables } = wingTables(e, slots);
+    for (let o = 0; o < m; o++) {
+      const lead = leadOf(e, slots, o), pos = [];
+      slots.forEach((_, j) => {
+        for (const w of [o, full - 1 - o]) pos.push(j * 64 + w);
+      });
+      const homes = () => {
+        const home2 = /* @__PURE__ */ new Map();
+        for (const p of pos) {
+          const [a, b] = slots[p >> 6].wings[p & 63], first = lead[a] === 1 ? s[a] : s[b];
+          for (const q of pos) {
+            const jj = q >> 6, [aa] = slots[jj].wings[q & 63];
+            if (key(...target[jj]) === key(s[a], s[b]) && (lead[aa] === 1 ? target[jj][0] : target[jj][1]) === first) home2.set(p, q);
+          }
+        }
+        return home2.size === pos.length && new Set(home2.values()).size === pos.length ? home2 : null;
+      };
+      let home = homes();
+      if (!home) return null;
+      let cycles = 0;
+      const seen = /* @__PURE__ */ new Set();
+      for (const x of pos) {
+        if (seen.has(x)) continue;
+        cycles++;
+        for (let y = x; !seen.has(y); y = home.get(y)) seen.add(y);
+      }
+      if ((pos.length - cycles) % 2) {
+        const k = o + 2, moves2 = `${k}R2 B2 U2 ${k}L U2 ${k}R' U2 ${k}R U2 F2 ${k}R F2 ${k}L' B2 ${k}R2`.split(" ");
+        out.push({ step, id: "guide.ring", moves: moves2 });
+        s = turn2(s, e.compose(moves2));
+        home = homes();
+        if (!home) return null;
+      }
+      for (let guard = 0; guard < 48; guard++) {
+        const wrong = pos.filter((p) => home.get(p) !== p);
+        if (!wrong.length) break;
+        const lookup = (p, q, r) => {
+          const a = Math.min(p, q, r), nx = /* @__PURE__ */ new Map([[p, q], [q, r], [r, p]]);
+          return tables[o].get(a + "," + nx.get(a) + "," + nx.get(nx.get(a)));
+        };
+        let moves2 = null;
+        for (const p of wrong) {
+          const q = home.get(p), r0 = home.get(q);
+          for (const r of [r0, ...wrong]) if (r !== p && r !== q && wrong.includes(r) && (moves2 = lookup(p, q, r))) break;
+          if (moves2) break;
+        }
+        if (!moves2) {
+          const slot = (x) => x >> 6;
+          for (const b of wrong) {
+            if (!wrong.some((x) => x !== b && slot(x) === slot(b))) continue;
+            for (const c of wrong) {
+              if (slot(c) === slot(b) || home.get(c) !== b) continue;
+              for (const x of pos) if (home.get(x) === x && slot(x) !== slot(b) && slot(x) !== slot(c) && (moves2 = lookup(b, x, c))) break;
+              if (moves2) break;
+            }
+            if (moves2) break;
+          }
+        }
+        if (!moves2) for (const p of wrong) {
+          const q = home.get(p);
+          for (const r of pos) if (r !== p && r !== q && !wrong.includes(r) && (moves2 = lookup(p, q, r))) break;
+          if (moves2) break;
+        }
+        if (!moves2) return null;
+        out.push({ step, id: "guide.wing", moves: moves2 });
+        s = turn2(s, e.compose(moves2));
+        home = homes();
+        if (!home) return null;
+      }
+    }
+    for (let j = 0; j < 12; j++) if (!same(reads(j))) return null;
+    return s;
+  }
+  function bigEdges(n, s, out) {
+    const e = engineOf(n), slots = slotsOf(e), odd = n % 2 === 1, h = Math.floor(n / 2);
+    if (!(s instanceof Uint8Array)) s = code(s);
+    const units = [];
+    for (let k = 2; k < n; k++) {
+      if (odd && k === h + 1) continue;
+      units.push(e.unit(k === h && h > 2 ? "big.edges.inner" : "big.edges.top", [k + "U'", "R", "U", "R'", k + "U"]));
+      units.push(e.unit("big.edges.bottom", [k + "D", "R", "U", "R'", k + "D'"]));
+      units.push(e.unit(k === h && h > 2 ? "big.edges2.inner" : "big.edges2.two", [k + "D", "R", "F'", "U", "R'", "F", k + "D'"]));
+    }
+    if (n > 4) for (let k = 2; k <= h; k++) units.push(e.unit("guide.ring", `${k}R2 B2 U2 ${k}L U2 ${k}R' U2 ${k}R U2 F2 ${k}R F2 ${k}L' B2 ${k}R2`.split(" ")));
+    for (const u of units) u.slots = slots.map((sl, j) => j).filter((j) => slots[j].wings.some(([a, b]) => u.perm[a] !== a || u.perm[b] !== b));
+    const full = n - 2, W = 1e3;
+    const scoreAll = (get) => {
+      let total = 0, whole = 0;
+      for (const { wings } of slots) {
+        const v = slotScore(wings, get, odd);
+        total += v;
+        if (v === full) whole++;
+      }
+      return { total, whole };
+    };
+    for (let guard = 0; guard < 12 * n * 4; guard++) {
+      const now2 = scoreAll((i) => s[i]);
+      if (now2.whole === 12) return s;
+      const step = now2.whole >= 10 ? odd ? "big.edges2odd" : "big.edges2" : "big.edges";
+      let best = null, top = 0;
+      const tryAll = (x, path) => {
+        const old = (i) => x[i], was = slots.map(({ wings }) => slotScore(wings, old, odd));
+        for (const u of units) {
+          const nu = (i) => x[u.perm[i]];
+          let gain = 0;
+          for (const j of u.slots) {
+            const a = was[j], b = slotScore(slots[j].wings, nu, odd);
+            gain += b - a + W * ((b === full) - (a === full));
+          }
+          if (gain > top) {
+            top = gain;
+            best = { moves: path.slice(), u };
+          }
+        }
+      };
+      const dive = (x, path, left) => {
+        if (left === 0) return tryAll(x, path);
+        for (const m of OUTER2) {
+          if (path.length && path[path.length - 1][0] === m[0]) continue;
+          path.push(m);
+          dive(turn2(x, e.permOf(m)), path, left - 1);
+          path.pop();
+        }
+      };
+      for (let d = 0; d <= 3 && !best; d++) dive(s, [], d);
+      if (!best) {
+        const done = finishEdges(e, s, slots, odd, out, step);
+        if (done) return done;
+      }
+      if (!best) return null;
+      if (best.moves.length) out.push({ step, id: "guide.out", moves: best.moves });
+      out.push({ step, id: best.u.id, moves: best.u.moves });
+      s = turn2(s, e.compose([...best.moves, ...best.u.moves]));
+    }
+    return null;
+  }
+  var FACE_OF = Object.fromEntries(Object.entries(DEFAULT_COLORS).map(([f, c]) => [c.charCodeAt(0), f]));
+  function as3(n, s) {
+    const at = [0, 1, n - 1], out = [];
+    for (let f = 0; f < 6; f++) for (const r of at) for (const c of at) out.push(FACE_OF[s[f * n * n + r * n + c]]);
+    return out;
+  }
+  function parityOf(n) {
+    const h = Math.floor(n / 2), W = h === 2 ? "Rw" : h + "Rw", L = h === 2 ? "Lw" : h + "Lw";
+    const r2 = n === 4 ? "2R2" : `${W}2 R2`, Uw2 = n === 4 ? "Uw2" : `${h}Uw2`, u2 = n === 4 ? "2U2" : `${h}Uw2 U2`;
+    return {
+      flip: `${W}2 B2 U2 ${L} U2 ${W}' U2 ${W} U2 F2 ${W} F2 ${L}' B2 ${W}2`.split(" "),
+      swap: `${r2} U2 ${r2} ${Uw2} ${r2} ${u2}`.split(" ")
+    };
+  }
+  var BIG_GUIDED = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
+  function guideBig(puzzle2) {
+    const n = puzzle2.n;
+    if (!BIG_GUIDED.includes(n)) return { ok: false };
+    const e = engineOf(n), out = [];
+    let s = bigCentres(n, code(puzzle2.facelets()), out);
+    if (s) s = bigEdges(n, s, out);
+    if (!s) return { ok: false };
+    const start2 = s, from = out.length, fixes = parityOf(n);
+    const now2 = () => turn2(start2, e.compose(out.slice(from).flatMap((p) => p.moves)));
+    const fix = (stepId, _, parts) => {
+      if (n % 2) return null;
+      const oll = stepId === "cube3.ycross";
+      parts.push(oll ? { step: "big.oll", id: "big.oll.three", moves: fixes.flip } : { step: "big.pll", id: "big.pll.swap", moves: fixes.swap });
+      return as3(n, now2());
+    };
+    const end = solve3(as3(n, s), out, fix);
+    if (!end) return { ok: false };
+    return { ok: true, steps: stepsOf(out), solved: end };
+  }
+
+  // src/solve-big.js
+  var LETTERS = ["W", "R", "G", "Y", "O", "B"];
+  var LABELS = {
+    "big.notation": "Learn the turns",
+    "big.c1": "Centres: white",
+    "big.c2": "Centres: yellow",
+    "big.sides": "Side centres",
+    "big.last": "Last centres",
+    "big.edges": "Pair the edges",
+    "big.edges2": "Pair the last edges",
+    "big.edges2odd": "Pair the last edges",
+    "big.as3": "Finish as a 3×3",
+    "big.as3odd": "Finish as a 3×3",
+    "big.oll": "Parity: flip one edge",
+    "big.pll": "Parity: swap two edges",
+    "cube3.ycross": "Yellow cross",
+    "cube3.cross": "White cross",
+    "cube3.centres": "Centres"
+  };
+  function solveBig(n, facelets) {
+    const P4 = puzzle(n);
+    const model = {
+      n,
+      facelets: () => Array.from(facelets, (v) => LETTERS[v].charCodeAt(0)).map((c) => String.fromCharCode(c))
+    };
+    const res = guideBig(model);
+    if (!res.ok) return { ok: false, error: "The solver could not finish this state." };
+    const stages = res.steps.map((s) => ({
+      id: s.step,
+      label: LABELS[s.step] || s.step,
+      moves: s.parts.flatMap((p) => p.moves).map((m) => /^[xyz]/.test(m) ? m : canon(m, P4, n))
+    }));
+    return { ok: true, stages, moves: stages.flatMap((s) => s.moves) };
+  }
+  var OPPOSITE = { U: "D", D: "U", R: "L", L: "R", F: "B", B: "F" };
+  var invertSuffix = (x) => x === "" ? "'" : x === "'" ? "" : x;
+  function canon(m, P4, n) {
+    if (P4.MOVES[m]) return m;
+    const t = /^(\d+)([URFDLB])(2|')?$/.exec(m);
+    if (!t) throw new Error("unknown move " + m);
+    const k2 = n - +t[1] + 1;
+    const alt = k2 + OPPOSITE[t[2]] + invertSuffix(t[3] || "");
+    if (!P4.MOVES[alt]) throw new Error("no move for " + m);
+    return alt;
+  }
+
   // src/solver-api.js
-  function solve3(f, opts) {
+  function solve32(f, opts) {
     if (opts.method === "cfop" || opts.method === "beginner") {
       return solveCFOP(f, { crossColor: opts.crossColor ?? 0, twoLook: opts.method === "beginner" });
     }
@@ -7604,7 +10111,6 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   function solveCube(facelets, opts = {}) {
     const f = Uint8Array.from(facelets);
     const N = f.length === 24 ? 2 : f.length === 96 ? 4 : f.length === 150 ? 5 : f.length === 216 ? 6 : 3;
-    if (N >= 5) return { ok: false, error: "The " + N + "×" + N + " solver is still being built." };
     const P4 = puzzle(N);
     const t0 = performance.now();
     if (P4.isSolved(f)) return { ok: true, stages: [], moves: [], ms: 0 };
@@ -7613,11 +10119,15 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     try {
       let out;
       if (N === 2) out = solve2(f, { method: opts.method === "layers" ? "layers" : "fewest", crossColor: opts.crossColor ?? 0 });
-      else if (N === 3) out = solve3(f, opts);
-      else {
+      else if (N === 3) out = solve32(f, opts);
+      else if (N >= 5) {
+        out = solveBig(N, f);
+        if (!out.ok) return { ok: false, error: out.error };
+        if (!P4.isSolved(P4.applyAll(f, out.moves))) throw new Error("big cube check failed");
+      } else {
         const red = reduce(f, { check3 });
         const f3 = to3x3(red.f);
-        const s3 = isSolved(f3) ? { stages: [] } : solve3(f3, opts);
+        const s3 = isSolved(f3) ? { stages: [] } : solve32(f3, opts);
         const finish2 = s3.stages.map((s) => ({
           ...s,
           moves: map3to4(s.moves),
@@ -11288,8 +13798,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       for (const a of ATTRS) if (node.hasAttribute(a)) render(node, a, node.getAttribute(a), (v) => node.setAttribute(a, v));
       node.childNodes.forEach(visit);
     };
-    const apply2 = (code) => {
-      current = LANGS.find((l) => l.code === code) || LANGS[0];
+    const apply2 = (code2) => {
+      current = LANGS.find((l) => l.code === code2) || LANGS[0];
       translate = createTranslator(current.dict);
       root.lang = current.code;
       root.dir = current.dir;
@@ -12060,20 +14570,20 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     if (list.length >= 2) {
       spark.hidden = false;
       const recent = list.slice(-16);
-      const W = 280, H = 52, pad = 6;
+      const W = 280, H2 = 52, pad = 6;
       const min = Math.min(...recent.map((s) => s.ms)), max = Math.max(...recent.map((s) => s.ms));
       const span = Math.max(100, max - min);
       const mean = recent.reduce((a, s) => a + s.ms, 0) / recent.length;
       const xAt = (i) => pad + i / (recent.length - 1) * (W - pad * 2);
-      const yAt = (ms) => H - pad - (ms - min) / span * (H - pad * 2);
+      const yAt = (ms) => H2 - pad - (ms - min) / span * (H2 - pad * 2);
       const pts2 = recent.map((s, i) => `${xAt(i).toFixed(1)},${yAt(s.ms).toFixed(1)}`).join(" ");
-      const area = `${pad},${H - pad} ${pts2} ${(W - pad).toFixed(1)},${H - pad}`;
+      const area = `${pad},${H2 - pad} ${pts2} ${(W - pad).toFixed(1)},${H2 - pad}`;
       const meanY = yAt(mean).toFixed(1);
       const dots = recent.map((s, i) => {
         const isPb = s.ms === best;
         return `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(s.ms).toFixed(1)}" r="${isPb ? 3.8 : 2.5}" fill="${isPb ? "var(--good)" : "var(--accent)"}"><title>${fmtShortTime(s.ms)} · ${s.turns} turns (${(s.tps || 0).toFixed(1)} TPS)</title></circle>`;
       }).join("");
-      spark.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-label="Solve times trend chart">
+      spark.innerHTML = `<svg viewBox="0 0 ${W} ${H2}" aria-label="Solve times trend chart">
       <line x1="${pad}" y1="${meanY}" x2="${W - pad}" y2="${meanY}" stroke="var(--line)" stroke-dasharray="3 3" stroke-width="1"/>
       <polygon points="${area}" fill="var(--accent)" opacity="0.1"/>
       <polyline points="${pts2}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -12270,9 +14780,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     }
   };
   function renderMoveTape() {
-    const box = $("moveTapeBox"), tape = $("moveTape");
+    const box2 = $("moveTapeBox"), tape = $("moveTape");
     const hist = main.history;
-    box.hidden = !hist.length;
+    box2.hidden = !hist.length;
     if (!hist.length) return;
     const recent = hist.slice(-24);
     tape.innerHTML = "";
@@ -12557,23 +15067,23 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   };
   var rotActionKey = "";
   function updateRotAction(p) {
-    const box = $("rotAction");
-    if (!box) return;
+    const box2 = $("rotAction");
+    if (!box2) return;
     const active = p && ctx === p.c && !p.offPath && !p.playing && p.index < p.length;
     const target = active ? p.half && p.halfInfo ? p.halfInfo.move : p.c.P.MOVES[p.moves[p.index]] : null;
     if (!target || !target.isRotation) {
-      box.hidden = true;
+      box2.hidden = true;
       rotActionKey = "";
       return;
     }
     const origName = p.moves[p.index];
     const isHalf = !!(p.half && p.halfInfo);
     const key = `${target.name}|${origName}|${isHalf ? p.halfInfo.badge || "h" : ""}`;
-    box.hidden = false;
+    box2.hidden = false;
     if (key === rotActionKey) return;
     rotActionKey = key;
     const ui = ROT_UI[target.name] || { dir: "↻", action: "Rotate whole cube", desc: p.c.P.describe(target.name) };
-    box.classList.toggle("half", isHalf);
+    box2.classList.toggle("half", isHalf);
     $("rotTag").textContent = isHalf && p.halfInfo.badge ? `Whole cube · ${p.halfInfo.badge} left` : "Whole cube";
     $("rotDesc").textContent = isHalf ? `1 turn left to finish ${origName}` : ui.desc;
     const btn = $("btnRotStep");
@@ -13288,10 +15798,10 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       }, el("i", { style: `background: var(--c${c === 6 ? "blank" : c})` }), c === 6 ? `${n}` : `${n}/${S}`));
     }
     paintNet(editSvg, draft, null);
-    const box = $("validation");
-    box.innerHTML = "";
-    if (v.ok) box.append(el("div", { class: "banner good" }, el("span", {}, P4.isSolved(draft) ? `This is a solved cube. Paint a position${P4.N === 3 ? ", type a scramble, or load a pattern" : " or type a scramble"}.` : "This position is valid and can be solved.")));
-    else box.append(el("div", { class: "banner " + (v.blanks ? "warn" : "bad") }, el("ul", {}, v.messages.map((m) => el("li", {}, m)))));
+    const box2 = $("validation");
+    box2.innerHTML = "";
+    if (v.ok) box2.append(el("div", { class: "banner good" }, el("span", {}, P4.isSolved(draft) ? `This is a solved cube. Paint a position${P4.N === 3 ? ", type a scramble, or load a pattern" : " or type a scramble"}.` : "This position is valid and can be solved.")));
+    else box2.append(el("div", { class: "banner " + (v.blanks ? "warn" : "bad") }, el("ul", {}, v.messages.map((m) => el("li", {}, m)))));
     $("edSolve").disabled = !v.ok || P4.isSolved(draft);
     $("edUse").disabled = !v.ok;
   }
@@ -13427,8 +15937,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       }
       host.append(el("div", { class: "stack" }, el("div", { class: "group-head" }, el("h2", {}, g.group), el("span", {}, String(items.length))), list));
     }
-    const unit = learn.cat === "patterns" ? "pattern" : "algorithm";
-    $("learnCount").textContent = q ? `${shown} of ${plural(all.length, unit)}` : plural(all.length, unit);
+    const unit2 = learn.cat === "patterns" ? "pattern" : "algorithm";
+    $("learnCount").textContent = q ? `${shown} of ${plural(all.length, unit2)}` : plural(all.length, unit2);
     $("learnDone").textContent = `${done} learned`;
     $("learnBar").style.width = (all.length ? done / all.length * 100 : 0) + "%";
     if (!shown) host.append(el("div", { class: "empty" }, `Nothing in ${cat.label} matches “${learn.q}”.`));
@@ -14074,13 +16584,13 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const sc = st.scan, N = sc.N, sample = camera.sample(N);
       if (!sample) return;
       const labs = sample.rgbs.map(rgbToLab);
-      const moved = sc.prev ? Math.max(...labs.map((l, i) => dist(l, sc.prev[i]))) : 99;
+      const moved2 = sc.prev ? Math.max(...labs.map((l, i) => dist(l, sc.prev[i]))) : 99;
       sc.prev = labs;
       const flat = sample.rough.filter((r) => r < 70).length >= N * N - 1;
-      if (moved < 9 && flat) sc.still++;
+      if (moved2 < 9 && flat) sc.still++;
       else {
         sc.still = 0;
-        if (moved > 16) sc.armed = true;
+        if (moved2 > 16) sc.armed = true;
       }
       sc.hist.push(sample.rgbs);
       if (sc.hist.length > 4) sc.hist.shift();
@@ -14144,15 +16654,15 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     function tickFollow() {
       const Pz = main.P, N = Pz.N, sample = camera.sample(N);
       if (!sample) return;
-      const cells = readCells(sample.rgbs.map(rgbToLab), st.means || PROTOS);
-      const seen = cells.map((c) => c.sure >= 0.3 ? c.c : -1), key = seen.join(",");
+      const cells2 = readCells(sample.rgbs.map(rgbToLab), st.means || PROTOS);
+      const seen = cells2.map((c) => c.sure >= 0.3 ? c.c : -1), key = seen.join(",");
       st.seen = seen;
       if (key === st.seenKey) st.seenRun++;
       else {
         st.seenKey = key;
         st.seenRun = 1;
       }
-      draw(cells.map((c, i) => ({ c: seen[i], sure: c.sure })));
+      draw(cells2.map((c, i) => ({ c: seen[i], sure: c.sure })));
       const unsure = seen.filter((x) => x < 0).length, allow = allowFor(N);
       if (st.seenRun < SEEN_RUN || unsure > allow) {
         if (st.seenRun >= SEEN_RUN * 4 && unsure > allow) setStatus("look");
@@ -14222,7 +16732,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       st.statusExtra = extra || null;
       render();
     }
-    function draw(cells) {
+    function draw(cells2) {
       const ov = $("camOverlay"), g = ov.getContext("2d"), gd = camera.guide();
       g.clearRect(0, 0, ov.width, ov.height);
       if (!gd.side) return;
@@ -14248,7 +16758,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         g.lineTo(gd.x + gd.side, gd.y + k * cell);
       }
       g.stroke();
-      if (cells) cells.forEach((c, i) => {
+      if (cells2) cells2.forEach((c, i) => {
         const cx = gd.x + (i % N + 0.5) * cell, cy = gd.y + (Math.floor(i / N) + 0.5) * cell, r = cell * 0.13;
         g.beginPath();
         g.arc(cx, cy, r, 0, Math.PI * 2);
@@ -14368,7 +16878,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     }
     const mini = (cols, N) => el("div", { class: "mini", style: `grid-template-columns: repeat(${N}, 1fr)` }, cols.map((c) => el("i", { class: c == null ? "" : c < 0 ? "kq" : "k" + c })));
     function render(force) {
-      const box = $("cam");
+      const box2 = $("cam");
       const show = st.mode !== "off";
       const scanning = st.mode === "scan" && st.scan;
       const sc = st.scan, N = scanning ? sc.N : main.P.N, S = N * N;
@@ -14393,8 +16903,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         more = (sc.step === 0 && !sc.armed ? "Fill the square with the side, stickers lined up with the grid. " : "") + step.more + " It is taken when you hold still.";
         dot2 = sc.still > 2 ? "good" : "warn";
         faces = SCAN_STEPS.map((_, k) => {
-          const cap = sc.caps[k], cells = cap ? cap.cells.map((c) => c.c) : k === sc.step && sc.live ? sc.live.map((c) => c.sure >= 0.3 ? c.c : -1) : new Array(S).fill(null);
-          return el("figure", { class: k === sc.step ? "now" : "" }, mini(cells, N), el("figcaption", {}, String(k + 1)));
+          const cap = sc.caps[k], cells2 = cap ? cap.cells.map((c) => c.c) : k === sc.step && sc.live ? sc.live.map((c) => c.sure >= 0.3 ? c.c : -1) : new Array(S).fill(null);
+          return el("figure", { class: k === sc.step ? "now" : "" }, mini(cells2, N), el("figcaption", {}, String(k + 1)));
         });
         actions = [btn("Take this side", capture, "sm primary"), btn("Back", back), btn("Cancel", cancelScan, "sm quiet")];
         actions[1].disabled = !sc.caps.length;
@@ -14459,9 +16969,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const key = [st.mode, title, say, more, dot2, scanning ? sc.step + ":" + (sc.live || []).map((c) => c.sure >= 0.3 ? c.c : -1).join("") : "", st.seen ? st.seen.join("") : "", main.f.join("")].join("|");
       if (!force && key === sig) return;
       sig = key;
-      box.hidden = !show;
-      box.className = "cam " + (scanning ? "scan" : "follow");
-      box.dataset.status = st.mode === "follow" ? st.status : "";
+      box2.hidden = !show;
+      box2.className = "cam " + (scanning ? "scan" : "follow");
+      box2.dataset.status = st.mode === "follow" ? st.status : "";
       $("camFeed").hidden = !(camera && camera.on) || st.mode === "error";
       $("camTitle").textContent = title;
       $("camSay").innerHTML = say;

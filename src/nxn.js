@@ -54,9 +54,13 @@ function build(N) {
     addBase(X, axis, [outer(f, 0)], dir);
     if (N === 3) addBase(X.toLowerCase(), axis, [outer(f, 0), outer(f, 1)], dir);
     if (N >= 4) {
-      addBase(X + 'w', axis, [outer(f, 0), outer(f, 1)], dir);
-      addBase('2' + X, axis, [outer(f, 1)], dir);
-      addBase('3' + X + 'w', axis, [outer(f, 0), outer(f, 1), outer(f, 2)], dir);
+      // Single layers (2R, 3R, 4R …) and wide turns (Rw, 3Rw, 4Rw …): every layer up to the middle.
+      // A single layer is named from the face it is nearer to; the middle layer of an odd cube only from U, R, F.
+      for (let k = 2; k < N; k++) {
+        const i = k - 1, layers = Array.from({ length: k }, (_, j) => outer(f, j));
+        if (i < N - 1 - i || (i === N - 1 - i && 'URF'.includes(X))) addBase(k + X, axis, [outer(f, i)], dir);
+        addBase(k === 2 ? X + 'w' : k + X + 'w', axis, layers, dir);
+      }
     }
   }
   if (N >= 3) {
@@ -315,7 +319,9 @@ function build(N) {
     if (corners.bad.length) messages.push(`Corner${corners.bad.length > 1 ? 's' : ''} ${names(corners.bad)}: these three colours can\u2019t meet on one corner. Check them against your cube.`);
     if (corners.dup.length) messages.push(`Corners ${names(corners.dup)} are the same piece twice.`);
     if (N >= 4) {
-      const wings = readWings(fn);
+      // Edge-pair checks read colour pairs, which only tell the wings of a 4×4 apart. Bigger cubes skip them
+      // here; their solver finds any edge that cannot be paired and says so.
+      const wings = N === 4 ? readWings(fn) : { bad: [], dup: [] };
       const enames = (list) => [...new Set(list.map(edgeNameOfWing))].join(', ');
       if (wings.bad.length) messages.push(`Edge${wings.bad.length > 1 ? 's' : ''} ${enames(wings.bad)}: those two colours can\u2019t share an edge. Check them against your cube.`);
       if (wings.dup.length) messages.push(`Edges ${enames(wings.dup)}: an edge piece appears twice. One is probably painted the wrong way round.`);
