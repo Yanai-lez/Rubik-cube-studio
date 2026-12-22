@@ -2062,6 +2062,25 @@ async function start(saved) {
   catch (err) { console.error(err); $('nogl').hidden = false; $('gl').hidden = true; view = stubView(); }
   initChrome(); initPlay(); initSolve(); initGuide(); initSetup(); initLearn(); cam.init();
   initLanguage();
+  // On phones the cube must sit between the top controls and the bottom bar, not under them.
+  const phoneQuery = window.matchMedia ? matchMedia('(max-width: 860px)') : null;
+  function fitCubeToStage() {
+    const gl = $('gl'), top = document.querySelector('.stage-top'), bottom = document.querySelector('.stage-bottom');
+    if (!gl || !top || !bottom) return;
+    if (phoneQuery && phoneQuery.matches) {
+      const t = top.offsetHeight, b = bottom.offsetHeight, stage = $('stage');
+      gl.style.top = t + 'px';
+      gl.style.bottom = 'auto';
+      gl.style.height = Math.max(40, stage.clientHeight - t - b) + 'px';
+    } else { gl.style.top = ''; gl.style.bottom = ''; gl.style.height = ''; }
+  }
+  fitCubeToStage();
+  if (phoneQuery) phoneQuery.addEventListener('change', fitCubeToStage);
+  if (window.ResizeObserver) {
+    const stageEl = $('stage');
+    if (stageEl) new ResizeObserver(fitCubeToStage).observe(stageEl);
+  }
+  addEventListener('resize', fitCubeToStage);
   timer.draw(); updateHud(); display(); resetCaption();
   const wanted = (saved && saved.tab) || 'play';
   if (wanted !== 'play' && ['solve', 'guide', 'setup', 'learn'].includes(wanted)) setTab(wanted);
