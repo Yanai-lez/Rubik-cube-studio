@@ -7,7 +7,7 @@
   },
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test test/core.test.mjs"
+    "test": "node --test test/core.test.mjs test/i18n.test.mjs"
   },
   "keywords": [],
   "author": "",
@@ -18,6 +18,8 @@
   "type": "module",
   "private": true,
   "devDependencies": {
+    "@fontsource-variable/martian-mono": "^5.3.1",
+    "@fontsource-variable/rubik": "^5.3.1",
     "esbuild": "^0.28.2"
   }
 }

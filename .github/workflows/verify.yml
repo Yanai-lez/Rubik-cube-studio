@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: verify-${{ github.ref }}
@@ -32,14 +32,7 @@ jobs:
           test -s dist/manifest.webmanifest
           test -s dist/sw.js
           node -e "JSON.parse(require('fs').readFileSync('dist/manifest.webmanifest','utf8'))"
-          ! grep -q '\\\\n' dist/index.html
-      - name: Update checked-in site build
-        if: github.event_name == 'push'
-        run: |
-          if ! git diff --quiet -- dist; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add dist
-            git commit -m "Build site from verified source"
-            git push
-          fi
+      - name: Translation tables match the generated files
+        run: node tools/i18n/build.mjs && git diff --exit-code -- src/lang
+      - name: Checked-in site build is up to date
+        run: git diff --exit-code -- dist

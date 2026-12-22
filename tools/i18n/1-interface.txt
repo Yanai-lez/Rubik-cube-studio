@@ -1,0 +1,152 @@
+Cube Studio — 3D Rubik's Cube Simulator & Solver¦Cube Studio — סימולטור ופותר קוביית רוביק תלת־ממדית¦Cube Studio — محاكي وحلّال مكعب روبيك ثلاثي الأبعاد¦Cube Studio — Simulador y solucionador 3D del cubo de Rubik¦Cube Studio — Simulateur et solveur 3D de Rubik's Cube¦Cube Studio — 3D-Simulator und Löser für den Zauberwürfel
+3D cube. Drag a face to turn a layer, drag the background to look around. Keyboard: U D L R F B turn faces, hold Shift for the opposite direction.¦קובייה תלת־ממדית. גררו פאה כדי לסובב שכבה, גררו את הרקע כדי להסתכל מסביב. מקלדת: U D L R F B מסובבים פאות, החזיקו Shift לכיוון ההפוך.¦مكعب ثلاثي الأبعاد. اسحب وجهًا لتدوير طبقة، واسحب الخلفية للنظر حولك. لوحة المفاتيح: U D L R F B تدوّر الأوجه، ومع Shift في الاتجاه المعاكس.¦Cubo 3D. Arrastra una cara para girar una capa y arrastra el fondo para mirar alrededor. Teclado: U D L R F B giran las caras; con Shift, en sentido contrario.¦Cube 3D. Faites glisser une face pour tourner une couche, ou le fond pour regarder autour. Clavier : U D L R F B tournent les faces, avec Shift dans l'autre sens.¦3D-Würfel. Ziehe eine Fläche, um eine Ebene zu drehen, oder den Hintergrund, um dich umzusehen. Tastatur: U D L R F B drehen Flächen, mit Shift in die Gegenrichtung.
+Cube size¦גודל הקובייה¦حجم المكعب¦Tamaño del cubo¦Taille du cube¦Würfelgröße
+Pocket cube¦קוביית כיס¦مكعب الجيب¦Cubo de bolsillo¦Cube de poche¦Taschenwürfel
+Classic cube¦קובייה קלאסית¦المكعب الكلاسيكي¦Cubo clásico¦Cube classique¦Klassischer Würfel
+Revenge cube¦קוביית 4×4¦مكعب 4×4¦Cubo 4×4¦Cube 4×4¦4×4-Würfel
+Use your webcam to scan your cube and follow your turns¦השתמשו במצלמה כדי לסרוק את הקובייה ולעקוב אחרי הסיבובים¦استخدم الكاميرا لمسح مكعبك وتتبّع حركاتك¦Usa la cámara para escanear tu cubo y seguir tus giros¦Utilisez la caméra pour scanner votre cube et suivre vos mouvements¦Mit der Kamera den Würfel scannen und deinen Zügen folgen
+Camera¦מצלמה¦الكاميرا¦Cámara¦Caméra¦Kamera
+Language¦שפה¦اللغة¦Idioma¦Langue¦Sprache
+Install¦התקנה¦تثبيت¦Instalar¦Installer¦Installieren
+Open the browser menu and choose “Add to Home screen”.¦פתחו את תפריט הדפדפן ובחרו „הוספה למסך הבית”.¦افتح قائمة المتصفح واختر «إضافة إلى الشاشة الرئيسية».¦Abre el menú del navegador y elige «Añadir a pantalla de inicio».¦Ouvrez le menu du navigateur et choisissez « Ajouter à l'écran d'accueil ».¦Öffne das Browsermenü und wähle „Zum Startbildschirm hinzufügen“.
+Rotate whole cube¦סיבוב הקובייה כולה¦تدوير المكعب كله¦Girar todo el cubo¦Tourner tout le cube¦Ganzen Würfel drehen
+Whole cube¦כל הקובייה¦المكعب كله¦Todo el cubo¦Cube entier¦Ganzer Würfel
+3D Studio appearance¦מראה הסטודיו התלת־ממדי¦مظهر الاستوديو ثلاثي الأبعاد¦Apariencia del estudio 3D¦Apparence du studio 3D¦Aussehen des 3D-Studios
+3D Studio Appearance¦מראה הסטודיו התלת־ממדי¦مظهر الاستوديو ثلاثي الأبعاد¦Apariencia del estudio 3D¦Apparence du studio 3D¦Aussehen des 3D-Studios
+Close¦סגירה¦إغلاق¦Cerrar¦Fermer¦Schließen
+Close appearance menu¦סגירת תפריט המראה¦إغلاق قائمة المظهر¦Cerrar el menú de apariencia¦Fermer le menu d'apparence¦Darstellungsmenü schließen
+Cube Finish¦גימור הקובייה¦تشطيب المكعب¦Acabado del cubo¦Finition du cube¦Würfel-Oberfläche
+Cube material finish¦גימור חומר הקובייה¦خامة المكعب¦Acabado del material del cubo¦Matière du cube¦Materialoberfläche des Würfels
+Exploded View¦תצוגה מפורקת¦العرض المفكك¦Vista despiezada¦Vue éclatée¦Explosionsansicht
+Exploded view¦תצוגה מפורקת¦العرض المفكك¦Vista despiezada¦Vue éclatée¦Explosionsansicht
+Exploded view separation¦מרווח התצוגה המפורקת¦مسافة التفكيك¦Separación de la vista despiezada¦Écartement de la vue éclatée¦Abstand der Explosionsansicht
+Studio Theme¦ערכת נושא¦سمة الاستوديو¦Tema del estudio¦Thème du studio¦Studio-Design
+Color theme¦ערכת צבעים¦سمة الألوان¦Tema de color¦Thème de couleur¦Farbschema
+System¦מערכת¦النظام¦Sistema¦Système¦System
+Light¦בהיר¦فاتح¦Claro¦Clair¦Hell
+Dark¦כהה¦داكن¦Oscuro¦Sombre¦Dunkel
+Preview 3D Confetti¦תצוגת קונפטי תלת־ממדי¦معاينة القصاصات ثلاثية الأبعاد¦Probar confeti 3D¦Aperçu des confettis 3D¦3D-Konfetti ansehen
+View¦תצוגה¦العرض¦Vista¦Affichage¦Ansicht
+3D cube finish, explode view & theme¦גימור הקובייה, תצוגה מפורקת וערכת נושא¦تشطيب المكعب والعرض المفكك والسمة¦Acabado, vista despiezada y tema¦Finition, vue éclatée et thème¦Oberfläche, Explosionsansicht und Design
+3D appearance¦מראה תלת־ממדי¦المظهر ثلاثي الأبعاد¦Apariencia 3D¦Apparence 3D¦3D-Darstellung
+Toggle exploded 3D view¦הצגה או הסתרה של תצוגה מפורקת¦تبديل العرض المفكك¦Alternar la vista despiezada¦Activer la vue éclatée¦Explosionsansicht umschalten
+Auto-orbit turntable¦סיבוב אוטומטי של התצוגה¦دوران تلقائي للعرض¦Rotación automática de la vista¦Rotation automatique de la vue¦Ansicht automatisch drehen
+Auto-orbit¦סיבוב אוטומטי¦دوران تلقائي¦Rotación automática¦Rotation automatique¦Automatisch drehen
+Switch light or dark theme¦מעבר בין בהיר לכהה¦التبديل بين الفاتح والداكن¦Cambiar entre claro y oscuro¦Basculer entre clair et sombre¦Zwischen hell und dunkel wechseln
+Toggle theme¦החלפת ערכת נושא¦تبديل السمة¦Cambiar tema¦Changer de thème¦Design wechseln
+Switch to light studio theme¦מעבר לערכה בהירה¦التبديل إلى السمة الفاتحة¦Cambiar al tema claro¦Passer au thème clair¦Zum hellen Design wechseln
+Switch to dark obsidian theme¦מעבר לערכה כהה¦التبديل إلى السمة الداكنة¦Cambiar al tema oscuro¦Passer au thème sombre¦Zum dunklen Design wechseln
+Show or hide the unfolded map¦הצגה או הסתרה של הפריסה¦إظهار أو إخفاء الخريطة المفرودة¦Mostrar u ocultar el desarrollo del cubo¦Afficher ou masquer le patron¦Würfelnetz ein- oder ausblenden
+Unfolded map¦פריסת הקובייה¦الخريطة المفرودة¦Desarrollo del cubo¦Patron du cube¦Würfelnetz
+Unfolded cube map¦פריסת הקובייה¦خريطة المكعب المفرودة¦Desarrollo del cubo¦Patron du cube¦Würfelnetz
+Turn click sounds on or off¦הפעלה או כיבוי של צלילי הסיבוב¦تشغيل أو إيقاف أصوات النقر¦Activar o desactivar los sonidos¦Activer ou couper les sons¦Klickgeräusche ein- oder ausschalten
+Click sounds¦צלילי סיבוב¦أصوات النقر¦Sonidos de giro¦Sons des mouvements¦Klickgeräusche
+See the three hidden faces¦הצגת שלוש הפאות המוסתרות¦عرض الأوجه الثلاثة المخفية¦Ver las tres caras ocultas¦Voir les trois faces cachées¦Die drei verdeckten Flächen ansehen
+See the hidden faces¦הצגת הפאות המוסתרות¦عرض الأوجه المخفية¦Ver las caras ocultas¦Voir les faces cachées¦Verdeckte Flächen ansehen
+Reset the camera¦איפוס זווית התצוגה¦إعادة ضبط زاوية العرض¦Restablecer la vista¦Réinitialiser la vue¦Ansicht zurücksetzen
+The 3D view could not start in this browser. Check that WebGL is enabled, then reload the page.¦התצוגה התלת־ממדית לא הצליחה לעלות בדפדפן זה. ודאו ש־WebGL מופעל וטענו מחדש את הדף.¦تعذّر تشغيل العرض ثلاثي الأبعاد في هذا المتصفح. تأكد من تفعيل WebGL ثم أعد تحميل الصفحة.¦La vista 3D no pudo iniciarse en este navegador. Comprueba que WebGL esté activado y recarga la página.¦La vue 3D n'a pas pu démarrer dans ce navigateur. Vérifiez que WebGL est activé, puis rechargez la page.¦Die 3D-Ansicht konnte in diesem Browser nicht starten. Prüfe, ob WebGL aktiviert ist, und lade die Seite neu.
+Mode¦מצב¦الوضع¦Modo¦Mode¦Modus
+Play¦משחק¦اللعب¦Jugar¦Jouer¦Spielen
+Solve¦פתרון¦الحل¦Resolver¦Résoudre¦Lösen
+Guide¦מדריך¦الدليل¦Guía¦Guide¦Anleitung
+Set up¦צביעה¦الإعداد¦Configurar¦Saisie¦Eingabe
+Learn¦לימוד¦التعلّم¦Aprender¦Apprendre¦Lernen
+Solved¦פתורה¦محلول¦Resuelto¦Résolu¦Gelöst
+Free play¦משחק חופשי¦لعب حر¦Juego libre¦Jeu libre¦Freies Spiel
+15s Inspection¦בדיקה 15 שניות¦معاينة 15 ثانية¦Inspección 15 s¦Inspection 15 s¦15 s Inspektion
+Start a 15-second WCA inspection countdown before your first turn¦ספירה לאחור של 15 שניות (WCA) לפני הסיבוב הראשון¦عدّ تنازلي للمعاينة 15 ثانية (WCA) قبل أول حركة¦Cuenta atrás de inspección WCA de 15 segundos antes del primer giro¦Compte à rebours d'inspection WCA de 15 secondes avant le premier mouvement¦15-Sekunden-Inspektion (WCA) vor dem ersten Zug
+Undo (Ctrl+Z)¦ביטול פעולה (Ctrl+Z)¦تراجع (Ctrl+Z)¦Deshacer (Ctrl+Z)¦Annuler (Ctrl+Z)¦Rückgängig (Ctrl+Z)
+Undo¦ביטול פעולה¦تراجع¦Deshacer¦Annuler¦Rückgängig
+Redo (Ctrl+Shift+Z)¦ביצוע מחדש (Ctrl+Shift+Z)¦إعادة (Ctrl+Shift+Z)¦Rehacer (Ctrl+Shift+Z)¦Rétablir (Ctrl+Shift+Z)¦Wiederholen (Ctrl+Shift+Z)
+Redo¦ביצוע מחדש¦إعادة¦Rehacer¦Rétablir¦Wiederholen
+Reset¦איפוס¦إعادة ضبط¦Reiniciar¦Réinitialiser¦Zurücksetzen
+Scramble¦ערבוב¦خلط¦Mezclar¦Mélanger¦Mischen
+Copy¦העתקה¦نسخ¦Copiar¦Copier¦Kopieren
+Recent turns¦מהלכים אחרונים¦آخر الحركات¦Últimos giros¦Derniers mouvements¦Letzte Züge
+Turn pad¦לוח סיבובים¦لوحة التدوير¦Panel de giros¦Pavé de rotation¦Drehfeld
+Turn direction¦כיוון הסיבוב¦اتجاه التدوير¦Sentido del giro¦Sens de rotation¦Drehrichtung
+Clockwise¦עם השעון¦مع عقارب الساعة¦Horario¦Horaire¦Im Uhrzeigersinn
+Counter '¦נגד השעון '¦عكس العقارب '¦Antihorario '¦Antihoraire '¦Gegen den Uhrzeigersinn '
+Half turn 2¦חצי סיבוב 2¦نصف دورة 2¦Media vuelta 2¦Demi-tour 2¦Halbe Drehung 2
+Faces¦פאות¦الأوجه¦Caras¦Faces¦Flächen
+Slices¦פרוסות¦الشرائح¦Cortes¦Tranches¦Mittelschichten
+Wide¦רחב¦عريض¦Anchos¦Larges¦Breit
+Inner¦פנימי¦داخلي¦Internos¦Internes¦Innen
+Rotate¦סיבוב¦تدوير¦Rotar¦Rotations¦Drehen
+Run a sequence¦הרצת רצף¦تنفيذ تسلسل¦Ejecutar una secuencia¦Exécuter une séquence¦Zugfolge ausführen
+R U R' U' or (R U R' U')3¦R U R' U' או (R U R' U')3¦R U R' U' أو (R U R' U')3¦R U R' U' o (R U R' U')3¦R U R' U' ou (R U R' U')3¦R U R' U' oder (R U R' U')3
+Rw U2 2R' U2 or (R U R' U')3¦Rw U2 2R' U2 או (R U R' U')3¦Rw U2 2R' U2 أو (R U R' U')3¦Rw U2 2R' U2 o (R U R' U')3¦Rw U2 2R' U2 ou (R U R' U')3¦Rw U2 2R' U2 oder (R U R' U')3
+Moves to run¦מהלכים להרצה¦الحركات المطلوب تنفيذها¦Movimientos a ejecutar¦Mouvements à exécuter¦Auszuführende Züge
+Run¦הרצה¦تنفيذ¦Ejecutar¦Lancer¦Ausführen
+Quick sequences¦רצפים מהירים¦تسلسلات سريعة¦Secuencias rápidas¦Séquences rapides¦Schnelle Zugfolgen
+Checker¦דמקה¦رقعة الشطرنج¦Damero¦Damier¦Schachbrett
+Cube in Cube¦קובייה בתוך קובייה¦مكعب داخل مكعب¦Cubo en cubo¦Cube dans le cube¦Würfel im Würfel
+PLL Parity¦זוגיות PLL¦تكافؤ PLL¦Paridad PLL¦Parité PLL¦PLL-Parität
+Session Telemetry¦נתוני אימון¦إحصاءات الجلسة¦Estadísticas de la sesión¦Statistiques de séance¦Sitzungsstatistik
+Clear¦ניקוי¦مسح¦Borrar¦Effacer¦Löschen
+Best PB¦שיא אישי¦أفضل رقم¦Mejor marca¦Record¦Bestzeit
+Avg TPS¦ממוצע TPS¦متوسط TPS¦TPS medio¦TPS moyen¦Ø TPS
+Scramble and solve by hand to track PB, Ao5, Ao12 & TPS.¦ערבבו ופתרו ידנית כדי לעקוב אחרי PB, Ao5, Ao12 ו־TPS.¦اخلط المكعب وحلّه يدويًا لتتبّع PB وAo5 وAo12 وTPS.¦Mezcla y resuelve a mano para registrar PB, Ao5, Ao12 y TPS.¦Mélangez et résolvez à la main pour suivre PB, Ao5, Ao12 et TPS.¦Mische und löse von Hand, um PB, Ao5, Ao12 und TPS zu erfassen.
+Controls and notation¦שליטה וסימונים¦التحكم والرموز¦Controles y notación¦Commandes et notation¦Steuerung und Notation
+Drag a face¦גרירת פאה¦اسحب وجهًا¦Arrastrar una cara¦Glisser une face¦Fläche ziehen
+Turns that layer. Drag across the middle to turn a slice.¦מסובב את השכבה. גרירה דרך האמצע מסובבת פרוסה.¦يدوّر تلك الطبقة. اسحب عبر الوسط لتدوير شريحة.¦Gira esa capa. Arrastra por el centro para girar un corte.¦Tourne cette couche. Glissez par le milieu pour tourner une tranche.¦Dreht diese Ebene. Über die Mitte ziehen dreht eine Mittelschicht.
+Drag background¦גרירת הרקע¦اسحب الخلفية¦Arrastrar el fondo¦Glisser le fond¦Hintergrund ziehen
+Orbits the camera; hold Shift to orbit from anywhere. Scroll or pinch to zoom.¦מסובב את זווית התצוגה; עם Shift אפשר לסובב מכל מקום. גלגלו או צבטו לזום.¦يدير زاوية العرض؛ مع Shift من أي مكان. مرّر أو اقرص للتكبير.¦Gira la vista; con Shift, desde cualquier punto. Usa la rueda o pellizca para hacer zoom.¦Fait tourner la vue ; avec Shift, depuis n'importe où. Molette ou pincement pour zoomer.¦Dreht die Ansicht; mit Shift von überall. Scrollen oder mit zwei Fingern zoomen.
+Keys turn that face clockwise. Hold Shift for counter-clockwise.¦המקשים מסובבים את הפאה עם השעון. עם Shift נגד השעון.¦المفاتيح تدوّر الوجه مع عقارب الساعة. مع Shift عكسها.¦Las teclas giran la cara en sentido horario. Con Shift, antihorario.¦Les touches tournent la face dans le sens horaire. Avec Shift, antihoraire.¦Die Tasten drehen die Fläche im Uhrzeigersinn. Mit Shift dagegen.
+Keys for slices and whole-cube rotations.¦מקשים לפרוסות ולסיבוב הקובייה כולה.¦مفاتيح الشرائح وتدوير المكعب كله.¦Teclas para cortes y rotaciones del cubo.¦Touches pour les tranches et les rotations du cube.¦Tasten für Mittelschichten und Würfeldrehungen.
+Undo. Add Shift to redo.¦ביטול פעולה. עם Shift ביצוע מחדש.¦تراجع. مع Shift للإعادة.¦Deshacer. Con Shift, rehacer.¦Annuler. Avec Shift, rétablir.¦Rückgängig. Mit Shift wiederholen.
+Space, arrows¦רווח, חצים¦المسافة والأسهم¦Espacio, flechas¦Espace, flèches¦Leertaste, Pfeile
+Play or pause a solution; step back and forward.¦הפעלה או השהיה של פתרון; צעד אחורה וקדימה.¦تشغيل الحل أو إيقافه مؤقتًا؛ خطوة للخلف وللأمام.¦Reproducir o pausar una solución; retroceder y avanzar.¦Lire ou mettre en pause une solution ; reculer et avancer.¦Lösung abspielen oder pausieren; Schritt zurück und vor.
+An apostrophe means counter-clockwise; 2 means a half turn.¦גרש מסמן נגד השעון; 2 מסמן חצי סיבוב.¦الفاصلة العليا تعني عكس العقارب، و2 تعني نصف دورة.¦El apóstrofo indica antihorario; el 2, media vuelta.¦L'apostrophe indique le sens antihoraire ; 2, un demi-tour.¦Ein Apostroph bedeutet gegen den Uhrzeigersinn, 2 eine halbe Drehung.
+Lower-case turns two layers; M E S are the middle slices; x y z rotate the whole cube.¦אות קטנה מסובבת שתי שכבות; M E S הן הפרוסות האמצעיות; x y z מסובבים את כל הקובייה.¦الحرف الصغير يدوّر طبقتين، وM E S الشرائح الوسطى، وx y z تدوّر المكعب كله.¦Las minúsculas giran dos capas; M E S son los cortes centrales; x y z rotan todo el cubo.¦Une minuscule tourne deux couches ; M E S sont les tranches centrales ; x y z tournent tout le cube.¦Kleinbuchstaben drehen zwei Ebenen; M E S sind die Mittelschichten; x y z drehen den ganzen Würfel.
+4×4: Rw · 2R · 3Rw¦4×4: Rw · 2R · 3Rw¦4×4: Rw · 2R · 3Rw¦4×4: Rw · 2R · 3Rw¦4×4 : Rw · 2R · 3Rw¦4×4: Rw · 2R · 3Rw
+Rw (or r) turns the outer two layers, 2R only the second layer in, 3Rw three layers. M E S turn both middle slices.¦Rw (או r) מסובב את שתי השכבות החיצוניות, 2R רק את השכבה השנייה, 3Rw שלוש שכבות. M E S מסובבים את שתי הפרוסות האמצעיות.¦Rw (أو r) يدوّر الطبقتين الخارجيتين، و2R الطبقة الثانية فقط، و3Rw ثلاث طبقات. وM E S تدوّر الشريحتين الوسطيين.¦Rw (o r) gira las dos capas exteriores, 2R solo la segunda, 3Rw tres capas. M E S giran ambos cortes centrales.¦Rw (ou r) tourne les deux couches extérieures, 2R seulement la deuxième, 3Rw trois couches. M E S tournent les deux tranches centrales.¦Rw (oder r) dreht die zwei äußeren Ebenen, 2R nur die zweite, 3Rw drei Ebenen. M E S drehen beide Mittelschichten.
+Wide turns by hand¦סיבובים רחבים ביד¦الدورات العريضة يدويًا¦Giros anchos a mano¦Mouvements larges à la main¦Breite Züge von Hand
+Turn the face, then the slice beside it. A solution you are following counts the pair as one move.¦סובבו את הפאה ואז את הפרוסה שלידה. בפתרון שאתם עוקבים אחריו הזוג נספר כמהלך אחד.¦دوّر الوجه ثم الشريحة المجاورة. يُحتسب الزوج حركة واحدة في الحل الذي تتبعه.¦Gira la cara y luego el corte contiguo. En una solución guiada el par cuenta como un movimiento.¦Tournez la face, puis la tranche voisine. Dans une solution suivie, la paire compte pour un mouvement.¦Drehe die Fläche, dann die Schicht daneben. In einer Lösung zählt das Paar als ein Zug.
+Solving method¦שיטת פתרון¦طريقة الحل¦Método de resolución¦Méthode de résolution¦Lösungsmethode
+Build the cross in¦צבע הצלב¦ابنِ الصليب باللون¦Hacer la cruz en¦Faire la croix en¦Kreuz bauen in
+White¦לבן¦أبيض¦Blanco¦Blanc¦Weiß
+Yellow¦צהוב¦أصفر¦Amarillo¦Jaune¦Gelb
+Green¦ירוק¦أخضر¦Verde¦Vert¦Grün
+Blue¦כחול¦أزرق¦Azul¦Bleu¦Blau
+Red¦אדום¦أحمر¦Rojo¦Rouge¦Rot
+Orange¦כתום¦برتقالي¦Naranja¦Orange¦Orange
+white¦לבן¦الأبيض¦blanco¦blanc¦Weiß
+yellow¦צהוב¦الأصفر¦amarillo¦jaune¦Gelb
+green¦ירוק¦الأخضر¦verde¦vert¦Grün
+blue¦כחול¦الأزرق¦azul¦bleu¦Blau
+red¦אדום¦الأحمر¦rojo¦rouge¦Rot
+orange¦כתום¦البرتقالي¦naranja¦orange¦Orange
+Solve cube¦פתרון הקובייה¦حل المكعب¦Resolver cubo¦Résoudre le cube¦Würfel lösen
+Scramble the cube right here¦ערבוב הקובייה כאן¦اخلط المكعب من هنا¦Mezclar el cubo aquí mismo¦Mélanger le cube ici¦Würfel direkt hier mischen
+Tutorial method¦שיטת הלימוד¦طريقة الدرس¦Método del tutorial¦Méthode du tutoriel¦Lernmethode
+The step-by-step guide uses a 3×3 practice cube. Your other cube waits safely on Play and Solve.¦המדריך משתמש בקוביית אימון 3×3. הקובייה האחרת שלכם נשמרת במסכי המשחק והפתרון.¦يستخدم الدليل مكعب تدريب 3×3. ويبقى مكعبك الآخر محفوظًا في «اللعب» و«الحل».¦La guía usa un cubo de práctica 3×3. Tu otro cubo queda a salvo en Jugar y Resolver.¦Le guide utilise un cube d'entraînement 3×3. Votre autre cube reste intact dans Jouer et Résoudre.¦Die Anleitung nutzt einen 3×3-Übungswürfel. Dein anderer Würfel bleibt unter Spielen und Lösen erhalten.
+Tutorial steps¦שלבי המדריך¦خطوات الدرس¦Pasos del tutorial¦Étapes du tutoriel¦Lernschritte
+Copy a real cube: pick a colour, then click stickers on the 3D cube or on the map. Centres stay fixed, so hold your cube with the same centres facing you.¦העתקת קובייה אמיתית: בחרו צבע ולחצו על מדבקות בקובייה או בפריסה. המרכזים קבועים, לכן החזיקו את הקובייה כשאותם מרכזים פונים אליכם.¦انسخ مكعبًا حقيقيًا: اختر لونًا ثم اضغط على الملصقات في المكعب أو الخريطة. المراكز ثابتة، فأمسك مكعبك بحيث تواجهك المراكز نفسها.¦Copia un cubo real: elige un color y pulsa las pegatinas del cubo o del desarrollo. Los centros son fijos, así que sujeta tu cubo con los mismos centros hacia ti.¦Recopiez un vrai cube : choisissez une couleur puis cliquez sur les stickers du cube ou du patron. Les centres sont fixes : tenez votre cube avec les mêmes centres face à vous.¦Echten Würfel übertragen: Farbe wählen, dann Sticker am Würfel oder im Netz anklicken. Die Mittelsteine sind fest, halte deinen Würfel also genauso ausgerichtet.
+Copy a real cube: pick a colour, then click stickers on the 3D cube or on the map. A {n}×{m} has no fixed centres, so hold it any way up and paint every sticker.¦העתקת קובייה אמיתית: בחרו צבע ולחצו על מדבקות. בקובייה {n}×{m} אין מרכזים קבועים, לכן החזיקו אותה בכל כיוון וצבעו כל מדבקה.¦انسخ مكعبًا حقيقيًا: اختر لونًا ثم اضغط على الملصقات. مكعب {n}×{m} بلا مراكز ثابتة، فأمسكه كيف شئت ولوّن كل ملصق.¦Copia un cubo real: elige un color y pulsa las pegatinas. Un {n}×{m} no tiene centros fijos: sujétalo como quieras y pinta todas las pegatinas.¦Recopiez un vrai cube : choisissez une couleur puis cliquez sur les stickers. Un {n}×{m} n'a pas de centres fixes : tenez-le comme vous voulez et coloriez chaque sticker.¦Echten Würfel übertragen: Farbe wählen, dann Sticker anklicken. Ein {n}×{m} hat keine festen Mitten, halte ihn beliebig und färbe jeden Sticker.
+Paint colour¦צבע לצביעה¦لون التلوين¦Color para pintar¦Couleur à appliquer¦Malfarbe
+Blank¦ריק¦فارغ¦Vaciar¦Vide¦Leeren
+Random¦אקראי¦عشوائي¦Aleatorio¦Aléatoire¦Zufällig
+Revert to current cube¦חזרה לקובייה הנוכחית¦العودة إلى المكعب الحالي¦Volver al cubo actual¦Revenir au cube actuel¦Zum aktuellen Würfel zurück
+Solve this position¦פתרון המצב הזה¦حل هذه الوضعية¦Resolver esta posición¦Résoudre cette position¦Diese Stellung lösen
+Load it to play¦טעינה למשחק¦تحميلها للعب¦Cargar para jugar¦Charger pour jouer¦Zum Spielen laden
+Or type a scramble¦או הקלדת ערבוב¦أو اكتب خلطة¦O escribe una mezcla¦Ou saisissez un mélange¦Oder Mischfolge eingeben
+Scramble to apply to a solved cube¦ערבוב להפעלה על קובייה פתורה¦خلطة تُطبّق على مكعب محلول¦Mezcla para aplicar a un cubo resuelto¦Mélange à appliquer à un cube résolu¦Mischfolge für einen gelösten Würfel
+Apply¦החלה¦تطبيق¦Aplicar¦Appliquer¦Anwenden
+Load a pattern¦טעינת תבנית¦تحميل نمط¦Cargar un patrón¦Charger un motif¦Muster laden
+Algorithm set¦קבוצת אלגוריתמים¦مجموعة الخوارزميات¦Conjunto de algoritmos¦Série d'algorithmes¦Algorithmensatz
+These algorithms are for the 3×3, so practice uses a 3×3. Your other cube waits on the Play tab. The 2×2 solver uses the OLL 21–27 and T and Y perm cases from here.¦האלגוריתמים מיועדים ל־3×3, ולכן התרגול נעשה על 3×3. הקובייה האחרת מחכה בלשונית המשחק. פותר ה־2×2 משתמש במקרי OLL 21–27 ו־T ו־Y perm שכאן.¦هذه الخوارزميات لمكعب 3×3، لذا يجري التدريب عليه. مكعبك الآخر ينتظر في «اللعب». حلّال 2×2 يستخدم حالات OLL 21–27 وT وY perm من هنا.¦Estos algoritmos son para el 3×3, así que se practica en un 3×3. Tu otro cubo espera en Jugar. El solucionador 2×2 usa de aquí los casos OLL 21–27 y T y Y perm.¦Ces algorithmes sont pour le 3×3, l'entraînement se fait donc sur un 3×3. Votre autre cube attend dans Jouer. Le solveur 2×2 utilise les cas OLL 21–27 et T et Y perm d'ici.¦Diese Algorithmen sind für den 3×3, geübt wird also am 3×3. Dein anderer Würfel wartet unter Spielen. Der 2×2-Löser nutzt die Fälle OLL 21–27 sowie T- und Y-Perm.
+Search by name or moves¦חיפוש לפי שם או מהלכים¦ابحث بالاسم أو الحركات¦Buscar por nombre o movimientos¦Rechercher par nom ou mouvements¦Nach Name oder Zügen suchen
+Search algorithms¦חיפוש אלגוריתמים¦البحث في الخوارزميات¦Buscar algoritmos¦Rechercher des algorithmes¦Algorithmen suchen
+Practise random cases from this set¦תרגול מקרים אקראיים מהקבוצה¦تدرّب على حالات عشوائية من المجموعة¦Practicar casos aleatorios de este conjunto¦S'entraîner sur des cas aléatoires de la série¦Zufällige Fälle aus diesem Satz üben
+Drill¦תרגול¦تمرين¦Entrenar¦Exercice¦Training
+Studio Matte¦מט סטודיו¦غير لامع¦Mate de estudio¦Mat studio¦Studio-Matt
+Classic satin speedcube¦קוביית מהירות סאטן קלאסית¦مكعب سرعة ساتان كلاسيكي¦Speedcube satinado clásico¦Speedcube satiné classique¦Klassischer Satin-Speedcube
+UV Glossy¦מבריק UV¦لامع UV¦Brillo UV¦Brillant UV¦UV-Glanz
+Flagship mirror clearcoat¦ציפוי מראה איכותי¦طلاء شفاف كالمرآة¦Barniz espejo de gama alta¦Vernis miroir haut de gamme¦Spiegelnder Premium-Klarlack
+Stickerless¦ללא מדבקות¦بلا ملصقات¦Sin pegatinas¦Sans stickers¦Stickerless
+Sculpted pro bright core¦ליבה בהירה מעוצבת¦قلب ساطع منحوت¦Núcleo claro esculpido¦Cœur clair sculpté¦Geformter heller Kern
+Carbon Fiber¦סיבי פחמן¦ألياف الكربون¦Fibra de carbono¦Fibre de carbone¦Carbonfaser
+Woven dark carbon tiles¦אריחי פחמן כהים ארוגים¦بلاطات كربون داكنة منسوجة¦Baldosas de carbono trenzado oscuro¦Tuiles de carbone sombre tissé¦Dunkle Carbongewebe-Kacheln
+Midnight Cyber¦סייבר חצות¦سايبر منتصف الليل¦Ciber medianoche¦Cyber minuit¦Mitternachts-Cyber
+Luminous metallic finish¦גימור מתכתי זוהר¦تشطيب معدني مضيء¦Acabado metálico luminoso¦Finition métallique lumineuse¦Leuchtendes Metallfinish

@@ -1,0 +1,147 @@
+The camera can’t be used while Cube Studio is shown inside another page, such as Claude’s viewer. Open the downloaded copy in Chrome or Edge to use it.¦אי אפשר להשתמש במצלמה כש־Cube Studio מוצג בתוך דף אחר. פתחו אותו ישירות ב־Chrome או Edge.¦لا يمكن استخدام الكاميرا عند عرض Cube Studio داخل صفحة أخرى. افتحه مباشرة في Chrome أو Edge.¦La cámara no funciona si Cube Studio se muestra dentro de otra página. Ábrelo directamente en Chrome o Edge.¦La caméra est indisponible quand Cube Studio est affiché dans une autre page. Ouvrez-le directement dans Chrome ou Edge.¦Die Kamera geht nicht, wenn Cube Studio in einer anderen Seite angezeigt wird. Öffne es direkt in Chrome oder Edge.
+Camera access was blocked. Allow the camera for this page in your browser’s site settings, then turn the switch on again.¦הגישה למצלמה נחסמה. אפשרו אותה בהגדרות האתר בדפדפן והפעילו שוב את המתג.¦حُظر الوصول إلى الكاميرا. اسمح بها في إعدادات الموقع ثم شغّل المفتاح مجددًا.¦Se bloqueó la cámara. Permítela en los ajustes del sitio y vuelve a activar el interruptor.¦Accès à la caméra bloqué. Autorisez-la dans les réglages du site puis réactivez l'interrupteur.¦Kamerazugriff blockiert. Erlaube ihn in den Website-Einstellungen und schalte erneut ein.
+No camera was found. Plug one in, then turn the switch on again.¦לא נמצאה מצלמה. חברו מצלמה והפעילו שוב את המתג.¦لم يُعثر على كاميرا. وصّل واحدة ثم شغّل المفتاح.¦No se encontró cámara. Conecta una y vuelve a activar.¦Aucune caméra trouvée. Branchez-en une puis réactivez.¦Keine Kamera gefunden. Schließe eine an und schalte erneut ein.
+The camera is busy in another app. Close that app, then turn the switch on again.¦המצלמה תפוסה באפליקציה אחרת. סגרו אותה והפעילו שוב את המתג.¦الكاميرا مشغولة في تطبيق آخر. أغلقه ثم شغّل المفتاح.¦La cámara la está usando otra app. Ciérrala y vuelve a activar.¦La caméra est utilisée par une autre application. Fermez-la puis réactivez.¦Die Kamera wird von einer anderen App benutzt. Schließe sie und schalte erneut ein.
+The camera could not start ({0}).¦המצלמה לא הצליחה לפעול ({0}).¦تعذّر تشغيل الكاميرا ({0}).¦No se pudo iniciar la cámara ({0}).¦La caméra n'a pas pu démarrer ({0}).¦Die Kamera konnte nicht starten ({0}).
+unknown error¦שגיאה לא ידועה¦خطأ غير معروف¦error desconocido¦erreur inconnue¦unbekannter Fehler
+Scanned. Check the colours against your cube and fix any by painting, then press Solve this position.¦הסריקה הושלמה. השוו את הצבעים לקובייה, תקנו בצביעה ולחצו על פתרון המצב.¦تم المسح. قارن الألوان بمكعبك وصحّحها بالتلوين ثم اضغط حل هذه الوضعية.¦Escaneado. Revisa los colores, corrige pintando y pulsa Resolver esta posición.¦Scan terminé. Vérifiez les couleurs, corrigez puis appuyez sur Résoudre cette position.¦Gescannt. Prüfe die Farben, korrigiere sie und drücke Diese Stellung lösen.
+Scanned, but some colours don’t add up. The list below says what. Fix them by painting, or scan again in brighter, even light.¦נסרק, אך חלק מהצבעים לא מסתדרים. הרשימה למטה מפרטת. תקנו בצביעה או סרקו שוב באור חזק ואחיד.¦تم المسح لكن بعض الألوان غير متسقة. القائمة أدناه توضح. صحّحها أو أعد المسح في إضاءة أقوى.¦Escaneado, pero algunos colores no cuadran (ver abajo). Corrígelos o escanea con más luz.¦Scan terminé, mais des couleurs ne concordent pas (voir ci-dessous). Corrigez ou rescannez avec plus de lumière.¦Gescannt, aber einige Farben passen nicht (siehe unten). Korrigiere sie oder scanne bei besserem Licht.
+Camera off¦כיבוי המצלמה¦إيقاف الكاميرا¦Apagar cámara¦Couper la caméra¦Kamera aus
+Starting the camera…¦מפעיל את המצלמה…¦جارٍ تشغيل الكاميرا…¦Iniciando la cámara…¦Démarrage de la caméra…¦Kamera startet…
+Your browser may ask for permission first.¦ייתכן שהדפדפן יבקש הרשאה.¦قد يطلب المتصفح الإذن أولًا.¦El navegador puede pedir permiso.¦Le navigateur peut demander une autorisation.¦Der Browser fragt eventuell um Erlaubnis.
+Cancel¦ביטול¦إلغاء¦Cancelar¦Annuler¦Abbrechen
+Scan · side {n} of 6¦סריקה · צד {n} מתוך 6¦المسح · الجانب {n} من 6¦Escaneo · cara {n} de 6¦Scan · face {n} sur 6¦Scan · Seite {n} von 6
+Fill the square with the side, stickers lined up with the grid.¦מלאו את הריבוע בצד הקובייה, כשהמדבקות מיושרות לרשת.¦املأ المربع بالوجه مع محاذاة الملصقات للشبكة.¦Llena el cuadro con la cara, con las pegatinas alineadas.¦Remplissez le carré avec la face, stickers alignés sur la grille.¦Fülle das Quadrat mit der Seite, Sticker am Raster ausgerichtet.
+It is taken when you hold still.¦הצילום מתבצע כשמחזיקים יציב.¦تُلتقط عندما تثبّت يدك.¦Se captura al mantenerlo quieto.¦La photo se prend quand vous ne bougez plus.¦Aufnahme, sobald du stillhältst.
+Take this side¦צילום הצד הזה¦التقط هذا الوجه¦Capturar esta cara¦Capturer cette face¦Diese Seite aufnehmen
+Back¦חזרה¦رجوع¦Atrás¦Retour¦Zurück
+Scan your {n}×{m}: show the camera each side in turn and the colours fill in here.¦סרקו את קוביית {n}×{m}: הציגו למצלמה כל צד בתורו והצבעים יתמלאו כאן.¦امسح مكعبك {n}×{m}: اعرض كل وجه للكاميرا وستظهر الألوان هنا.¦Escanea tu {n}×{m}: muestra cada cara a la cámara y los colores aparecerán aquí.¦Scannez votre {n}×{m} : montrez chaque face et les couleurs se rempliront ici.¦Scanne deinen {n}×{m}: Zeige jede Seite, die Farben erscheinen hier.
+Scan my cube¦סריקת הקובייה שלי¦امسح مكعبي¦Escanear mi cubo¦Scanner mon cube¦Meinen Würfel scannen
+Scan your cube with the camera¦סריקת הקובייה במצלמה¦امسح مكعبك بالكاميرا¦Escanea tu cubo con la cámara¦Scanner le cube avec la caméra¦Würfel mit der Kamera scannen
+The camera follows your cube on the Play and Solve tabs.¦המצלמה עוקבת אחרי הקובייה בלשוניות משחק ופתרון.¦تتتبّع الكاميرا مكعبك في «اللعب» و«الحل».¦La cámara sigue tu cubo en Jugar y Resolver.¦La caméra suit votre cube dans Jouer et Résoudre.¦Die Kamera folgt deinem Würfel unter Spielen und Lösen.
+Following your cube¦עוקב אחרי הקובייה¦يتتبّع مكعبك¦Siguiendo tu cubo¦Suivi de votre cube¦Folgt deinem Würfel
+The camera can’t see this turn from the front. Press → or Step forward once you’ve made it.¦המצלמה לא רואה את הסיבוב הזה מלפנים. אחרי שביצעתם, לחצו → או צעד קדימה.¦لا ترى الكاميرا هذه الحركة من الأمام. بعد تنفيذها اضغط → أو خطوة للأمام.¦La cámara no ve este giro de frente. Pulsa → o Avanzar cuando lo hayas hecho.¦La caméra ne voit pas ce mouvement de face. Appuyez sur → après l'avoir fait.¦Die Kamera sieht diesen Zug von vorn nicht. Drücke danach → oder Schritt vor.
+Make it on your cube; the screen follows.¦בצעו בקובייה שלכם; המסך יעקוב.¦نفّذها على مكعبك وستتبعها الشاشة.¦Hazlo en tu cubo; la pantalla lo sigue.¦Faites-le sur votre cube ; l'écran suit.¦Mach den Zug am Würfel; der Bildschirm folgt.
+1 turn left¦נותר סיבוב אחד¦بقيت حركة واحدة¦queda 1 giro¦reste 1 mouvement¦noch 1 Zug
+almost there¦כמעט שם¦أوشكت¦casi listo¦presque fini¦fast geschafft
+Part way ({0}): make¦באמצע ({0}): בצעו¦في المنتصف ({0}): نفّذ¦A medias ({0}): haz¦En cours ({0}) : faites¦Halb fertig ({0}): mache
+to finish¦להשלמת¦لإتمام¦para terminar¦pour finir¦für
+Part way. Finish the turn:¦באמצע. השלימו את הסיבוב:¦في المنتصف. أكمل الحركة:¦A medias. Termina el giro:¦En cours. Terminez le mouvement :¦Halb fertig. Beende den Zug:
+Or turn it back, and the screen goes back too.¦או סובבו חזרה, וגם המסך יחזור.¦أو أعدها وستعود الشاشة أيضًا.¦O gíralo atrás y la pantalla volverá.¦Ou revenez en arrière, l'écran suivra.¦Oder dreh zurück, der Bildschirm folgt.
+That turn wasn’t on the route.¦הסיבוב הזה לא היה במסלול.¦لم تكن هذه الحركة ضمن المسار.¦Ese giro no estaba en la ruta.¦Ce mouvement n'était pas prévu.¦Dieser Zug gehörte nicht zum Weg.
+Undo it on your cube and the screen follows you back, or press Solve again to get a new route from here.¦בטלו בקובייה והמסך יחזור, או לחצו על פתרון מחדש למסלול חדש.¦تراجع عنها على مكعبك، أو اضغط الحل من جديد لمسار آخر.¦Deshazlo en tu cubo o pulsa Resolver otra vez para una ruta nueva.¦Annulez-le sur votre cube, ou relancez la résolution.¦Nimm ihn am Würfel zurück oder löse erneut.
+Solved. Nice work.¦פתורה. כל הכבוד!¦تم الحل. أحسنت!¦Resuelto. ¡Buen trabajo!¦Résolu. Bravo !¦Gelöst. Gut gemacht!
+In step with your cube. Turn it and the screen turns too.¦מסונכרן עם הקובייה. סובבו אותה והמסך יסתובב.¦متزامن مع مكعبك. دوّره وستدور الشاشة.¦Sincronizado. Gira tu cubo y la pantalla girará.¦Synchronisé. Tournez votre cube, l'écran suit.¦Synchron. Drehe den Würfel, der Bildschirm dreht mit.
+Hold the front of your cube in the square, top side up.¦החזיקו את חזית הקובייה בריבוע, כשהצד העליון למעלה.¦أمسك واجهة المكعب داخل المربع والأعلى للأعلى.¦Pon el frente del cubo en el cuadro, con la cara superior arriba.¦Placez l'avant du cube dans le carré, dessus vers le haut.¦Halte die Vorderseite ins Quadrat, Oberseite nach oben.
+Hold the front of your cube in the square, top side up, like the cube on screen.¦החזיקו את חזית הקובייה בריבוע, הצד העליון למעלה, כמו על המסך.¦أمسك واجهة المكعب داخل المربع والأعلى للأعلى كما على الشاشة.¦Pon el frente en el cuadro, superior arriba, como en la pantalla.¦Placez l'avant dans le carré, dessus en haut, comme à l'écran.¦Vorderseite ins Quadrat, Oberseite oben, wie am Bildschirm.
+Make the same turn on your cube:¦בצעו את אותו סיבוב בקובייה:¦نفّذ الحركة نفسها على مكعبك:¦Haz el mismo giro en tu cubo:¦Faites le même mouvement sur votre cube :¦Mach denselben Zug am Würfel:
+The screen is ahead of your cube. Make the same turns on your cube, or scan it again.¦המסך מקדים את הקובייה. בצעו את אותם סיבובים, או סרקו שוב.¦الشاشة تسبق مكعبك. نفّذ الحركات نفسها أو أعد المسح.¦La pantalla va por delante. Haz los mismos giros o escanea de nuevo.¦L'écran est en avance. Faites les mêmes mouvements ou rescannez.¦Der Bildschirm ist voraus. Mach dieselben Züge oder scanne neu.
+I couldn’t tell which turn that was.¦לא הצלחתי לזהות את הסיבוב.¦لم أتمكن من معرفة الحركة.¦No pude identificar el giro.¦Mouvement non reconnu.¦Zug nicht erkannt.
+Turn it back, or make the same turn on screen.¦סובבו חזרה, או בצעו את אותו סיבוב על המסך.¦أعدها أو نفّذ الحركة نفسها على الشاشة.¦Deshazlo o haz el mismo giro en pantalla.¦Revenez en arrière ou refaites-le à l'écran.¦Dreh zurück oder mach den Zug am Bildschirm.
+Your cube is held a different way from the screen.¦הקובייה מוחזקת אחרת מאשר על המסך.¦تمسك مكعبك بشكل يختلف عن الشاشة.¦Sujetas el cubo distinto que en pantalla.¦Votre cube est tenu autrement qu'à l'écran.¦Du hältst den Würfel anders als am Bildschirm.
+Hold it with {0} facing the camera and {1} on top, like the cube on screen.¦החזיקו כשה{0} פונה למצלמה וה{1} למעלה, כמו על המסך.¦أمسكه بحيث يواجه {0} الكاميرا و{1} للأعلى كما على الشاشة.¦Sujétalo con el {0} hacia la cámara y el {1} arriba, como en pantalla.¦Tenez-le avec le {0} face à la caméra et le {1} dessus, comme à l'écran.¦Halte {0} zur Kamera und {1} nach oben, wie am Bildschirm.
+Turn the whole cube until the side facing the camera matches the Screen picture, top side up.¦סובבו את כל הקובייה עד שהצד שמול המצלמה תואם לתמונת המסך, כשהעליון למעלה.¦أدر المكعب كله حتى يطابق الوجه المقابل للكاميرا صورة الشاشة.¦Gira todo el cubo hasta que la cara visible coincida con la imagen de Pantalla.¦Tournez tout le cube jusqu'à ce que la face visible corresponde à l'image Écran.¦Drehe den ganzen Würfel, bis die Seite zur Kamera dem Bild „Bildschirm“ entspricht.
+The screen doesn’t match your cube yet.¦המסך עדיין לא תואם לקובייה.¦الشاشة لا تطابق مكعبك بعد.¦La pantalla aún no coincide con tu cubo.¦L'écran ne correspond pas encore à votre cube.¦Der Bildschirm passt noch nicht zum Würfel.
+Scan your cube so the screen starts from the same position.¦סרקו את הקובייה כדי שהמסך יתחיל מאותו מצב.¦امسح مكعبك لتبدأ الشاشة من الوضعية نفسها.¦Escanéalo para partir de la misma posición.¦Scannez votre cube pour partir de la même position.¦Scanne den Würfel, damit beide gleich starten.
+Your cube and the screen differ.¦הקובייה והמסך שונים.¦مكعبك يختلف عن الشاشة.¦Tu cubo y la pantalla difieren.¦Votre cube et l'écran diffèrent.¦Würfel und Bildschirm unterscheiden sich.
+Hold it with the same front and top as on screen. If a turn was missed, undo it on your cube, or scan again.¦החזיקו עם אותה חזית וצד עליון כמו במסך. אם סיבוב הוחמץ, בטלו אותו או סרקו שוב.¦أمسكه بالواجهة والأعلى كما على الشاشة. إن فاتت حركة فتراجع عنها أو أعد المسح.¦Sujétalo con el mismo frente y arriba. Si se perdió un giro, deshazlo o escanea.¦Tenez-le comme à l'écran. Si un mouvement a été manqué, annulez-le ou rescannez.¦Halte ihn wie am Bildschirm. Wurde ein Zug verpasst, nimm ihn zurück oder scanne neu.
+Scan again¦סריקה מחדש¦إعادة المسح¦Escanear de nuevo¦Rescanner¦Neu scannen
+Screen¦מסך¦الشاشة¦Pantalla¦Écran¦Bildschirm
+Tilt cube back¦הטו את הקובייה אחורה¦أمِل المكعب للخلف¦Inclina el cubo atrás¦Basculez en arrière¦Nach hinten kippen
+Bring front face to top¦החזית עולה למעלה¦الوجه الأمامي إلى الأعلى¦El frente pasa arriba¦L'avant passe dessus¦Vorderseite nach oben
+Tilt cube forward¦הטו את הקובייה קדימה¦أمِل المكعب للأمام¦Inclina el cubo adelante¦Basculez en avant¦Nach vorn kippen
+Bring top face to front¦העליון יורד לחזית¦الوجه العلوي إلى الأمام¦El de arriba pasa al frente¦Le dessus passe devant¦Oberseite nach vorn
+Flip whole cube¦היפוך הקובייה¦اقلب المكعب¦Voltea el cubo¦Retournez le cube¦Würfel umdrehen
+Flip top to bottom (2×)¦העליון למטה (2×)¦الأعلى إلى الأسفل (2×)¦Arriba abajo (2×)¦Dessus vers le bas (2×)¦Oben nach unten (2×)
+Rotate cube left¦סובבו את הקובייה שמאלה¦أدر المكعب يسارًا¦Rota a la izquierda¦Pivotez à gauche¦Nach links drehen
+Clockwise from top¦עם השעון במבט מלמעלה¦مع العقارب من الأعلى¦Horario visto desde arriba¦Horaire vu du dessus¦Im Uhrzeigersinn von oben
+Rotate cube right¦סובבו את הקובייה ימינה¦أدر المكعب يمينًا¦Rota a la derecha¦Pivotez à droite¦Nach rechts drehen
+Counter-clockwise from top¦נגד השעון במבט מלמעלה¦عكس العقارب من الأعلى¦Antihorario desde arriba¦Antihoraire vu du dessus¦Gegen den Uhrzeigersinn von oben
+Turn cube around¦סובבו את הקובייה לאחור¦أدر المكعب للجهة الأخرى¦Da la vuelta al cubo¦Faites demi-tour¦Würfel herumdrehen
+Half turn horizontally (2×)¦חצי סיבוב אופקי (2×)¦نصف دورة أفقية (2×)¦Media vuelta horizontal (2×)¦Demi-tour horizontal (2×)¦Halbe Drehung waagerecht (2×)
+Roll cube right¦גלגלו ימינה¦دحرج يمينًا¦Rueda a la derecha¦Roulez à droite¦Nach rechts rollen
+Roll whole cube clockwise¦גלגול הקובייה עם השעון¦دحرج المكعب مع العقارب¦Rueda el cubo en sentido horario¦Roulez le cube en sens horaire¦Im Uhrzeigersinn rollen
+Roll cube left¦גלגלו שמאלה¦دحرج يسارًا¦Rueda a la izquierda¦Roulez à gauche¦Nach links rollen
+Roll counter-clockwise¦גלגול נגד השעון¦دحرج عكس العقارب¦Rueda en antihorario¦Roulez en sens antihoraire¦Gegen den Uhrzeigersinn rollen
+Flip cube sideways¦היפוך הצידה¦اقلب جانبيًا¦Voltea de lado¦Retournez sur le côté¦Seitlich umdrehen
+Roll upside down (2×)¦גלגול עד להיפוך (2×)¦دحرج رأسًا على عقب (2×)¦Ponlo boca abajo (2×)¦Mettez-le à l'envers (2×)¦Auf den Kopf rollen (2×)
+Hold the cube up with one side to the camera.¦החזיקו את הקובייה כשצד אחד מול המצלמה.¦ارفع المكعب بحيث يواجه أحد أوجهه الكاميرا.¦Sostén el cubo con una cara hacia la cámara.¦Présentez une face du cube à la caméra.¦Halte eine Seite des Würfels zur Kamera.
+On a 3×3, green to the camera with white on top matches the screen.¦בקוביית 3×3: ירוק למצלמה ולבן למעלה תואם למסך.¦في 3×3: الأخضر نحو الكاميرا والأبيض للأعلى يطابق الشاشة.¦En un 3×3, verde a la cámara y blanco arriba coincide con la pantalla.¦Sur un 3×3, vert face à la caméra et blanc dessus correspond à l'écran.¦Beim 3×3 entspricht Grün zur Kamera, Weiß oben dem Bildschirm.
+Turn the cube a quarter so the side on your left faces the camera.¦סובבו רבע סיבוב כך שהצד השמאלי יפנה למצלמה.¦أدر المكعب ربع دورة ليواجه جانبه الأيسر الكاميرا.¦Gira un cuarto para que la cara izquierda mire a la cámara.¦Tournez d'un quart pour présenter la face de gauche.¦Eine Vierteldrehung, sodass die linke Seite zur Kamera zeigt.
+Keep the same side on top.¦שמרו על אותו צד למעלה.¦أبقِ الوجه نفسه للأعلى.¦Mantén la misma cara arriba.¦Gardez la même face dessus.¦Behalte dieselbe Seite oben.
+Another quarter turn the same way.¦עוד רבע סיבוב באותו כיוון.¦ربع دورة أخرى بالاتجاه نفسه.¦Otro cuarto en el mismo sentido.¦Encore un quart dans le même sens.¦Noch eine Vierteldrehung.
+And one more quarter turn the same way.¦ועוד רבע סיבוב אחד באותו כיוון.¦وربع دورة إضافية بالاتجاه نفسه.¦Y un cuarto más.¦Et encore un quart.¦Und noch eine Vierteldrehung.
+Turn it once more so the first side faces the camera, then tip the top towards the camera.¦סובבו שוב כך שהצד הראשון מול המצלמה, ואז הטו את העליון אליה.¦أدره مرة أخرى ليعود الوجه الأول، ثم أمِل الأعلى نحو الكاميرا.¦Gira otra vez hasta la primera cara e inclina la de arriba hacia la cámara.¦Revenez à la première face, puis basculez le dessus vers la caméra.¦Zurück zur ersten Seite, dann die Oberseite zur Kamera kippen.
+The top side now faces the camera.¦הצד העליון פונה כעת למצלמה.¦الوجه العلوي يواجه الكاميرا الآن.¦Ahora la cara superior mira a la cámara.¦Le dessus fait face à la caméra.¦Die Oberseite zeigt jetzt zur Kamera.
+Tip it the same way twice more.¦הטו עוד פעמיים באותו כיוון.¦أمِله مرتين إضافيتين بالاتجاه نفسه.¦Inclínalo dos veces más igual.¦Basculez encore deux fois.¦Noch zweimal in dieselbe Richtung kippen.
+The bottom side now faces the camera.¦הצד התחתון פונה כעת למצלמה.¦الوجه السفلي يواجه الكاميرا الآن.¦Ahora la cara inferior mira a la cámara.¦Le dessous fait face à la caméra.¦Die Unterseite zeigt jetzt zur Kamera.
+{n} sticker is still blank.¦מדבקה {n} עדיין ריקה.¦الملصقات الفارغة: {n}.¦{n} pegatina sigue vacía.¦{n} sticker est encore vide.¦{n} Sticker ist noch leer.
+{n} stickers are still blank.¦{n} מדבקות עדיין ריקות.¦الملصقات الفارغة: {n}.¦{n} pegatinas siguen vacías.¦{n} stickers sont encore vides.¦{n} Sticker sind noch leer.
+{n} too many {0}¦{n} מדבקות {0} מיותרות¦زيادة {n} من {0}¦sobran {n} de {0}¦{n} {0} en trop¦{n} {0} zu viel
+{n} too few {0}¦חסרות {n} מדבקות {0}¦نقص {n} من {0}¦faltan {n} de {0}¦{n} {0} manquants¦{n} {0} zu wenig
+Each colour needs exactly {n} stickers: {0}.¦לכל צבע נדרשות בדיוק {n} מדבקות: {0}.¦كل لون يحتاج {n} ملصقات بالضبط: {0}.¦Cada color necesita {n} pegatinas: {0}.¦Chaque couleur doit avoir {n} stickers : {0}.¦Jede Farbe braucht genau {n} Sticker: {0}.
+Each colour needs exactly {n} centre stickers.¦לכל צבע נדרשות בדיוק {n} מדבקות מרכז.¦كل لون يحتاج {n} ملصقات مركز بالضبط.¦Cada color necesita {n} pegatinas centrales.¦Chaque couleur doit avoir {n} stickers centraux.¦Jede Farbe braucht genau {n} Mittel-Sticker.
+The six centres must all be different colours.¦ששת המרכזים חייבים להיות בצבעים שונים.¦يجب أن تختلف ألوان المراكز الستة.¦Los seis centros deben ser de colores distintos.¦Les six centres doivent être de couleurs différentes.¦Die sechs Mitten müssen verschiedene Farben haben.
+Corner DBL (back, bottom, left): these three colours can’t meet on one corner. Check them against your cube.¦פינה DBL (אחורית, תחתונה, שמאלית): שלושת הצבעים לא יכולים להיפגש. השוו לקובייה.¦الزاوية DBL (خلف، أسفل، يسار): لا تجتمع هذه الألوان في زاوية. قارنها بمكعبك.¦Esquina DBL (atrás, abajo, izquierda): esos tres colores no pueden coincidir. Compruébalos.¦Coin DBL (arrière, bas, gauche) : ces trois couleurs sont incompatibles. Vérifiez.¦Ecke DBL (hinten, unten, links): Diese drei Farben passen nicht zusammen. Prüfe sie.
+Corner {0}: these three colours can’t meet on one corner. Check them against your cube.¦פינה {0}: שלושת הצבעים לא יכולים להיפגש בפינה. השוו לקובייה.¦الزاوية {0}: لا تجتمع هذه الألوان في زاوية. قارنها بمكعبك.¦Esquina {0}: esos tres colores no pueden coincidir. Compruébalos.¦Coin {0} : ces trois couleurs sont incompatibles. Vérifiez.¦Ecke {0}: Diese drei Farben passen nicht zusammen. Prüfe sie.
+Corners {0}: these three colours can’t meet on one corner. Check them against your cube.¦פינות {0}: צירופי הצבעים אינם אפשריים. השוו לקובייה.¦الزوايا {0}: تركيبات ألوان غير ممكنة. قارنها بمكعبك.¦Esquinas {0}: combinaciones de color imposibles. Compruébalas.¦Coins {0} : combinaisons impossibles. Vérifiez.¦Ecken {0}: unmögliche Farbkombinationen. Prüfe sie.
+Corners {0} are the same piece twice.¦הפינות {0} הן אותו חלק פעמיים.¦الزوايا {0} هي القطعة نفسها مرتين.¦Las esquinas {0} son la misma pieza dos veces.¦Les coins {0} sont deux fois la même pièce.¦Die Ecken {0} sind derselbe Stein doppelt.
+Edge {0}: those two colours can’t share an edge. Check them against your cube.¦קצה {0}: שני הצבעים לא יכולים להיות באותו קצה. השוו לקובייה.¦الحافة {0}: لا يجتمع هذان اللونان. قارنها بمكعبك.¦Arista {0}: esos dos colores no pueden compartir arista. Compruébalos.¦Arête {0} : ces deux couleurs sont incompatibles. Vérifiez.¦Kante {0}: Diese zwei Farben passen nicht zusammen. Prüfe sie.
+Edges {0}: those two colours can’t share an edge. Check them against your cube.¦קצוות {0}: צירופי הצבעים אינם אפשריים. השוו לקובייה.¦الحواف {0}: تركيبات ألوان غير ممكنة. قارنها بمكعبك.¦Aristas {0}: combinaciones de color imposibles. Compruébalas.¦Arêtes {0} : combinaisons impossibles. Vérifiez.¦Kanten {0}: unmögliche Farbkombinationen. Prüfe sie.
+Edges {0}: an edge piece appears twice. One is probably painted the wrong way round.¦קצוות {0}: חלק קצה מופיע פעמיים. כנראה אחד נצבע הפוך.¦الحواف {0}: قطعة مكررة. غالبًا لُوّنت إحداها معكوسة.¦Aristas {0}: una pieza aparece dos veces. Probablemente una está invertida.¦Arêtes {0} : une pièce apparaît deux fois, sans doute inversée.¦Kanten {0}: Ein Stein kommt doppelt vor, vermutlich verdreht eingegeben.
+Edges {0} are the same piece twice.¦הקצוות {0} הם אותו חלק פעמיים.¦الحواف {0} هي القطعة نفسها مرتين.¦Las aristas {0} son la misma pieza dos veces.¦Les arêtes {0} sont deux fois la même pièce.¦Die Kanten {0} sind derselbe Stein doppelt.
+One corner is twisted in place. Re-check the corner colours; on a real cube, twist one corner back.¦פינה אחת מסובבת במקומה. בדקו את צבעי הפינות; בקובייה אמיתית סובבו פינה בחזרה.¦إحدى الزوايا ملتوية. تحقق من ألوانها؛ وفي المكعب الحقيقي أعدها يدويًا.¦Una esquina está girada. Revisa los colores; en un cubo real, gírala de vuelta.¦Un coin est tordu. Vérifiez les couleurs ; sur un vrai cube, remettez-le.¦Eine Ecke ist verdreht. Prüfe die Farben; am echten Würfel zurückdrehen.
+One edge is flipped in place. Re-check the edge colours; on a real cube, pop that edge out and flip it.¦קצה אחד הפוך במקומו. בדקו את צבעי הקצוות; בקובייה אמיתית שלפו והפכו אותו.¦إحدى الحواف مقلوبة. تحقق من ألوانها؛ وفي المكعب الحقيقي أخرجها واقلبها.¦Una arista está invertida. Revisa los colores; en un cubo real, sácala y voltéala.¦Une arête est retournée. Vérifiez ; sur un vrai cube, sortez-la et retournez-la.¦Eine Kante ist gekippt. Prüfe die Farben; am echten Würfel herausnehmen und drehen.
+Two pieces are swapped, which no sequence of turns can produce. Re-check for two stickers entered the wrong way round.¦שני חלקים הוחלפו, מצב שאי אפשר להגיע אליו בסיבובים. בדקו אם שתי מדבקות הוזנו הפוך.¦قطعتان متبادلتان، ولا تنتج ذلك أي حركات. تحقق من ملصقين أُدخلا معكوسين.¦Hay dos piezas intercambiadas, algo imposible girando. Revisa dos pegatinas invertidas.¦Deux pièces sont permutées, impossible par rotation. Vérifiez deux stickers inversés.¦Zwei Steine sind vertauscht, das ist durch Drehen unmöglich. Prüfe zwei Sticker.
+Can't read "{0}". Use moves like R, U', F2, r, M, x.¦לא ניתן לקרוא את "{0}". השתמשו במהלכים כמו R, U', F2, r, M, x.¦تعذّرت قراءة "{0}". استخدم حركات مثل R, U', F2, r, M, x.¦No se entiende "{0}". Usa movimientos como R, U', F2, r, M, x.¦Impossible de lire « {0} ». Utilisez R, U', F2, r, M, x.¦„{0}“ nicht lesbar. Nutze Züge wie R, U', F2, r, M, x.
+Can't read "{0}" on a {n}×{m}. Use moves like {1}.¦לא ניתן לקרוא את "{0}" בקוביית {n}×{m}. השתמשו במהלכים כמו {1}.¦تعذّرت قراءة "{0}" في {n}×{m}. استخدم حركات مثل {1}.¦No se entiende "{0}" en un {n}×{m}. Usa {1}.¦Impossible de lire « {0} » sur un {n}×{m}. Utilisez {1}.¦„{0}“ passt nicht zum {n}×{m}. Nutze {1}.
+This state can’t be solved:¦אי אפשר לפתור את המצב הזה:¦لا يمكن حل هذه الوضعية:¦Esta posición no tiene solución:¦Position impossible à résoudre :¦Diese Stellung ist nicht lösbar:
+Top¦עליון¦علوي¦Superior¦Haut¦Oben
+Bottom¦תחתון¦سفلي¦Inferior¦Bas¦Unten
+Right¦ימין¦أيمن¦Derecha¦Droite¦Rechts
+Left¦שמאל¦أيسر¦Izquierda¦Gauche¦Links
+Front¦קדמי¦أمامي¦Frontal¦Avant¦Vorn
+{0} face¦פאה {0}¦الوجه ال{0}¦Cara {0}¦Face {0}¦Fläche {0}
+Back face¦פאה אחורית¦الوجه الخلفي¦Cara trasera¦Face arrière¦Rückseite
+{0} face, {1}¦פאה {0}, {1}¦الوجه {0}، {1}¦Cara {0}, {1}¦Face {0}, {1}¦Fläche {0}, {1}
+{0} two layers, {1}¦שתי שכבות ({0}), {1}¦طبقتان ({0})، {1}¦Dos capas ({0}), {1}¦Deux couches ({0}), {1}¦Zwei Ebenen ({0}), {1}
+{0} three layers, {1}¦שלוש שכבות ({0}), {1}¦ثلاث طبقات ({0})، {1}¦Tres capas ({0}), {1}¦Trois couches ({0}), {1}¦Drei Ebenen ({0}), {1}
+{0} two layers¦שתי שכבות ({0})¦طبقتان ({0})¦Dos capas ({0})¦Deux couches ({0})¦Zwei Ebenen ({0})
+Second layer from the {0}, {1}¦שכבה שנייה ({0}), {1}¦الطبقة الثانية ({0})، {1}¦Segunda capa ({0}), {1}¦Deuxième couche ({0}), {1}¦Zweite Ebene ({0}), {1}
+top¦עליון¦أعلى¦arriba¦haut¦oben
+bottom¦תחתון¦أسفل¦abajo¦bas¦unten
+right¦ימין¦يمين¦derecha¦droite¦rechts
+left¦שמאל¦يسار¦izquierda¦gauche¦links
+front¦קדמי¦أمام¦frente¦avant¦vorn
+back¦אחורי¦خلف¦atrás¦arrière¦hinten
+clockwise¦עם השעון¦مع العقارب¦horario¦sens horaire¦im Uhrzeigersinn
+counter-clockwise¦נגד השעון¦عكس العقارب¦antihorario¦sens antihoraire¦gegen den Uhrzeigersinn
+half turn¦חצי סיבוב¦نصف دورة¦media vuelta¦demi-tour¦halbe Drehung
+Middle slice¦פרוסה אמצעית¦الشريحة الوسطى¦Corte central¦Tranche centrale¦Mittelschicht
+front goes down¦החזית יורדת¦الأمام إلى الأسفل¦el frente baja¦l'avant descend¦vorn nach unten
+front goes up¦החזית עולה¦الأمام إلى الأعلى¦el frente sube¦l'avant monte¦vorn nach oben
+Equator slice¦פרוסת קו המשווה¦الشريحة الاستوائية¦Corte ecuatorial¦Tranche équatoriale¦Äquatorschicht
+front goes right¦החזית ימינה¦الأمام إلى اليمين¦el frente va a la derecha¦l'avant va à droite¦vorn nach rechts
+front goes left¦החזית שמאלה¦الأمام إلى اليسار¦el frente va a la izquierda¦l'avant va à gauche¦vorn nach links
+Standing slice¦פרוסה עומדת¦الشريحة القائمة¦Corte vertical¦Tranche debout¦Stehende Schicht
+top goes right¦העליון ימינה¦الأعلى إلى اليمين¦lo de arriba va a la derecha¦le haut va à droite¦oben nach rechts
+top goes left¦העליון שמאלה¦الأعلى إلى اليسار¦lo de arriba va a la izquierda¦le haut va à gauche¦oben nach links
+Both middle slices¦שתי הפרוסות האמצעיות¦الشريحتان الوسطيان¦Ambos cortes centrales¦Les deux tranches centrales¦Beide Mittelschichten
+Both equator slices¦שתי פרוסות קו המשווה¦الشريحتان الاستوائيتان¦Ambos cortes ecuatoriales¦Les deux tranches équatoriales¦Beide Äquatorschichten
+Both standing slices¦שתי הפרוסות העומדות¦الشريحتان القائمتان¦Ambos cortes verticales¦Les deux tranches debout¦Beide stehenden Schichten
+Tip the whole cube back, like R¦הטיית הקובייה אחורה, כמו R¦أمِل المكعب للخلف مثل R¦Inclina el cubo atrás, como R¦Basculez le cube en arrière, comme R¦Würfel nach hinten kippen, wie R
+Tip the whole cube forward, like L¦הטיית הקובייה קדימה, כמו L¦أمِل المكعب للأمام مثل L¦Inclina el cubo adelante, como L¦Basculez le cube en avant, comme L¦Würfel nach vorn kippen, wie L
+Flip the whole cube over, front to back¦היפוך הקובייה, החזית לאחור¦اقلب المكعب، الأمام إلى الخلف¦Voltea el cubo, de delante atrás¦Retournez le cube, de l'avant vers l'arrière¦Würfel umdrehen, von vorn nach hinten
+Spin the whole cube, front goes left¦סיבוב הקובייה, החזית שמאלה¦أدر المكعب، الأمام يسارًا¦Gira el cubo, el frente a la izquierda¦Pivotez le cube, l'avant à gauche¦Würfel drehen, vorn nach links
+Spin the whole cube, front goes right¦סיבוב הקובייה, החזית ימינה¦أدر المكعب، الأمام يمينًا¦Gira el cubo, el frente a la derecha¦Pivotez le cube, l'avant à droite¦Würfel drehen, vorn nach rechts
+Spin the whole cube half way round¦חצי סיבוב של הקובייה כולה¦أدر المكعب نصف دورة¦Gira el cubo media vuelta¦Pivotez le cube d'un demi-tour¦Würfel halb herumdrehen
+Roll the whole cube clockwise¦גלגול הקובייה עם השעון¦دحرج المكعب مع العقارب¦Rueda el cubo en sentido horario¦Roulez le cube en sens horaire¦Würfel im Uhrzeigersinn rollen
+Roll the whole cube counter-clockwise¦גלגול הקובייה נגד השעון¦دحرج المكعب عكس العقارب¦Rueda el cubo en antihorario¦Roulez le cube en sens antihoraire¦Würfel gegen den Uhrzeigersinn rollen
+Roll the whole cube upside down¦גלגול הקובייה עד להיפוך¦دحرج المكعب رأسًا على عقب¦Pon el cubo boca abajo¦Mettez le cube à l'envers¦Würfel auf den Kopf rollen
+unsolvable: centres¦המרכזים לא מאפשרים פתרון¦المراكز لا تسمح بالحل¦los centros no permiten resolverlo¦les centres empêchent la résolution¦Mitten nicht lösbar
+unsolvable: corners¦הפינות לא מאפשרות פתרון¦الزوايا لا تسمح بالحل¦las esquinas no permiten resolverlo¦les coins empêchent la résolution¦Ecken nicht lösbar
+unsolvable: edges¦הקצוות לא מאפשרים פתרון¦الحواف لا تسمح بالحل¦las aristas no permiten resolverlo¦les arêtes empêchent la résolution¦Kanten nicht lösbar
+unknown colour¦צבע לא מזוהה¦لون غير معروف¦color desconocido¦couleur inconnue¦unbekannte Farbe
+unknown cross colour¦צבע צלב לא מזוהה¦لون صليب غير معروف¦color de cruz desconocido¦couleur de croix inconnue¦unbekannte Kreuzfarbe
+This state can’t be solved: {0}¦אי אפשר לפתור את המצב הזה: {0}¦لا يمكن حل هذه الوضعية: {0}¦Esta posición no tiene solución: {0}¦Position impossible à résoudre : {0}¦Diese Stellung ist nicht lösbar: {0}
+Unfolded cube map. Click a sticker to paint it.¦פריסת הקובייה. לחצו על מדבקה כדי לצבוע.¦خريطة المكعب. اضغط على ملصق لتلوينه.¦Desarrollo del cubo. Pulsa una pegatina para pintarla.¦Patron du cube. Cliquez sur un sticker pour le colorier.¦Würfelnetz. Sticker anklicken zum Färben.
