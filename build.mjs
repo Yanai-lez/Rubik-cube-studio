@@ -14,5 +14,7 @@ const html = fs.readFileSync('src/index.template.html', 'utf8')
   .replace('/*__APP__*/', () => app);
 fs.mkdirSync('dist', { recursive: true });
 fs.writeFileSync('dist/index.html', html);
-fs.copyFileSync('node_modules/three/build/three.min.js', 'dist/three.min.js');\nfs.copyFileSync('pwa/manifest.webmanifest', 'dist/manifest.webmanifest');\nfs.copyFileSync('pwa/sw.js', 'dist/sw.js');
+fs.copyFileSync('node_modules/three/build/three.min.js', 'dist/three.min.js');
+fs.copyFileSync('pwa/manifest.webmanifest', 'dist/manifest.webmanifest');
+fs.copyFileSync('pwa/sw.js', 'dist/sw.js');
 console.log(`dist/index.html ${(html.length / 1024).toFixed(0)} KB (app ${(app.length / 1024).toFixed(0)} KB, worker ${(worker.length / 1024).toFixed(0)} KB)`);
