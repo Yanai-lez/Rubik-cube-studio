@@ -1,6 +1,6 @@
-// 2ea0e193fcba is replaced by build.mjs with a hash of the build.
+// e6f51c52417f is replaced by build.mjs with a hash of the build.
 const CACHE = 'cube-studio-__VERSION__', FONTS = 'cube-studio-fonts';
-const CORE = ['./', './index.html', './three.min.js', './manifest.webmanifest', './logo.svg', './icons/icon-192.png', './icons/icon-512.png'];
+const CORE = ['./', './index.html', './three.min.js', './fonts/rubik.woff2', './fonts/martian-wght.woff2', './fonts/martian-wdth.woff2', './manifest.webmanifest', './logo.svg', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => e.waitUntil(
   caches.open(CACHE).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));

@@ -12,10 +12,10 @@
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>Cube Studio — 3D Rubik's Cube Simulator &amp; Solver</title>
 <meta name="claude:search" content="An interactive 3D Rubik's cube in 2x2, 3x3 and 4x4 sizes that you turn by dragging, with a timer, scrambles and undo. It solves any position step by step, with arrows on the cube for each turn: the 3x3 in about 20 moves or by CFOP, the 2x2 optimally, the 4x4 by reduction. Paint in a real cube or scan it with a webcam, which then follows your turns as you solve. A practice library covers every F2L, OLL and PLL algorithm with diagrams and a drill. Also called a cube solver, speedcubing trainer or magic cube.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,400..700&family=Rubik:wght@400..800&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:"Rubik";src:url(./fonts/rubik.woff2) format("woff2");font-weight:400 800;font-display:swap}
+@font-face{font-family:"Martian Mono";src:url(./fonts/martian-wght.woff2) format("woff2");font-weight:100 800;font-display:swap}
+@font-face{font-family:"Martian Mono";src:url(./fonts/martian-wdth.woff2) format("woff2");font-stretch:75% 112.5%;font-display:swap}
 :root {
   /* Layout: full-bleed studio stage with the 3D cube; a precision instrument dashboard docked right (below on phones). */
   --stage-1: #f7f9fc;
@@ -787,6 +787,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
 .glyph { line-height: 1.1; }
 @media (pointer: coarse) {
   .btn:not(.icon), .btn.sm:not(.icon), .transport .btn:not(.icon), .seg button { min-height: 40px; }
+}
+
+/* Phone: the header and the cube's top edge share the same space, so the header gets its own backdrop. */
+@media (max-width: 860px) {
+  .stage-top { background: linear-gradient(180deg, var(--stage-2) 0%, color-mix(in srgb, var(--stage-2) 85%, transparent) 62%, transparent 100%); padding-bottom: 22px; }
+  .stage-mid, .brand-actions { pointer-events: auto; }
 }
 
 </style>

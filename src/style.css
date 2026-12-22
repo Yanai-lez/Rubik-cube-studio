@@ -770,3 +770,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
 @media (pointer: coarse) {
   .btn:not(.icon), .btn.sm:not(.icon), .transport .btn:not(.icon), .seg button { min-height: 40px; }
 }
+
+/* Phone: the header and the cube's top edge share the same space, so the header gets its own backdrop. */
+@media (max-width: 860px) {
+  .stage-top { background: linear-gradient(180deg, var(--stage-2) 0%, color-mix(in srgb, var(--stage-2) 85%, transparent) 62%, transparent 100%); padding-bottom: 22px; }
+  .stage-mid, .brand-actions { pointer-events: auto; }
+}
