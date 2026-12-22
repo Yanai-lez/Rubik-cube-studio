@@ -700,3 +700,10 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
   .tools .btn { width: 32px; height: 32px; }
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
 }
+
+.lang-toggle{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 11px;margin-inline-start:10px;font:700 12px var(--font-ui);cursor:pointer}
+html[dir=rtl] body{direction:rtl}
+html[dir=rtl] .panel,html[dir=rtl] .pane{text-align:right}
+html[dir=rtl] .row,html[dir=rtl] .stage-top,html[dir=rtl] .stage-bottom{direction:rtl}
+html[dir=rtl] .mono,html[dir=rtl] code,html[dir=rtl] .timer,html[dir=rtl] #algInput,html[dir=rtl] #edScrInput{direction:ltr;text-align:left;unicode-bidi:isolate}
+html[dir=rtl] canvas,html[dir=rtl] .minimap,html[dir=rtl] .net-wrap{direction:ltr}
