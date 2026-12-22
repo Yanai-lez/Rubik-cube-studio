@@ -2072,10 +2072,10 @@ async function start(saved) {
     const gl = $('gl'), top = document.querySelector('.stage-top'), bottom = document.querySelector('.stage-bottom');
     if (!gl || !top || !bottom) return;
     if (phoneQuery && phoneQuery.matches) {
-      const t = top.offsetHeight, b = bottom.offsetHeight, stage = $('stage');
+      const t = top.offsetHeight, stage = $('stage');
       gl.style.top = t + 'px';
       gl.style.bottom = 'auto';
-      gl.style.height = Math.max(40, stage.clientHeight - t - b) + 'px';
+      gl.style.height = Math.max(40, stage.clientHeight - t) + 'px';
     } else { gl.style.top = ''; gl.style.bottom = ''; gl.style.height = ''; }
   }
   fitCubeToStage();
