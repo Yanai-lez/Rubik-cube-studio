@@ -1,0 +1,45 @@
+name: Verify Cube Studio
+
+on:
+  push:
+    branches: [main, feature/hebrew-pwa]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Verify generated PWA files
+        run: |
+          test -s dist/index.html
+          test -s dist/three.min.js
+          test -s dist/manifest.webmanifest
+          test -s dist/sw.js
+          node -e "JSON.parse(require('fs').readFileSync('dist/manifest.webmanifest','utf8'))"
+          ! grep -q '\\\\n' dist/index.html
+      - name: Update checked-in site build
+        if: github.event_name == 'push'
+        run: |
+          if ! git diff --quiet -- dist; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add dist
+            git commit -m "Build site from verified source"
+            git push
+          fi

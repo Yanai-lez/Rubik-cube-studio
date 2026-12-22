@@ -1,8 +1,15 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#061747">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cube Studio">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="../assets/cube-studio-logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/cube-studio-logo.svg">
 <title>Cube Studio — 3D Rubik's Cube Simulator &amp; Solver</title>
 <meta name="claude:search" content="An interactive 3D Rubik's cube in 2x2, 3x3 and 4x4 sizes that you turn by dragging, with a timer, scrambles and undo. It solves any position step by step, with arrows on the cube for each turn: the 3x3 in about 20 moves or by CFOP, the 2x2 optimally, the 4x4 by reduction. Paint in a real cube or scan it with a webcam, which then follows your turns as you solve. A practice library covers every F2L, OLL and PLL algorithm with diagrams and a drill. Also called a cube solver, speedcubing trainer or magic cube.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -712,6 +719,25 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
+.lang-toggle{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 11px;margin-inline-start:10px;font:700 12px var(--font-ui);cursor:pointer}
+html[dir=rtl] body{direction:rtl}
+html[dir=rtl] .panel,html[dir=rtl] .pane{text-align:right}
+html[dir=rtl] .row,html[dir=rtl] .stage-top,html[dir=rtl] .stage-bottom{direction:rtl}
+html[dir=rtl] .mono,html[dir=rtl] code,html[dir=rtl] .timer,html[dir=rtl] #algInput,html[dir=rtl] #edScrInput{direction:ltr;text-align:left;unicode-bidi:isolate}
+html[dir=rtl] canvas,html[dir=rtl] .minimap,html[dir=rtl] .net-wrap{direction:ltr}
+
+.brand-logo{width:34px;height:34px;object-fit:contain;border-radius:9px;flex:none}
+.brand-actions{display:flex;align-items:center;gap:7px}
+.install-toggle{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:999px;padding:7px 12px;font:700 12px var(--font-ui);cursor:pointer;white-space:nowrap}
+.install-toggle[hidden]{display:none}
+html[dir=rtl] .brand,html[dir=rtl] .stage-mid,html[dir=rtl] .tabs,html[dir=rtl] .panel{direction:rtl}
+html[dir=rtl] .style-pop{right:auto;left:18px}
+html[dir=rtl] .minimap{right:auto;left:18px}
+html[dir=rtl] .rot-action{direction:rtl}
+html[dir=rtl] .finish-btn{text-align:right}
+html[dir=rtl] .field-error,html[dir=rtl] .note,html[dir=rtl] .banner{text-align:right}
+@media(max-width:480px){.brand-logo{width:30px;height:30px}.brand-actions{gap:5px}.install-toggle{padding:6px 9px}}
+
 </style>
 </head>
 <body>
@@ -721,8 +747,9 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
     <canvas id="gl" tabindex="0" aria-label="3D cube. Drag a face to turn a layer, drag the background to look around. Keyboard: U D L R F B turn faces, hold Shift for the opposite direction."></canvas>
     <div class="stage-top">
       <div class="brand">
-        <svg viewBox="0 0 22 22" aria-hidden="true"><rect x="0" y="0" width="6" height="6" rx="1.6"/><rect x="8" y="0" width="6" height="6" rx="1.6"/><rect class="a" x="16" y="0" width="6" height="6" rx="1.6"/><rect x="0" y="8" width="6" height="6" rx="1.6"/><rect class="a" x="8" y="8" width="6" height="6" rx="1.6"/><rect x="16" y="8" width="6" height="6" rx="1.6"/><rect class="a" x="0" y="16" width="6" height="6" rx="1.6"/><rect x="8" y="16" width="6" height="6" rx="1.6"/><rect x="16" y="16" width="6" height="6" rx="1.6"/></svg>
+        <img class="brand-logo" src="../assets/cube-studio-logo.svg" alt="" width="34" height="34">
         <span>Cube Studio</span>
+        <div class="brand-actions"><button class="lang-toggle" id="langToggle" type="button">עברית</button><button class="install-toggle" id="installApp" type="button">התקנה</button></div>
       </div>
       <div class="stage-mid">
         <div class="size-seg" id="sizeSeg" role="group" aria-label="Cube size">
@@ -7624,6 +7651,219 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
     return api;
   }
 
+  // src/i18n.js
+  var DICT = {
+    "Play": "משחק",
+    "Solve": "פתרון",
+    "Guide": "מדריך",
+    "Set up": "הגדרה",
+    "Learn": "לימוד",
+    "Camera": "מצלמה",
+    "Solved": "פתורה",
+    "Scramble": "ערבוב",
+    "Reset": "איפוס",
+    "Recent turns": "מהלכים אחרונים",
+    "Copy": "העתקה",
+    "Turn pad": "לוח סיבובים",
+    "Run a sequence": "הרצת רצף",
+    "Run": "הרצה",
+    "Session Telemetry": "נתוני אימון",
+    "Controls and notation": "שליטה וסימונים",
+    "Clockwise": "עם כיוון השעון",
+    "Counter '": "נגד כיוון השעון",
+    "Half turn 2": "חצי סיבוב",
+    "Solve cube": "פתרון הקובייה",
+    "Solve this position": "פתור את המצב הזה",
+    "Blank": "ריק",
+    "Random": "אקראי",
+    "Apply": "החל",
+    "Close": "סגירה",
+    "Cancel": "ביטול",
+    "Back": "חזרה",
+    "Scan my cube": "סריקת הקובייה שלי",
+    "Scan again": "סריקה מחדש",
+    "Take this side": "צילום הצד הזה",
+    "Starting the camera…": "מפעיל את המצלמה…",
+    "Solved. Nice work.": "הקובייה פתורה. עבודה טובה!",
+    "Free play": "משחק חופשי",
+    "15s Inspection": "בדיקה של 15 שניות",
+    "Clear": "ניקוי",
+    "Best PB": "שיא אישי",
+    "Avg TPS": "ממוצע מהירות",
+    "Preview 3D Confetti": "תצוגת קונפטי תלת־ממדית",
+    "3D Studio Appearance": "מראה הסטודיו התלת־ממדי",
+    "Cube Finish": "גימור הקובייה",
+    "Exploded View": "תצוגה מפורקת",
+    "Studio Theme": "ערכת נושא",
+    "System": "מערכת",
+    "Light": "בהיר",
+    "Dark": "כהה",
+    "Recent turns": "מהלכים אחרונים",
+    "Whole cube": "כל הקובייה",
+    "Drag a face": "גרור פאה",
+    "Drag background": "גרור את הרקע",
+    "Turns that layer. Drag across the middle to turn a slice.": "מסובב את השכבה. גרירה דרך האמצע מסובבת שכבה פנימית.",
+    "Orbits the camera; hold Shift to orbit from anywhere. Scroll or pinch to zoom.": "סיבוב המצלמה: החזק Shift כדי לסובב מכל מקום. גלול או צבוט כדי להגדיל ולהקטין.",
+    "Undo": "ביטול פעולה",
+    "Redo": "ביצוע מחדש",
+    "Reset": "איפוס",
+    "Copy a real cube: pick a colour, then click stickers on the 3D cube or on the map. Centres stay fixed, so hold your cube with the same centres facing you.": "העתקת קובייה אמיתית: בחר צבע ולחץ על המדבקות בקובייה התלת־ממדית או במפה. המרכזים קבועים, לכן החזק את הקובייה כשהמרכזים פונים לאותו כיוון.",
+    "The step-by-step guide uses a 3×3 practice cube. Your other cube waits safely on Play and Solve.": "המדריך שלב אחר שלב משתמש בקוביית אימון 3×3. הקובייה האחרת שלך נשארת ללא שינוי במשחק ובפתרון.",
+    "Load it to play": "טען למשחק",
+    "Or type a scramble": "או הקלד ערבוב",
+    "Load a pattern": "טען תבנית",
+    "Build the cross in": "בנה את הצלב בצבע",
+    "White": "לבן",
+    "Yellow": "צהוב",
+    "Green": "ירוק",
+    "Blue": "כחול",
+    "Red": "אדום",
+    "Orange": "כתום",
+    "Cube size": "גודל הקובייה",
+    "Pocket cube": "קוביית כיס",
+    "Classic cube": "קובייה קלאסית",
+    "Revenge cube": "קוביית 4×4",
+    "Free play": "משחק חופשי",
+    "15s Inspection": "בדיקה של 15 שניות",
+    "Undo": "ביטול פעולה",
+    "Redo": "ביצוע מחדש",
+    "Recent turns": "מהלכים אחרונים",
+    "Turn pad": "לוח סיבובים",
+    "Clockwise": "עם כיוון השעון",
+    "Counter '": "נגד כיוון השעון",
+    "Half turn 2": "חצי סיבוב",
+    "Run a sequence": "הרצת רצף",
+    "Run": "הרצה",
+    "Session Telemetry": "נתוני אימון",
+    "Best PB": "שיא אישי",
+    "Avg TPS": "ממוצע מהירות",
+    "Controls and notation": "שליטה וסימונים",
+    "Drag a face": "גרור פאה",
+    "Drag background": "גרור את הרקע",
+    "Solve cube": "פתור קובייה",
+    "Solve this position": "פתור את המצב הזה",
+    "Blank": "ריק",
+    "Apply": "החל",
+    "Close": "סגירה",
+    "Cancel": "ביטול",
+    "Back": "חזרה",
+    "Scan my cube": "סריקת הקובייה שלי",
+    "Scan again": "סריקה מחדש",
+    "Take this side": "צלם את הצד הזה",
+    "Starting the camera…": "מפעיל את המצלמה…",
+    "Solved. Nice work.": "הקובייה פתורה. כל הכבוד!",
+    "Clear": "ניקוי",
+    "Copy": "העתקה",
+    "Random": "אקראי",
+    "Light": "בהיר",
+    "Dark": "כהה",
+    "System": "מערכת",
+    "Exploded View": "תצוגה מפורקת",
+    "Studio Theme": "ערכת נושא",
+    "3D Studio Appearance": "מראה הסטודיו התלת־ממדי",
+    "Cube Finish": "גימור הקובייה",
+    "Preview 3D Confetti": "תצוגת קונפטי תלת־ממדית",
+    "Load it to play": "טען למשחק",
+    "Or type a scramble": "או הקלד ערבוב",
+    "Load a pattern": "טען תבנית",
+    "White": "לבן",
+    "Yellow": "צהוב",
+    "Green": "ירוק",
+    "Blue": "כחול",
+    "Red": "אדום",
+    "Orange": "כתום",
+    "Build the cross in": "בנה את הצלב בצבע",
+    "Revert to current cube": "חזור לקובייה הנוכחית",
+    "Search by name or moves": "חיפוש לפי שם או מהלכים",
+    "Paint colour": "צבע צביעה",
+    "Solving method": "שיטת פתרון",
+    "Tutorial method": "שיטת הדרכה",
+    "Algorithm set": "קבוצת אלגוריתמים"
+  };
+  var ATTRS = ["title", "aria-label", "placeholder"];
+  function initLanguage() {
+    const root = document.documentElement;
+    const btn = document.getElementById("langToggle");
+    if (!btn) return;
+    let lang = "he", internal = false;
+    const originals = /* @__PURE__ */ new WeakMap();
+    const attrOriginals = /* @__PURE__ */ new WeakMap();
+    try {
+      lang = localStorage.getItem("cubestudio.language") || "he";
+    } catch {
+    }
+    const translate = (value) => {
+      const key = String(value ?? "").trim();
+      return DICT[key] ?? value;
+    };
+    const visit = (node) => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        if (!originals.has(node)) originals.set(node, node.nodeValue);
+        const raw = originals.get(node);
+        node.nodeValue = lang === "he" ? translate(raw) : raw;
+        return;
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      for (const attr of ATTRS) {
+        if (!node.hasAttribute(attr)) continue;
+        let saved = attrOriginals.get(node);
+        if (!saved) {
+          saved = {};
+          attrOriginals.set(node, saved);
+        }
+        if (!(attr in saved)) saved[attr] = node.getAttribute(attr);
+        node.setAttribute(attr, lang === "he" ? translate(saved[attr]) : saved[attr]);
+      }
+      for (const child of node.childNodes) visit(child);
+    };
+    const apply2 = () => {
+      internal = true;
+      root.lang = lang === "he" ? "he" : "en";
+      root.dir = lang === "he" ? "rtl" : "ltr";
+      document.body.dataset.language = lang;
+      btn.textContent = lang === "he" ? "English" : "עברית";
+      btn.setAttribute("aria-label", lang === "he" ? "Switch to English" : "מעבר לעברית");
+      visit(document.body);
+      try {
+        localStorage.setItem("cubestudio.language", lang);
+      } catch {
+      }
+      observer.takeRecords();
+      internal = false;
+    };
+    const observer = new MutationObserver((records) => {
+      if (internal) return;
+      internal = true;
+      for (const record of records) {
+        if (record.type === "childList") record.addedNodes.forEach(visit);
+        if (record.type === "characterData" && record.target.nodeType === Node.TEXT_NODE) {
+          originals.set(record.target, record.target.nodeValue);
+          record.target.nodeValue = lang === "he" ? translate(record.target.nodeValue) : record.target.nodeValue;
+        }
+        if (record.type === "attributes") {
+          const node = record.target, attr = record.attributeName;
+          if (ATTRS.includes(attr)) {
+            let saved = attrOriginals.get(node);
+            if (!saved) {
+              saved = {};
+              attrOriginals.set(node, saved);
+            }
+            saved[attr] = node.getAttribute(attr);
+            if (lang === "he") node.setAttribute(attr, translate(saved[attr]));
+          }
+        }
+      }
+      observer.takeRecords();
+      internal = false;
+    });
+    btn.addEventListener("click", () => {
+      lang = lang === "he" ? "en" : "he";
+      apply2();
+    });
+    apply2();
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+  }
+
   // src/guide.js
   var YELLOW_UP2 = applyAll(solvedState(), ["z2"]);
   var AUF3 = ["", "U", "U'", "U2"];
@@ -10915,6 +11155,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
     initSetup();
     initLearn();
     cam.init();
+    initLanguage();
     timer.draw();
     updateHud();
     display();
@@ -10962,6 +11203,28 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
   else start(hot && hot.data || {});
 })();
 
+</script>
+<script>
+let deferredInstallPrompt = null;
+const installButton = document.getElementById("installApp");
+addEventListener("beforeinstallprompt", event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  installButton.hidden = false;
+});
+addEventListener("appinstalled", () => { deferredInstallPrompt = null; installButton.hidden = true; });
+installButton.addEventListener("click", async () => {
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+  } else {
+    installButton.textContent = document.documentElement.lang === "he" ? "פתח תפריט Chrome להתקנה" : "Open Chrome menu to install";
+  }
+});
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(error => console.error("Service worker registration failed", error)));
+}
 </script>
 </body>
 </html>
