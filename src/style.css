@@ -707,3 +707,15 @@ html[dir=rtl] .panel,html[dir=rtl] .pane{text-align:right}
 html[dir=rtl] .row,html[dir=rtl] .stage-top,html[dir=rtl] .stage-bottom{direction:rtl}
 html[dir=rtl] .mono,html[dir=rtl] code,html[dir=rtl] .timer,html[dir=rtl] #algInput,html[dir=rtl] #edScrInput{direction:ltr;text-align:left;unicode-bidi:isolate}
 html[dir=rtl] canvas,html[dir=rtl] .minimap,html[dir=rtl] .net-wrap{direction:ltr}
+
+.brand-logo{width:34px;height:34px;object-fit:contain;border-radius:9px;flex:none}
+.brand-actions{display:flex;align-items:center;gap:7px}
+.install-toggle{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:999px;padding:7px 12px;font:700 12px var(--font-ui);cursor:pointer;white-space:nowrap}
+.install-toggle[hidden]{display:none}
+html[dir=rtl] .brand,html[dir=rtl] .stage-mid,html[dir=rtl] .tabs,html[dir=rtl] .panel{direction:rtl}
+html[dir=rtl] .style-pop{right:auto;left:18px}
+html[dir=rtl] .minimap{right:auto;left:18px}
+html[dir=rtl] .rot-action{direction:rtl}
+html[dir=rtl] .finish-btn{text-align:right}
+html[dir=rtl] .field-error,html[dir=rtl] .note,html[dir=rtl] .banner{text-align:right}
+@media(max-width:480px){.brand-logo{width:30px;height:30px}.brand-actions{gap:5px}.install-toggle{padding:6px 9px}}
