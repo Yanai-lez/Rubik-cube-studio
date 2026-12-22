@@ -1,0 +1,19 @@
+{
+  "name": "Cube Studio",
+  "short_name": "Cube Studio",
+  "description": "Interactive 3D Rubik's Cube simulator and solver",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#061747",
+  "theme_color": "#061747",
+  "icons": [
+    {
+      "src": "../assets/cube-studio-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
