@@ -61,6 +61,7 @@ export function initLanguage() {
     btn.setAttribute("aria-label", lang === "he" ? "Switch to English" : "מעבר לעברית");
     visit(document.body);
     try { localStorage.setItem("cubestudio.language", lang); } catch {}
+    observer.takeRecords();
     internal = false;
   };
   const observer = new MutationObserver(records => {
@@ -82,6 +83,7 @@ export function initLanguage() {
         }
       }
     }
+    observer.takeRecords();
     internal = false;
   });
   btn.addEventListener("click", () => { lang = lang === "he" ? "en" : "he"; apply(); });
