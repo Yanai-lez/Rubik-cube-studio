@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<meta name="theme-color" content="#061747">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="Cube Studio">\n<link rel="manifest" href="./manifest.webmanifest">\n<link rel="icon" href="../assets/cube-studio-logo.svg" type="image/svg+xml">
 <title>Cube Studio — 3D Rubik's Cube Simulator &amp; Solver</title>
 <meta name="claude:search" content="An interactive 3D Rubik's cube in 2x2, 3x3 and 4x4 sizes that you turn by dragging, with a timer, scrambles and undo. It solves any position step by step, with arrows on the cube for each turn: the 3x3 in about 20 moves or by CFOP, the 2x2 optimally, the 4x4 by reduction. Paint in a real cube or scan it with a webcam, which then follows your turns as you solve. A practice library covers every F2L, OLL and PLL algorithm with diagrams and a drill. Also called a cube solver, speedcubing trainer or magic cube.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -713,7 +713,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 }
 
 </style>
-</head>
+<style>.lang-toggle{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 11px;margin-inline-start:10px;font:700 12px var(--font-ui);cursor:pointer}html[dir=rtl] body{direction:rtl}html[dir=rtl] .panel,html[dir=rtl] .pane{text-align:right}html[dir=rtl] .row,html[dir=rtl] .stage-top,html[dir=rtl] .stage-bottom{direction:rtl}html[dir=rtl] .mono,html[dir=rtl] code,html[dir=rtl] .timer,html[dir=rtl] #algInput,html[dir=rtl] #edScrInput{direction:ltr;text-align:left;unicode-bidi:isolate}html[dir=rtl] canvas,html[dir=rtl] .minimap,html[dir=rtl] .net-wrap{direction:ltr}</style>\n</head>
 <body>
 <div id="app">
   <main class="stage" id="stage">
@@ -722,7 +722,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
     <div class="stage-top">
       <div class="brand">
         <svg viewBox="0 0 22 22" aria-hidden="true"><rect x="0" y="0" width="6" height="6" rx="1.6"/><rect x="8" y="0" width="6" height="6" rx="1.6"/><rect class="a" x="16" y="0" width="6" height="6" rx="1.6"/><rect x="0" y="8" width="6" height="6" rx="1.6"/><rect class="a" x="8" y="8" width="6" height="6" rx="1.6"/><rect x="16" y="8" width="6" height="6" rx="1.6"/><rect class="a" x="0" y="16" width="6" height="6" rx="1.6"/><rect x="8" y="16" width="6" height="6" rx="1.6"/><rect x="16" y="16" width="6" height="6" rx="1.6"/></svg>
-        <span>Cube Studio</span>
+        <span>Cube Studio</span><button class="lang-toggle" id="langToggle" type="button">עברית</button>
       </div>
       <div class="stage-mid">
         <div class="size-seg" id="sizeSeg" role="group" aria-label="Cube size">
@@ -10962,6 +10962,11 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
   else start(hot && hot.data || {});
 })();
 
+</script>
+<script>
+const HEB={"Play":"משחק","Solve":"פתרון","Guide":"מדריך","Set up":"הגדרה","Learn":"לימוד","Camera":"מצלמה","Solved":"פתורה","Scramble":"ערבוב","Reset":"איפוס","Recent turns":"מהלכים אחרונים","Copy":"העתקה","Turn pad":"לוח סיבובים","Run a sequence":"הרצת רצף","Run":"הרצה","Session Telemetry":"נתוני אימון","Controls and notation":"שליטה וסימונים","Clockwise":"עם כיוון השעון","Solve cube":"פתור קובייה","Solve this position":"פתור את המצב הזה","Blank":"ריק","Random":"אקראי","Apply":"החל","Close":"סגירה","Cancel":"ביטול","Back":"חזרה","Scan my cube":"סריקת הקובייה שלי","Scan again":"סריקה מחדש","Take this side":"צילום הצד הזה","Solved. Nice work.":"הקובייה פתורה. עבודה טובה!"};
+(()=>{const root=document.documentElement,b=document.getElementById("langToggle"),w=new WeakMap();let lang="en",busy=false;try{lang=localStorage.getItem("cubestudio.language")||"en"}catch{}const walk=(n,restore)=>{if(n.nodeType===3){if(!w.has(n))w.set(n,n.nodeValue);const raw=w.get(n),k=raw.trim();if(k&&HEB[k])n.nodeValue=restore?raw:raw.replace(k,HEB[k])}else for(const c of n.childNodes)walk(c,restore)};const apply=()=>{busy=true;root.lang=lang==="he"?"he":"en";root.dir=lang==="he"?"rtl":"ltr";b.textContent=lang==="he"?"English":"עברית";walk(document.body,lang!=="he");try{localStorage.setItem("cubestudio.language",lang)}catch{}busy=false};const ob=new MutationObserver(rs=>{if(busy||lang!=="he")return;busy=true;rs.forEach(r=>r.addedNodes.forEach(n=>walk(n,false)));busy=false});b.addEventListener("click",()=>{lang=lang==="he"?"en":"he";apply()});apply();ob.observe(document.body,{childList:true,subtree:true});})();
+if("serviceWorker"in navigator&&location.protocol.startsWith("http"))addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 </script>
 </body>
 </html>
