@@ -7,7 +7,7 @@ import { netSVG, paintNet, topSVG, isoSVG } from './diagrams.js';
 import { CATEGORIES, ITEMS, groupsIn, itemsIn, setupFor, goalReached, topArrows } from './algs.js';
 import { PATTERN_DATA } from './algs-ll.js';
 import { solveCube } from './solver-api.js';
-import { createCamera } from './camera.js';
+import { createCamera } from './camera.js';\nimport { initLanguage } from './i18n.js';
 import { classifyCube, readCells, rgbToLab, dist, PROTOS, SCAN_STEPS, faceGrid, frontColours, explain } from './vision.js';
 import { arrowsFor, partWayTurn } from './arrows.js';
 import { GUIDE_METHODS, GUIDE_METHOD_MAP, setupGuideStep, guideStepReached } from './guide.js';
@@ -2059,7 +2059,7 @@ async function start(saved) {
   const ok = await loadThree();
   try { if (!ok) throw new Error('three.js did not load'); view = createView($('gl'), hooks); }
   catch (err) { console.error(err); $('nogl').hidden = false; $('gl').hidden = true; view = stubView(); }
-  initChrome(); initPlay(); initSolve(); initGuide(); initSetup(); initLearn(); cam.init();
+  initChrome(); initPlay(); initSolve(); initGuide(); initSetup(); initLearn(); cam.init();\n  initLanguage();
   timer.draw(); updateHud(); display(); resetCaption();
   const wanted = (saved && saved.tab) || 'play';
   if (wanted !== 'play' && ['solve', 'guide', 'setup', 'learn'].includes(wanted)) setTab(wanted);
