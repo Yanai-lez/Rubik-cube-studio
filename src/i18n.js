@@ -20,17 +20,77 @@ const DICT = {
   "Copy a real cube: pick a colour, then click stickers on the 3D cube or on the map. Centres stay fixed, so hold your cube with the same centres facing you.":"העתקת קובייה אמיתית: בחר צבע ולחץ על המדבקות בקובייה התלת־ממדית או במפה. המרכזים קבועים, לכן החזק את הקובייה כשהמרכזים פונים לאותו כיוון.",
   "The step-by-step guide uses a 3×3 practice cube. Your other cube waits safely on Play and Solve.":"המדריך שלב אחר שלב משתמש בקוביית אימון 3×3. הקובייה האחרת שלך נשארת ללא שינוי במשחק ובפתרון.",
   "Load it to play":"טען למשחק","Or type a scramble":"או הקלד ערבוב","Load a pattern":"טען תבנית",
-  "Build the cross in":"בנה את הצלב בצבע","White":"לבן","Yellow":"צהוב","Green":"ירוק","Blue":"כחול","Red":"אדום","Orange":"כתום"
+  "Build the cross in":"בנה את הצלב בצבע","White":"לבן","Yellow":"צהוב","Green":"ירוק","Blue":"כחול","Red":"אדום","Orange":"כתום",
+  "Cube size": "גודל הקובייה",
+  "Pocket cube": "קוביית כיס",
+  "Classic cube": "קובייה קלאסית",
+  "Revenge cube": "קוביית 4×4",
+  "Free play": "משחק חופשי",
+  "15s Inspection": "בדיקה של 15 שניות",
+  "Undo": "ביטול פעולה",
+  "Redo": "ביצוע מחדש",
+  "Recent turns": "מהלכים אחרונים",
+  "Turn pad": "לוח סיבובים",
+  "Clockwise": "עם כיוון השעון",
+  "Counter '": "נגד כיוון השעון",
+  "Half turn 2": "חצי סיבוב",
+  "Run a sequence": "הרצת רצף",
+  "Run": "הרצה",
+  "Session Telemetry": "נתוני אימון",
+  "Best PB": "שיא אישי",
+  "Avg TPS": "ממוצע מהירות",
+  "Controls and notation": "שליטה וסימונים",
+  "Drag a face": "גרור פאה",
+  "Drag background": "גרור את הרקע",
+  "Solve cube": "פתור קובייה",
+  "Solve this position": "פתור את המצב הזה",
+  "Blank": "ריק",
+  "Apply": "החל",
+  "Close": "סגירה",
+  "Cancel": "ביטול",
+  "Back": "חזרה",
+  "Scan my cube": "סריקת הקובייה שלי",
+  "Scan again": "סריקה מחדש",
+  "Take this side": "צלם את הצד הזה",
+  "Starting the camera…": "מפעיל את המצלמה…",
+  "Solved. Nice work.": "הקובייה פתורה. כל הכבוד!",
+  "Clear": "ניקוי",
+  "Copy": "העתקה",
+  "Random": "אקראי",
+  "Light": "בהיר",
+  "Dark": "כהה",
+  "System": "מערכת",
+  "Exploded View": "תצוגה מפורקת",
+  "Studio Theme": "ערכת נושא",
+  "3D Studio Appearance": "מראה הסטודיו התלת־ממדי",
+  "Cube Finish": "גימור הקובייה",
+  "Preview 3D Confetti": "תצוגת קונפטי תלת־ממדית",
+  "Load it to play": "טען למשחק",
+  "Or type a scramble": "או הקלד ערבוב",
+  "Load a pattern": "טען תבנית",
+  "White": "לבן",
+  "Yellow": "צהוב",
+  "Green": "ירוק",
+  "Blue": "כחול",
+  "Red": "אדום",
+  "Orange": "כתום",
+  "Build the cross in": "בנה את הצלב בצבע",
+  "Revert to current cube": "חזור לקובייה הנוכחית",
+  "Search by name or moves": "חיפוש לפי שם או מהלכים",
+  "Paint colour": "צבע צביעה",
+  "Solving method": "שיטת פתרון",
+  "Tutorial method": "שיטת הדרכה",
+  "Algorithm set": "קבוצת אלגוריתמים"
 };
 const ATTRS = ["title","aria-label","placeholder"];
 export function initLanguage() {
   const root = document.documentElement;
   const btn = document.getElementById("langToggle");
   if (!btn) return;
-  let lang = "en", internal = false;
+  let lang = "he", internal = false;
   const originals = new WeakMap();
   const attrOriginals = new WeakMap();
-  try { lang = localStorage.getItem("cubestudio.language") || "en"; } catch {}
+  try { lang = localStorage.getItem("cubestudio.language") || "he"; } catch {}
   const translate = value => {
     const key = String(value ?? "").trim();
     return DICT[key] ?? value;
