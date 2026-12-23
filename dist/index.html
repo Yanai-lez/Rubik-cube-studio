@@ -5127,7 +5127,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     for (const p of perms2) {
       const g = Uint8Array.from(f, (c) => c > 5 ? c : p[c]);
       const n = toModel(g);
-      if (!n.error && pieceList(n.state) === pieceList(solvedState2())) return g;
+      if (!n.error && pieceList(n.state) === pieceList(solvedState2()) && fromFaceletsStandard(g)) return g;
     }
     return null;
   }
@@ -7402,7 +7402,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     for (const p of perms2) {
       const g = Uint8Array.from(f, (c) => c > 5 ? c : p[c]);
       const n = toModel(g);
-      if (!n.error && pieceList(n.state) === pieceList(solvedState2())) return g;
+      if (!n.error && pieceList(n.state) === pieceList(solvedState2()) && fromFaceletsStandard(g)) return g;
     }
     return null;
   }
