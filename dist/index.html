@@ -5126,7 +5126,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     gen([0, 1, 2, 3, 4, 5], 0);
     for (const p of perms2) {
       const g = Uint8Array.from(f, (c) => c > 5 ? c : p[c]);
-      if (validate2(g).ok && pieceList(toModel(g).state || []) === pieceList(solvedState2())) return g;
+      const n = toModel(g);
+      if (!n.error && pieceList(n.state) === pieceList(solvedState2())) return g;
     }
     return null;
   }
@@ -7396,7 +7397,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     gen([0, 1, 2, 3, 4, 5], 0);
     for (const p of perms2) {
       const g = Uint8Array.from(f, (c) => c > 5 ? c : p[c]);
-      if (validate2(g).ok && pieceList(toModel(g).state || []) === pieceList(solvedState2())) return g;
+      const n = toModel(g);
+      if (!n.error && pieceList(n.state) === pieceList(solvedState2())) return g;
     }
     return null;
   }

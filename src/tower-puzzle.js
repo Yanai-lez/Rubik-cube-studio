@@ -303,7 +303,8 @@ function autoFix(f) {
   gen([0, 1, 2, 3, 4, 5], 0);
   for (const p of perms) {
     const g = Uint8Array.from(f, (c) => (c > 5 ? c : p[c]));
-    if (validate(g).ok && pieceList(toModel(g).state || []) === pieceList(modelSolved())) return g;
+    const n = toModel(g);
+    if (!n.error && pieceList(n.state) === pieceList(modelSolved())) return g;
   }
   return null;
 }
