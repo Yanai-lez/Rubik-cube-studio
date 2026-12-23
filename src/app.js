@@ -1838,7 +1838,7 @@ const cam = (() => {
     else { sc.still = 0; if (moved > 16) sc.armed = true; }
     sc.hist.push(sample.rgbs); if (sc.hist.length > 4) sc.hist.shift();
     sc.live = readCells(labs, st.means || PROTOS);
-    if (sc.armed && sc.still >= STILL && isNewFace(labs)) capture();
+    // Manual only: never auto-capture, so the user can turn the cube first.
     draw(sc.live);
   }
   function isNewFace(labs) {
@@ -2025,7 +2025,7 @@ const cam = (() => {
       title = `Scan · side ${Math.min(sc.step + 1, 6)} of 6`;
       const turnArrow = step.turn === 'y' ? '\u27f3 ' : step.turn === 'tip' ? '\u2913 ' : step.turn === 'tip2' ? '\u2913\u2913 ' : '';
       say = (turnArrow ? `<span class="turn-arrow">${turnArrow}</span>` : '') + step.say;
-      more = (sc.step === 0 && !sc.armed ? 'Fill the square with the side, stickers lined up with the grid. ' : '') + step.more + ' It is taken when you hold still.';
+      more = (sc.step === 0 && !sc.armed ? 'Fill the square with the side, stickers lined up with the grid. ' : '') + step.more + ' Press Take this side when you are ready.';
       dot = sc.still > 2 ? 'good' : 'warn';
       faces = SCAN_STEPS.map((_, k) => {
         const cap = sc.caps[k], cells = cap ? cap.cells.map((c) => c.c) : k === sc.step && sc.live ? sc.live.map((c) => (c.sure >= 0.3 ? c.c : -1)) : null;
