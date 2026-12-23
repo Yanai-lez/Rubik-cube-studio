@@ -821,7 +821,7 @@ function initPlay() {
       let state = main.f;
       for (const n of p.moves) {
         if (!main.P.isLegal(state, n)) {
-          err.textContent = `${n} is locked there: extra layers only turn while the tower is in shape.`;
+          err.textContent = 'That layer is locked there: extra layers only turn while the tower is in shape.';
           err.hidden = false; return;
         }
         state = main.P.apply(state, n);
@@ -1239,7 +1239,7 @@ function renderSetup() {
   const P = main.P, S = P.S, v = P.validate(draft, COLOR_NAMES);
   if (+editSvg.dataset.n !== P.N) { $('editNet').innerHTML = netSVG({ n: P.N, label: 'Unfolded cube map. Click a sticker to paint it.' }); editSvg = $('editNet').firstElementChild; }
   $('setupNote').textContent = P.tower
-    ? 'Copy your tower: pick a color, then click stickers on the 3D model or on the map. Hold it standing, any side to the front.'
+    ? 'First bring your tower back to its normal rectangular shape. Then copy it: pick a color, then click stickers on the 3D model or on the map. Hold it standing, any side to the front.'
     : P.N === 3
     ? 'Copy a real cube: pick a colour, then click stickers on the 3D cube or on the map. Centres stay fixed, so hold your cube with the same centres facing you.'
     : `Copy a real cube: pick a colour, then click stickers on the 3D cube or on the map. A ${P.N}\u00d7${P.N} has no fixed centres, so hold it any way up and paint every sticker.`;
@@ -1310,7 +1310,7 @@ function initSetup() {
     if (main.P.tower) {
       let state = main.P.solvedState();
       for (const n of p.moves) {
-        if (!main.P.isLegal(state, n)) { err.textContent = `${n} is locked there: extra layers only turn while the tower is in shape.`; err.hidden = false; return; }
+        if (!main.P.isLegal(state, n)) { err.textContent = 'That layer is locked there: extra layers only turn while the tower is in shape.'; err.hidden = false; return; }
         state = main.P.apply(state, n);
       }
       const f = main.P.facelets(state);

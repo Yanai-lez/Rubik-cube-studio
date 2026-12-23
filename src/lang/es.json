@@ -796,5 +796,7 @@
  "Back to tower shape": "Volver a la forma de torre",
  "Shape-shift": "Cambio de forma",
  "That scramble shape-shifts the tower, so it is loaded in Play instead of the painting screen.": "Esa mezcla deforma la torre, así que se carga en Jugar en vez de la pantalla de pintura.",
- "That painting is not a real tower position.": "Esa pintura no es una posición real de la torre."
+ "That painting is not a real tower position.": "Esa pintura no es una posición real de la torre.",
+ "First bring your tower back to its normal rectangular shape. Then copy it: pick a color, then click stickers on the 3D model or on the map. Hold it standing, any side to the front.": "Primero vuelve a poner tu torre en su forma rectangular normal. Luego cópiala: elige un color y toca las pegatinas en el modelo o en el mapa. Sujétala de pie, con cualquier lado delante.",
+ "That layer is locked there: extra layers only turn while the tower is in shape.": "Esa capa está bloqueada ahí: las capas exteriores solo giran cuando la torre está en su forma normal."
 }
