@@ -802,5 +802,7 @@
  "First bring your tower back to its normal rectangular shape. Then copy it: pick a color, then click stickers on the 3D model or on the map. Hold it standing, any side to the front.": "Primero vuelve a poner tu torre en su forma rectangular normal. Luego cópiala: elige un color y toca las pegatinas en el modelo o en el mapa. Sujétala de pie, con cualquier lado delante.",
  "That layer is locked there: extra layers only turn while the tower is in shape.": "Esa capa está bloqueada ahí: las capas exteriores solo giran cuando la torre está en su forma normal.",
  "Fix automatically": "Corregir automáticamente",
- "Press Take this side when you are ready.": "Pulsa Capturar este lado cuando estés listo."
+ "Press Take this side when you are ready.": "Pulsa Capturar este lado cuando estés listo.",
+ "Turn the whole cube to your right, so the side that was on your left now faces the camera.": "Gira todo el cubo a tu derecha, para que el lado que estaba a tu izquierda mire ahora a la cámara.",
+ "Keep the same side on top. Do not turn a layer, turn the whole cube.": "Mantén el mismo lado arriba. No gires una capa, gira todo el cubo."
 }

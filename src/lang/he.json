@@ -802,5 +802,7 @@
  "First bring your tower back to its normal rectangular shape. Then copy it: pick a color, then click stickers on the 3D model or on the map. Hold it standing, any side to the front.": "קודם החזירו את המגדל לצורה המלבנית הרגילה שלו. אחר כך העתיקו אותו: בוחרים צבע ולוחצים על המדבקות במודל או במפה. מחזיקים אותו עומד, כל צד שתרצו מקדימה.",
  "That layer is locked there: extra layers only turn while the tower is in shape.": "השכבה הזאת נעולה שם: שכבות חיצוניות מסתובבות רק כשהמגדל בצורה הרגילה.",
  "Fix automatically": "תקן אוטומטית",
- "Press Take this side when you are ready.": "לחצו על צילום הצד הזה כשאתם מוכנים."
+ "Press Take this side when you are ready.": "לחצו על צילום הצד הזה כשאתם מוכנים.",
+ "Turn the whole cube to your right, so the side that was on your left now faces the camera.": "סובבו את כל הקובייה ימינה, כך שהצד שהיה משמאל יפנה עכשיו למצלמה.",
+ "Keep the same side on top. Do not turn a layer, turn the whole cube.": "שמרו על אותו צד למעלה. אל תסובבו שכבה, סובבו את כל הקובייה."
 }

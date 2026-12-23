@@ -242,7 +242,7 @@ export function faceGrid(P, face, up = FACE_UP[face]) {
  */
 export const SCAN_STEPS = [
   { face: 2, up: 0, say: 'Hold the cube up with one side to the camera.', more: 'On a 3\u00d73, green to the camera with white on top matches the screen.', turn: null },
-  { face: 1, up: 0, say: 'Turn the cube a quarter so the side on your left faces the camera.', more: 'Keep the same side on top.', turn: 'y' },
+  { face: 1, up: 0, say: 'Turn the whole cube to your right, so the side that was on your left now faces the camera.', more: 'Keep the same side on top. Do not turn a layer, turn the whole cube.', turn: 'y' },
   { face: 5, up: 0, say: 'Another quarter turn the same way.', more: 'Keep the same side on top.', turn: 'y' },
   { face: 4, up: 0, say: 'And one more quarter turn the same way.', more: 'Keep the same side on top.', turn: 'y' },
   { face: 0, up: 5, say: 'Turn it once more so the first side faces the camera, then tip the top towards the camera.', more: 'The top side now faces the camera.', turn: 'tip' },
@@ -321,9 +321,9 @@ export function explain(P, f, seen, path, allow = 0) {
 export function classifyTower(rgbs, validate, means = PROTOS) {
   const labs = rgbs.map(rgbToLab);
   let best = null;
-  for (let end = 0; end < 3; end++) {
+  for (let e1 = 0; e1 < 6; e1++) for (let e2 = e1 + 1; e2 < 6; e2++) {
     const slots = [];
-    for (let c = 0; c < 6; c++) for (let k = 0; k < (c % 3 === end ? 4 : 8); k++) slots.push(c);
+    for (let c = 0; c < 6; c++) for (let k = 0; k < (c === e1 || c === e2 ? 4 : 8); k++) slots.push(c);
     const cost = labs.map((l) => slots.map((c) => dist(l, means[c])));
     const pick = hungarian(cost);
     const f = Uint8Array.from(pick, (j) => slots[j]);

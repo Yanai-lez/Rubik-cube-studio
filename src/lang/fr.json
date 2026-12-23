@@ -802,5 +802,7 @@
  "First bring your tower back to its normal rectangular shape. Then copy it: pick a color, then click stickers on the 3D model or on the map. Hold it standing, any side to the front.": "Remettez d'abord votre tour dans sa forme rectangulaire normale. Puis copiez-la : choisissez une couleur et touchez les cases sur le modèle ou la carte. Tenez-la debout, n'importe quelle face devant.",
  "That layer is locked there: extra layers only turn while the tower is in shape.": "Cette couche est bloquée là : les couches extérieures ne tournent que lorsque la tour est dans sa forme normale.",
  "Fix automatically": "Corriger automatiquement",
- "Press Take this side when you are ready.": "Appuyez sur Prendre ce côté quand vous êtes prêt."
+ "Press Take this side when you are ready.": "Appuyez sur Prendre ce côté quand vous êtes prêt.",
+ "Turn the whole cube to your right, so the side that was on your left now faces the camera.": "Tournez tout le cube vers votre droite, pour que le côté qui était à votre gauche fasse maintenant face à la caméra.",
+ "Keep the same side on top. Do not turn a layer, turn the whole cube.": "Gardez le même côté en haut. Ne tournez pas une couche, tournez tout le cube."
 }
