@@ -868,3 +868,6 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
 
 /* Scan previews must match the camera left-to-right, even in RTL languages. */
 .cam .mini, .cam figure { direction: ltr; }
+
+/* Cube nets keep their face order left-to-right in every language. */
+#editNet, .net, svg.net { direction: ltr; }
