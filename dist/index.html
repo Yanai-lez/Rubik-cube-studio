@@ -858,6 +858,19 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   .cam.follow .cam-feed { max-height: 34dvh; }
 }
 
+/* The camera always opens fullscreen: title and close on top, feed fills the
+   rest, instructions and buttons below. No small overlay, nothing to scroll. */
+.cam { position: fixed; inset: 0; z-index: 60; width: auto; max-height: none; border-radius: 0; border: 0;
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; padding: 12px; }
+.cam .cam-body { order: 2; overflow-y: auto; max-height: 42dvh; padding-bottom: env(safe-area-inset-bottom); }
+.cam .cam-feed { order: 1; height: 100%; max-height: none; aspect-ratio: auto; }
+.cam .cam-actions .btn { min-height: 48px; font-size: 15px; padding-inline: 18px; }
+.cam .cam-actions .btn[disabled] { opacity: .45; }
+@media (min-width: 861px) {
+  .cam { grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .cam .cam-body { max-height: none; }
+}
+
 </style>
 </head>
 <body>
