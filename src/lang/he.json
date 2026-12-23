@@ -787,5 +787,14 @@
  "The four sides have only two pairs of opposite colors.": "בארבעת הצדדים יש רק שני זוגות של צבעים נגדיים.",
  "This side color already has all of its {n} stickers. Erase one first.": "כל {n} המשבצות של צבע הצד הזה כבר צבועות. מחקו אחת קודם.",
  "Some piece appears twice or does not exist. Check the painting.": "יש חלק שמופיע פעמיים או שלא קיים. בדקו את הצביעה.",
- "All {n} stickers of this color are already used. Erase one first.": "כל {n} המדבקות בצבע הזה כבר בשימוש. מחקו אחת קודם."
+ "All {n} stickers of this color are already used. Erase one first.": "כל {n} המדבקות בצבע הזה כבר בשימוש. מחקו אחת קודם.",
+ "Sides": "צדדים",
+ "Upper inner layer": "השכבה הפנימית העליונה",
+ "Lower inner layer": "השכבה הפנימית התחתונה",
+ "That layer is locked while the tower is out of shape. Turn a central layer first.": "השכבה הזאת נעולה כשהמגדל מחוץ לצורה. סובבו קודם שכבה מרכזית.",
+ "Restores the tower shape first, then solves it. The first time takes a few seconds.": "קודם מחזיר את המגדל לצורה, ואז פותר אותו. בפעם הראשונה זה לוקח כמה שניות.",
+ "Back to tower shape": "חזרה לצורת מגדל",
+ "Shape-shift": "שינוי צורה",
+ "That scramble shape-shifts the tower, so it is loaded in Play instead of the painting screen.": "הערבוב הזה משנה את צורת המגדל, אז הוא נטען במסך המשחק במקום במסך הצביעה.",
+ "That painting is not a real tower position.": "הצביעה הזאת היא לא מצב אמיתי של המגדל."
 }

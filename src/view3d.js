@@ -1,7 +1,8 @@
 // view3d.js — the 3D cube: rendering, tactile magnetic turn physics, drag-to-turn,
 // studio finishes, exploded view, hover highlight, 3D confetti burst, orbit and zoom.
-// The cube is always drawn from a facelet array: after each turn the pieces snap back to their
-// home positions and are recoloured, so the picture can never drift from the logical state.
+// Cubes are drawn from a facelet array: after each turn the pieces snap back to their home
+// positions and are recoloured. The 2x2x4 tower is drawn from its piece state instead, so
+// its pieces really leave the box when it shape-shifts.
 
 import { puzzle } from './nxn.js';
 import { arrowsFor } from './arrows.js';
@@ -234,7 +235,8 @@ export function createView(canvas, hooks = {}) {
       if (prog >= 1) buildAnim = null; else building = true;
     }
     for (const g of cubies) {
-      const c = g.userData.c;
+      const c = g.userData.pos || g.userData.c;
+      if (g.userData.quat) g.quaternion.copy(g.userData.quat);
       if (building) {
         const delay = g.userData.stagger || 0;
         const lt = clamp((prog - delay) / Math.max(0.25, 1 - delay), 0, 1);
@@ -255,6 +257,7 @@ export function createView(canvas, hooks = {}) {
     for (const c of cubies) c.parent && c.parent.remove(c);
     pivot.quaternion.identity();
     P = puz; dims = puz.dims || [puz.N, puz.N, puz.N]; N = Math.max(...dims); H = dims.map((d) => (d - 1) / 2);
+    if (puz.tower) return buildTower(animateIntro);
     cubies = []; tiles = new Array(P.SIZE);
     const tScale = currentFinish === 'stickerless' ? 1.085 : 1.0;
     for (let i = 0; i < dims[0]; i++) for (let j = 0; j < dims[1]; j++) for (let k = 0; k < dims[2]; k++) {
@@ -290,6 +293,84 @@ export function createView(canvas, hooks = {}) {
     }
     if (width > 1) resize();
     rebuildSliceBand();
+  }
+
+  // ---- the 2x2x4 tower: 16 real pieces that leave the box ----
+  let towerTiles = []; // per piece: [{ tile, facelet, color }]
+  function buildTower(animateIntro = false) {
+    cubies = []; tiles = new Array(P.SIZE); towerTiles = [];
+    const tScale = currentFinish === 'stickerless' ? 1.085 : 1.0;
+    for (const piece of P.PIECES) {
+      const c = piece.home.map((v) => v / 2);
+      const g = new T.Group();
+      g.position.set(...c);
+      g.userData.c = c;
+      g.userData.pos = [...c];
+      g.userData.coord = [...piece.home];
+      g.userData.pieceId = piece.id;
+      g.userData.quat = new T.Quaternion();
+      g.userData.stagger = Math.min(0.32, Math.hypot(c[0], c[1], c[2]) * 0.09);
+      const body = new T.Mesh(bodyGeo, bodyMat);
+      body.userData.pieceId = piece.id;
+      g.add(body);
+      const list = [];
+      for (const st of piece.stickers) {
+        const tile = new T.Mesh(tileGeo, tileMats[st.color]);
+        tile.position.set(st.n[0], st.n[1], st.n[2]).multiplyScalar(BODY / 2);
+        tile.quaternion.setFromUnitVectors(zAxis, new T.Vector3(st.n[0], st.n[1], st.n[2]));
+        tile.scale.set(tScale, tScale, 1);
+        tile.userData.pieceId = piece.id;
+        const face = NORMALS.findIndex((n) => n[0] === st.n[0] && n[1] === st.n[1] && n[2] === st.n[2]);
+        const facelet = P.faceletAtView(c, face);
+        tiles[facelet] = tile;
+        list.push({ tile, facelet, color: st.color });
+        g.add(tile);
+      }
+      towerTiles[piece.id] = list;
+      root.add(g); cubies.push(g);
+    }
+    hitBox.geometry.dispose();
+    hitBox.geometry = new T.BoxGeometry(...dims);
+    hitBox.updateMatrixWorld();
+    shadow.scale.setScalar(N / 3); shadow.position.y = -2.3 * (N / 3);
+    stageRing.scale.setScalar(N / 3); stageRing.position.y = -2.32 * (N / 3);
+    shownF = P.solvedState(); shownMask = new Uint8Array(P.STATE_SIZE);
+    if (animateIntro && !prefersReducedMotion()) buildAnim = { t0: performance.now(), dur: 440 };
+    else { buildAnim = null; positionCubies(performance.now()); }
+    if (width > 1) resize();
+    rebuildSliceBand();
+  }
+  /** Place tower pieces from an encoded state (64 bytes), or paint a draft (40 facelets). */
+  function paintTower(f, mask) {
+    shownF = f; shownMask = mask;
+    if (f.length === P.SIZE) {
+      // painting draft: box shape, colours from the draft
+      for (const g of cubies) {
+        g.userData.pos = [...g.userData.c];
+        g.userData.coord = g.userData.c.map((v) => Math.round(v * 2));
+        g.userData.quat.identity();
+        g.position.set(...g.userData.pos);
+        g.quaternion.identity();
+      }
+      for (const list of towerTiles) for (const { tile, facelet } of list) {
+        tile.material = f[facelet] > 5 ? blankMat : tileMats[f[facelet]];
+      }
+      return;
+    }
+    const pieces = P.decode(f);
+    for (const pc of pieces) {
+      const g = cubies[pc.id];
+      if (!g) continue;
+      g.userData.pos = pc.p.map((v) => v / 2);
+      g.userData.coord = [...pc.p];
+      const basis = new T.Matrix4().makeBasis(
+        new T.Vector3(...pc.o[0]), new T.Vector3(...pc.o[1]), new T.Vector3(...pc.o[2]),
+      );
+      g.userData.quat.setFromRotationMatrix(basis);
+      g.position.set(...g.userData.pos);
+      g.quaternion.copy(g.userData.quat);
+      for (const { tile, color } of towerTiles[pc.id]) tile.material = tileMats[color];
+    }
   }
 
   // ---- soft contact shadow + studio pedestal halo ring under the cube ----
@@ -614,6 +695,7 @@ export function createView(canvas, hooks = {}) {
   // ---- state ----
   let shownF = null, shownMask = null;
   function paint(f, mask) {
+    if (P && P.tower) return paintTower(f, mask);
     if (f.length !== tiles.length) return;
     shownF = f; shownMask = mask;
     for (let i = 0; i < tiles.length; i++) tiles[i].material = mask && mask[i] ? dimMat : f[i] > 5 ? blankMat : tileMats[f[i]];
@@ -919,7 +1001,7 @@ export function createView(canvas, hooks = {}) {
   /** Show sculpted 3D holographic arrows for the turn `move` (null hides them). Optional `badgeText` overrides the numeric badge (e.g. '1' for countdown). */
   function setHint(move, badgeText = null) {
     const nextBadge = badgeText != null ? String(badgeText) : null;
-    const nextKey = move ? `${move.name}|${move.axis}|${move.layers.join(',')}|${move.turns}|${nextBadge || ''}` : '';
+    const nextKey = move ? `${move.name}|${move.axis}|${move.layers.join(',')}|${move.turns}|${nextBadge || ''}|${P && P.tower && shownF && shownF.length === P.STATE_SIZE && !P.isInShape(shownF) ? 'out' : 'in'}` : '';
     if (nextKey === hintKey) return;
     hintKey = nextKey;
     hintMove = move || null;
@@ -931,7 +1013,7 @@ export function createView(canvas, hooks = {}) {
       const SW = 0.155, HW = 0.45, HL = 0.37;
       const badgeLabel = nextBadge || (Math.abs(move.turns) === 2 ? '2' : null);
 
-      if (move.isRotation) {
+      if (move.isRotation || (P.tower && shownF && shownF.length === P.STATE_SIZE && !P.isInShape(shownF))) {
         // Whole-cube rotation: sculpted violet-magenta 3D orbital halo ring circling OUTSIDE the entire cube
         const faceIdx = move.axis === 0 ? 1 : move.axis === 1 ? 0 : 2; // +X (R), +Y (U), +Z (F)
         const { n, up, right } = faceFrame(faceIdx), V = (v) => new T.Vector3(...v);
@@ -1095,6 +1177,12 @@ export function createView(canvas, hooks = {}) {
   let anim = null, idleWaiters = [];
   const axisVec = [new T.Vector3(1, 0, 0), new T.Vector3(0, 1, 0), new T.Vector3(0, 0, 1)];
   function grab(axis, layers) { for (const c of cubies) if (layers.includes(c.userData.c[axis])) pivot.add(c); }
+  function grabMove(move) {
+    if (P && P.tower && shownF && shownF.length === P.STATE_SIZE) {
+      const ids = new Set(P.movePieces(shownF, move.name));
+      for (const c of cubies) if (ids.has(c.userData.pieceId)) pivot.add(c);
+    } else grab(move.axis, move.layers);
+  }
   function release() {
     while (pivot.children.length) root.add(pivot.children[0]);
     pivot.quaternion.identity();
@@ -1106,7 +1194,7 @@ export function createView(canvas, hooks = {}) {
     const hurry = queue.length > 1 ? Math.max(0.3, 2.2 / (queue.length + 1)) : 1;
     const span = Math.abs(it.move.turns) === 2 ? 1.42 : 1;
     const dur = Math.max(1, it.duration * hurry * span);
-    grab(it.move.axis, it.move.layers);
+    grabMove(it.move);
     const useMagnetic = !prefersReducedMotion() && dur >= 105 && queue.length === 0;
     anim = { kind: 'move', it, axis: it.move.axis, from: 0, to: it.move.turns * HALF_PI, t0: performance.now(), dur, ease: useMagnetic ? easeMagnetic : easeInOut };
     hooks.onMoveStart && hooks.onMoveStart(it.move);
@@ -1144,7 +1232,7 @@ export function createView(canvas, hooks = {}) {
   /** Wiggle the layer of a move without turning it: "this one, this way". */
   function nudge(move) {
     if (anim || queue.length || drag) return;
-    grab(move.axis, move.layers);
+    grabMove(move);
     anim = { kind: 'nudge', axis: move.axis, amp: Math.sign(move.turns) * 0.32, t0: performance.now(), dur: 880 };
     invalidate();
   }
@@ -1153,6 +1241,7 @@ export function createView(canvas, hooks = {}) {
   let mode = 'turn', drag = null;
   const pointers = new Map();
   function pick(e) {
+    if (P && P.tower) return pickTower(e);
     const rect = canvas.getBoundingClientRect();
     ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
@@ -1164,9 +1253,42 @@ export function createView(canvas, hooks = {}) {
     const face = n[1] === 1 ? 0 : n[0] === 1 ? 1 : n[2] === 1 ? 2 : n[1] === -1 ? 3 : n[0] === -1 ? 4 : 5;
     return { n, na, c, point: hit.point.clone(), facelet: P.faceletAtView(c, face) };
   }
+  function pickTower(e) {
+    const rect = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    const hit = raycaster.intersectObjects(cubies, true)[0];
+    if (!hit) return null;
+    let g = hit.object;
+    while (g && g.userData.pieceId == null) g = g.parent;
+    if (!g) return null;
+    const piece = cubies.find((c) => c.userData.pieceId === g.userData.pieceId);
+    if (!piece) return null;
+    const nrm = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+    const n = [Math.round(nrm.x), Math.round(nrm.y), Math.round(nrm.z)];
+    const na = n[0] ? 0 : n[1] ? 1 : 2;
+    const face = n[1] === 1 ? 0 : n[0] === 1 ? 1 : n[2] === 1 ? 2 : n[1] === -1 ? 3 : n[0] === -1 ? 4 : 5;
+    const c = [...piece.userData.pos];
+    return {
+      n, na, c, point: hit.point.clone(), pieceId: piece.userData.pieceId,
+      coord: [...piece.userData.coord], facelet: P.faceletAtView(c, face),
+    };
+  }
   const toScreen = (v) => { const p = v.clone().project(camera); return [(p.x * 0.5 + 0.5) * width, (-p.y * 0.5 + 0.5) * height]; };
 
-  function beginTurn(g, dx, dy) {
+  /** Angle of the pointer ray around an axis through the centre, or null if it can't be read. */
+  function pointerAngle(e, axis) {
+    const rect = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    const plane = new T.Plane(axisVec[axis], 0);
+    const pt = new T.Vector3();
+    if (!raycaster.ray.intersectPlane(plane, pt)) return null;
+    const u = axisVec[(axis + 1) % 3], v = axisVec[(axis + 2) % 3];
+    if (Math.hypot(pt.dot(u), pt.dot(v)) < 0.25) return null;
+    return Math.atan2(pt.dot(v), pt.dot(u));
+  }
+  function beginTurn(g, dx, dy, e) {
     const cand = [0, 1, 2].filter((k) => k !== g.hit.na).map((k) => {
       const a = toScreen(g.hit.point), b = toScreen(g.hit.point.clone().addScaledVector(axisVec[k], 0.5));
       const sx = b[0] - a[0], sy = b[1] - a[1], len = Math.hypot(sx, sy) || 1;
@@ -1176,18 +1298,31 @@ export function createView(canvas, hooks = {}) {
     const axis = 3 - g.hit.na - t.k;
     const nV = new T.Vector3(...g.hit.n), sign = Math.sign(nV.cross(axisVec[t.k]).getComponent(axis)) || 1;
     const layer = g.hit.c[axis];
-    grab(axis, P.dragLayers ? P.dragLayers(axis, layer) : [layer]);
-    drag = { type: 'turn', axis, layer, sign, t, x0: g.x0, y0: g.y0, angle: 0 };
+    let base = null, coord = null;
+    if (P.tower && shownF && shownF.length === P.STATE_SIZE && g.hit.coord) {
+      coord = g.hit.coord[axis];
+      const name = P.dragMove(shownF, axis, coord, 1) || P.dragMove(shownF, axis, coord, -1);
+      base = name ? name.replace(/['2]$/, '') : null;
+      if (base) grabMove(P.MOVES[base]);
+    } else {
+      grab(axis, P.dragLayers ? P.dragLayers(axis, layer) : [layer]);
+    }
+    drag = { type: 'turn', axis, layer, sign, t, x0: g.x0, y0: g.y0, angle: 0, base, coord, lastA: e ? pointerAngle(e, axis) : null };
   }
   function endTurn() {
     const d = drag; drag = null;
     const mag = Math.abs(d.angle);
-    const half = P.halfOnly && P.halfOnly(d.axis); // the tower's long sides fit only after 180 degrees
-    const q = mag < (half ? 0.6 : 0.3) ? 0 : Math.sign(d.angle) * (half ? 2 : Math.max(1, Math.min(2, Math.round(mag / HALF_PI))));
+    const q = mag < 0.3 ? 0 : Math.sign(d.angle) * Math.max(1, Math.min(2, Math.round(mag / HALF_PI)));
     const to = q * HALF_PI;
     anim = {
       kind: 'settle', axis: d.axis, from: d.angle, to, t0: performance.now(), dur: 70 + 150 * Math.min(1, Math.abs(to - d.angle) / HALF_PI), ease: easeOut,
-      done: () => { if (q !== 0 && hooks.onUserTurn) hooks.onUserTurn(P.turnName(d.axis, d.layer, q)); },
+      done: () => {
+        if (q === 0 || !hooks.onUserTurn) return;
+        if (P.tower && d.coord != null && shownF && shownF.length === P.STATE_SIZE) {
+          const name = P.dragMove(shownF, d.axis, d.coord, q);
+          if (name) hooks.onUserTurn(name);
+        } else hooks.onUserTurn(P.turnName(d.axis, d.layer, q));
+      },
     };
     invalidate();
   }
@@ -1246,11 +1381,21 @@ export function createView(canvas, hooks = {}) {
       const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
       if (Math.hypot(dx, dy) < 7) return;
       if (drag.type === 'tap') drag = { type: 'orbit', x: e.clientX, y: e.clientY };
-      else beginTurn(drag, dx, dy);
+      else beginTurn(drag, dx, dy, e);
     }
     if (drag.type === 'turn') {
-      const along = (e.clientX - drag.x0) * drag.t.ux + (e.clientY - drag.y0) * drag.t.uy;
-      drag.angle = clamp((drag.sign * along) / drag.t.pxPerUnit / 1.25, -Math.PI, Math.PI);
+      const a = P.tower ? pointerAngle(e, drag.axis) : null;
+      if (a != null && drag.lastA != null) {
+        let da = a - drag.lastA;
+        while (da > Math.PI) da -= 2 * Math.PI;
+        while (da < -Math.PI) da += 2 * Math.PI;
+        drag.angle = clamp(drag.angle + da, -Math.PI, Math.PI);
+        drag.lastA = a;
+      } else {
+        if (a != null) drag.lastA = a;
+        const along = (e.clientX - drag.x0) * drag.t.ux + (e.clientY - drag.y0) * drag.t.uy;
+        drag.angle = clamp((drag.sign * along) / drag.t.pxPerUnit, -Math.PI, Math.PI);
+      }
       pivot.quaternion.setFromAxisAngle(axisVec[drag.axis], drag.angle);
       invalidate();
     } else if (drag.type === 'orbit') {

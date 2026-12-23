@@ -787,5 +787,14 @@
  "The four sides have only two pairs of opposite colors.": "للجوانب الأربعة زوجان فقط من الألوان المتقابلة.",
  "This side color already has all of its {n} stickers. Erase one first.": "كل ملصقات لون الجانب هذا ({n}) مستخدمة. امسح واحدًا أولًا.",
  "Some piece appears twice or does not exist. Check the painting.": "توجد قطعة مكررة أو غير موجودة. تحقق من التلوين.",
- "All {n} stickers of this color are already used. Erase one first.": "كل ملصقات هذا اللون ({n}) مستخدمة. امسح واحدًا أولًا."
+ "All {n} stickers of this color are already used. Erase one first.": "كل ملصقات هذا اللون ({n}) مستخدمة. امسح واحدًا أولًا.",
+ "Sides": "الجوانب",
+ "Upper inner layer": "الطبقة الداخلية العلوية",
+ "Lower inner layer": "الطبقة الداخلية السفلية",
+ "That layer is locked while the tower is out of shape. Turn a central layer first.": "هذه الطبقة مقفلة بينما البرج خارج شكله. أدر طبقة مركزية أولًا.",
+ "Restores the tower shape first, then solves it. The first time takes a few seconds.": "يعيد شكل البرج أولًا ثم يحله. في المرة الأولى يستغرق بضع ثوانٍ.",
+ "Back to tower shape": "العودة إلى شكل البرج",
+ "Shape-shift": "تغيير الشكل",
+ "That scramble shape-shifts the tower, so it is loaded in Play instead of the painting screen.": "هذا الخلط يغيّر شكل البرج، لذا يُحمَّل في اللعب بدل شاشة التلوين.",
+ "That painting is not a real tower position.": "هذا التلوين ليس وضعًا حقيقيًا للبرج."
 }

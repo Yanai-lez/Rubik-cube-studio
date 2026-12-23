@@ -8,20 +8,48 @@ import * as two from './solve2.js';
 import * as four from './solve4.js';
 import { solveBig } from './solve-big.js';
 import { TOWER } from './tower-puzzle.js';
-import { solveCuboidShort } from './solve-cuboid.js';
+import { solveCuboid, solveCuboidShort } from './solve-cuboid.js';
 import { warmOptimal } from './cuboid-optimal.js';
 import { heldName } from './tower-state.js';
 
-function solveTower(f, t0) {
-  if (TOWER.isSolved(f)) return { ok: true, stages: [], moves: [], ms: 0 };
-  const model = TOWER.toModel(f);
-  if (model.error) return { ok: false, error: model.error };
+function solveTower(input, t0) {
+  // Accept an encoded piece state, or 40 painted facelets from older callers.
+  let state = input;
+  if (input.length === TOWER.SIZE) {
+    state = TOWER.fromFacelets(input);
+    if (!state) return { ok: false, error: 'This position is impossible on a real tower. Check the painting (two squares are probably swapped).' };
+  }
+  if (TOWER.isSolved(state)) return { ok: true, stages: [], moves: [], ms: 0 };
   try {
-    const res = solveCuboidShort(model.state, 15000);
+    const stages = [];
+    let current = state;
+    if (!TOWER.isInShape(current)) {
+      const restore = TOWER.shapeRestore(current);
+      if (!restore) throw new Error('could not restore the tower shape');
+      stages.push({ id: 'shape', label: 'Back to tower shape', moves: restore });
+      current = TOWER.applyAll(current, restore);
+    }
+    const f = TOWER.facelets(current);
+    if (!f) throw new Error('tower is in shape but its bars are not built');
+    const model = TOWER.toModel(f);
+    if (model.error) return { ok: false, error: model.error };
+    // The legacy solver is optimal only inside the box; after a shape restore the
+    // layered route is plenty and much faster than proving optimality.
+    const res = stages.length
+      ? { moves: solveCuboid(model.state), optimal: false }
+      : solveCuboidShort(model.state, 15000);
     const moves = TOWER.parseAlg(res.moves.map(heldName).join(' ')).moves;
-    if (moves.length !== res.moves.length || !TOWER.isSolved(TOWER.applyAll(f, moves))) throw new Error('tower check failed');
-    const label = res.optimal ? 'Shortest route found' : 'Route found';
-    return { ok: true, stages: [{ id: 'solution', label, moves }], moves, ms: performance.now() - t0 };
+    if (moves.length !== res.moves.length) throw new Error('tower check failed');
+    stages.push({ id: 'solution', label: res.optimal ? 'Shortest route found' : 'Route found', moves });
+    const all = stages.flatMap((st) => st.moves);
+    // Every step must be legal where it is played, and the end must be solved.
+    let check = state;
+    for (const n of all) {
+      if (!TOWER.isLegal(check, n)) throw new Error('tower check failed: ' + n + ' is locked there');
+      check = TOWER.apply(check, n);
+    }
+    if (!TOWER.isSolved(check)) throw new Error('tower check failed');
+    return { ok: true, stages, moves: all, ms: performance.now() - t0 };
   } catch (_) {
     return { ok: false, error: 'This position is impossible on a real tower. Check the painting (two squares are probably swapped).' };
   }
@@ -57,7 +85,7 @@ function check3(f3) {
  */
 export function solveCube(facelets, opts = {}) {
   const f = Uint8Array.from(facelets);
-  if (f.length === TOWER.SIZE) return solveTower(f, performance.now());
+  if (opts.size === TOWER.N || f.length === TOWER.STATE_SIZE || f.length === TOWER.SIZE) return solveTower(f, performance.now());
   const N = f.length === 24 ? 2 : f.length === 96 ? 4 : f.length === 150 ? 5 : f.length === 216 ? 6 : 3;
   const P = puzzle(N);
   const t0 = performance.now();
