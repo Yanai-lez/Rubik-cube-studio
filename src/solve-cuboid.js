@@ -21,6 +21,7 @@
 // The solution is not short (typically ~80 moves); it is meant to always work.
 
 import { STICKERS, MOVES, applyAll, isSolved } from './cuboid.js';
+import { solveOptimalPieces } from './cuboid-optimal.js';
 
 // Canonical move names (MOVES also carries R/L/U/D aliases of the half turns).
 const NAMES = ['F', "F'", 'F2', 'B', "B'", 'B2', 'Fw', "Fw'", 'Fw2', 'Bw', "Bw'", 'Bw2', 'R2', 'L2', 'U2', 'D2'];
@@ -55,17 +56,17 @@ const MOVE_PERM = Object.fromEntries(NAMES.map((m) => [m, piecePermOfSeq([m])]))
 // generatorsFor(): it must be a single 3-cycle inside its group, fixing the
 // other group piece for piece. E.g. the first is [R2 F R2, B] written out.
 const END_ALGS = [
-  ['R2', 'F', 'R2', 'B', 'R2', "B'", 'R2', "F'"],
-  ['R2', "F'", 'R2', "B'", 'R2', 'B', 'R2', 'F'],
-  ['L2', 'F', 'R2', "F'", 'L2', 'F', 'R2', "F'"],
-  ['U2', 'F', 'U2', 'B', 'U2', "B'", 'U2', "F'"],
-  ['D2', 'F', 'U2', "F'", 'D2', 'F', 'U2', "F'"],
+  ['R2', "F'", 'R2', 'B', 'R2', "B'", 'R2', 'F'],
+  ['R2', 'F', 'R2', "B'", 'R2', 'B', 'R2', "F'"],
+  ['L2', "F'", 'R2', 'F', 'L2', "F'", 'R2', 'F'],
+  ['U2', "F'", 'U2', 'B', 'U2', "B'", 'U2', 'F'],
+  ['D2', "F'", 'U2', 'F', 'D2', "F'", 'U2', 'F'],
 ];
 const MID_ALGS = [
-  ['F', 'R2', "F'", 'Fw', 'L2', "Fw'", 'F', 'R2', "F'", 'Fw', 'L2', "Fw'"],
-  ['F', 'R2', "F'", "Fw'", 'U2', 'Fw', 'F', 'R2', "F'", "Fw'", 'U2', 'Fw'],
-  ['F', 'L2', "F'", 'Fw', 'R2', "Fw'", 'F', 'L2', "F'", 'Fw', 'R2', "Fw'"],
-  ['F', 'L2', "F'", "Fw'", 'D2', 'Fw', 'F', 'L2', "F'", "Fw'", 'D2', 'Fw'],
+  ["F'", 'R2', 'F', "Fw'", 'L2', 'Fw', "F'", 'R2', 'F', "Fw'", 'L2', 'Fw'],
+  ["F'", 'R2', 'F', 'Fw', 'U2', "Fw'", "F'", 'R2', 'F', 'Fw', 'U2', "Fw'"],
+  ["F'", 'L2', 'F', "Fw'", 'R2', 'Fw', "F'", 'L2', 'F', "Fw'", 'R2', 'Fw'],
+  ["F'", 'L2', 'F', 'Fw', 'D2', "Fw'", "F'", 'L2', 'F', 'Fw', 'D2', "Fw'"],
 ];
 
 /**
@@ -151,7 +152,8 @@ function getTables() {
 }
 
 // Colour index -> [axis, sign], matching FACE_NAMES order R, L, U, D, F, B.
-const COLOUR_AXIS_SIGN = [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]];
+// Colour order U R F D L B → [axis, sign] of that face's normal.
+const COLOUR_AXIS_SIGN = [[1, 1], [0, 1], [2, 1], [1, -1], [0, -1], [2, -1]];
 const PIECE_BY_HOME = new Map(PIECES.map((p, i) =>
   [`${Math.sign(p.p[0])},${Math.sign(p.p[1])},${Math.sign(p.p[2])},${Math.abs(p.p[2])}`, i]));
 
@@ -263,4 +265,22 @@ export function solveCuboid(state) {
     throw new Error('invalid cuboid state: position is not reachable');
   }
   return result;
+}
+
+/** Where each piece of the state sits, per group: where[group][homeSlot] = current slot. */
+function whereOf(state) {
+  const at = pieceAtPosition(state);
+  return [END_POSITIONS, MID_POSITIONS].map((g) => {
+    const where = [];
+    g.forEach((pos, slot) => { where[g.indexOf(at[pos])] = slot; });
+    return where;
+  });
+}
+
+/** Fewest-turn solution when it can be found in time, otherwise the layered one. */
+export function solveCuboidShort(state, limitMs = 8000) {
+  const layered = solveCuboid(state); // also rejects unreachable states
+  const best = solveOptimalPieces(whereOf(state), limitMs);
+  if (best && isSolved(applyAll(state, best))) return { moves: best, optimal: true };
+  return { moves: layered, optimal: false };
 }

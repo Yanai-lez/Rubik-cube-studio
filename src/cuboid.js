@@ -6,7 +6,8 @@
 // for a full long side (R, L, U, D). Their inverses and the two-slab versions (Fw, Bw) round it out.
 
 export const DIMS = [2, 2, 4];
-export const FACE_NORMALS = { R: [1, 0, 0], L: [-1, 0, 0], U: [0, 1, 0], D: [0, -1, 0], F: [0, 0, 1], B: [0, 0, -1] };
+// Key order is the app's colour order (white, red, green, yellow, orange, blue).
+export const FACE_NORMALS = { U: [0, 1, 0], R: [1, 0, 0], F: [0, 0, 1], D: [0, -1, 0], L: [-1, 0, 0], B: [0, 0, -1] };
 export const FACE_NAMES = Object.keys(FACE_NORMALS);
 const pos = (i, dim) => 2 * i - (dim - 1); // doubled coordinate for index i on an axis of length dim
 
@@ -57,9 +58,9 @@ function moveMap(axis, slab, turns) {
 
 const zEnd = (z) => [pos(z, 4)];
 export const MOVES = {
-  F: moveMap(2, zEnd(3), 1), F2: moveMap(2, zEnd(3), 2), "F'": moveMap(2, zEnd(3), 3),
+  F: moveMap(2, zEnd(3), 3), F2: moveMap(2, zEnd(3), 2), "F'": moveMap(2, zEnd(3), 1),
   B: moveMap(2, zEnd(0), 1), B2: moveMap(2, zEnd(0), 2), "B'": moveMap(2, zEnd(0), 3),
-  Fw: moveMap(2, [pos(3, 4), pos(2, 4)], 1), Fw2: moveMap(2, [pos(3, 4), pos(2, 4)], 2), "Fw'": moveMap(2, [pos(3, 4), pos(2, 4)], 3),
+  Fw: moveMap(2, [pos(3, 4), pos(2, 4)], 3), Fw2: moveMap(2, [pos(3, 4), pos(2, 4)], 2), "Fw'": moveMap(2, [pos(3, 4), pos(2, 4)], 1),
   Bw: moveMap(2, [pos(0, 4), pos(1, 4)], 1), Bw2: moveMap(2, [pos(0, 4), pos(1, 4)], 2), "Bw'": moveMap(2, [pos(0, 4), pos(1, 4)], 3),
   R2: moveMap(0, [pos(1, 2)], 2), L2: moveMap(0, [pos(0, 2)], 2),
   U2: moveMap(1, [pos(1, 2)], 2), D2: moveMap(1, [pos(0, 2)], 2),
