@@ -751,7 +751,7 @@ const QUICK_SEQS = {
   4: [['Sexy', "R U R' U'"], ['Checker', 'R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2'], ['PLL Parity', '2R2 U2 2R2 Uw2 2R2 Uw2']],
   5: [['Sexy', "R U R' U'"], ['Checker', 'R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2']],
   6: [['Sexy', "R U R' U'"], ['Checker', 'R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2']],
-  [TOWER_N]: [['Checker', 'R2 F2 U2 D2 R2 F2'], ['Shape-shift', "R Uw F' Dw"], ['Sexy', "R Uw R' Uw'"]],
+  [TOWER_N]: [['Checker', 'R2 F2 U2 D2 R2 F2'], ['Shape-shift', "R Uw F' Dw"], ['Side swap', "R Uw R' Uw'"]],
 };
 function renderPad() {
   const P = main.P, pad = $('pad');
