@@ -284,7 +284,7 @@ test('camera: reads every sticker of a scanned cube in fair and uneven light', (
 
 test('camera: the scan instructions show each side the way the app expects it', () => {
   // turning the cube as the instructions say must put exactly faceGrid(step) in front of the camera
-  const physical = [[], ['y'], ['y'], ['y'], ['y', "x'"], ["x'", "x'"]];
+  const physical = [[], ["y'"], ["y'"], ["y'"], ["y'", "x'"], ["x'", "x'"]]; // 'turn left' is y' in the model
   for (const N of [2, 3, 4]) {
     const P = puzzle(N);
     let g = Uint8Array.from({ length: 6 * N * N }, (_, i) => i);       // every sticker labelled with where it started
