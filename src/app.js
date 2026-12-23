@@ -1526,7 +1526,7 @@ function setSize(n) {
   cam.onSize();
 }
 function renderSizeSeg() {
-  for (const b of $('sizeSeg').children) b.setAttribute('aria-pressed', String(+b.dataset.size === main.P.N));
+  for (const b of $('sizeSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(+b.dataset.size === main.P.N));
 }
 
 function isDarkTheme() {
@@ -2072,10 +2072,12 @@ async function start(saved) {
     const gl = $('gl'), top = document.querySelector('.stage-top'), bottom = document.querySelector('.stage-bottom');
     if (!gl || !top || !bottom) return;
     if (phoneQuery && phoneQuery.matches) {
-      const t = top.offsetHeight, stage = $('stage');
+      // the header's lower padding is only its fading backdrop, so the cube may start inside it
+      const t = Math.max(0, top.offsetHeight - 16), stage = $('stage');
+      const b = bottom.offsetHeight > 120 ? 0 : bottom.offsetHeight - 10;
       gl.style.top = t + 'px';
       gl.style.bottom = 'auto';
-      gl.style.height = Math.max(40, stage.clientHeight - t) + 'px';
+      gl.style.height = Math.max(160, stage.clientHeight - t - b) + 'px';
     } else { gl.style.top = ''; gl.style.bottom = ''; gl.style.height = ''; }
   }
   fitCubeToStage();

@@ -1,6 +1,6 @@
-// 570cda59093e is replaced by build.mjs with a hash of the build.
+// 4bac06e35f03 is replaced by build.mjs with a hash of the build.
 const CACHE = 'cube-studio-__VERSION__', FONTS = 'cube-studio-fonts';
-const CORE = ['./', './index.html', './three.min.js', './fonts/rubik.woff2', './fonts/martian-wght.woff2', './fonts/martian-wdth.woff2', './manifest.webmanifest', './logo.svg', './icons/icon-192.png', './icons/icon-512.png'];
+const CORE = ['./', './index.html', './tower.html', './three.min.js', './fonts/rubik.woff2', './fonts/martian-wght.woff2', './fonts/martian-wdth.woff2', './manifest.webmanifest', './logo.svg', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => e.waitUntil(
   caches.open(CACHE).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
@@ -18,7 +18,7 @@ self.addEventListener('fetch', (e) => {
   } else if (url.origin === self.location.origin) {
     // Pages come from the network first so updates arrive; the cache is the offline copy.
     e.respondWith(req.mode === 'navigate'
-      ? fetch(req).catch(() => caches.match('./index.html', { cacheName: CACHE }))
+      ? fetch(req).catch(() => caches.match(url.pathname.endsWith('/tower.html') ? './tower.html' : './index.html', { cacheName: CACHE }))
       : caches.match(req, { cacheName: CACHE }).then((hit) => hit || fetch(req)));
   }
 });

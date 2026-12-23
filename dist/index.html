@@ -795,6 +795,23 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   .stage-mid, .brand-actions { pointer-events: auto; }
 }
 
+/* link to the 2×2×4 screen, beside the cube sizes; the row wraps instead of leaving the screen */
+.size-seg { flex-wrap: wrap; justify-content: center; }
+.size-seg .size-link { display: inline-flex; align-items: center; padding: 0 9px; border-radius: 999px; color: inherit; text-decoration: none; font: inherit; font-weight: 600; white-space: nowrap; }
+@media (max-width: 860px) { .size-seg { max-width: 100%; } .size-seg button, .size-seg .size-link { min-height: 40px; min-width: 40px; padding: 0 7px; } }
+
+/* Phones: two compact header rows (brand, then sizes), camera and state share the next one, and the
+   cube gets the space between the header and the toolbar. The big size label repeats the size buttons. */
+@media (max-width: 860px) and (orientation: portrait) {
+  #app { grid-template-rows: minmax(470px, 60%) minmax(0, 1fr); }
+  .stage-mid { display: contents; }
+  .size-seg { order: 1; flex: 1 0 100%; flex-wrap: nowrap; justify-content: space-between; }
+  .stage-top .cam-switch { order: 2; }
+  .stage-top .pill { order: 3; margin-inline-start: auto; }
+  .stage-bottom .readout { display: none; }
+  .stage-bottom { justify-content: center; }
+}
+
 </style>
 </head>
 <body>
@@ -818,6 +835,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
           <button type="button" data-size="4" aria-pressed="false" title="Revenge cube">4×4</button>
           <button type="button" data-size="5" aria-pressed="false" title="Professor cube">5×5</button>
           <button type="button" data-size="6" aria-pressed="false" title="Master cube">6×6</button>
+          <a class="size-link" href="./tower.html" data-no-i18n dir="ltr">2×2×4</a>
         </div>
         <label class="switch cam-switch" title="Use your webcam to scan your cube and follow your turns">
           <input type="checkbox" role="switch" id="camSwitch">
@@ -16286,7 +16304,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     cam.onSize();
   }
   function renderSizeSeg() {
-    for (const b of $("sizeSeg").children) b.setAttribute("aria-pressed", String(+b.dataset.size === main.P.N));
+    for (const b of $("sizeSeg").querySelectorAll("button")) b.setAttribute("aria-pressed", String(+b.dataset.size === main.P.N));
   }
   function isDarkTheme() {
     const attr = document.documentElement.getAttribute("data-theme");
@@ -17130,10 +17148,11 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const gl = $("gl"), top = document.querySelector(".stage-top"), bottom = document.querySelector(".stage-bottom");
       if (!gl || !top || !bottom) return;
       if (phoneQuery && phoneQuery.matches) {
-        const t = top.offsetHeight, stage = $("stage");
+        const t = Math.max(0, top.offsetHeight - 16), stage = $("stage");
+        const b = bottom.offsetHeight > 120 ? 0 : bottom.offsetHeight - 10;
         gl.style.top = t + "px";
         gl.style.bottom = "auto";
-        gl.style.height = Math.max(40, stage.clientHeight - t) + "px";
+        gl.style.height = Math.max(160, stage.clientHeight - t - b) + "px";
       } else {
         gl.style.top = "";
         gl.style.bottom = "";
