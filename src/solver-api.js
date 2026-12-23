@@ -6,6 +6,7 @@ import * as twophase from './twophase.js';
 import * as cfop from './cfop.js';
 import * as two from './solve2.js';
 import * as four from './solve4.js';
+import { solveBig } from './solve-big.js';
 
 /** Build the tables a size needs, so the first solve is quick. */
 export function warm(size = 3) {
@@ -36,7 +37,7 @@ function check3(f3) {
  */
 export function solveCube(facelets, opts = {}) {
   const f = Uint8Array.from(facelets);
-  const N = f.length === 24 ? 2 : f.length === 96 ? 4 : 3;
+  const N = f.length === 24 ? 2 : f.length === 96 ? 4 : f.length === 150 ? 5 : f.length === 216 ? 6 : 3;
   const P = puzzle(N);
   const t0 = performance.now();
   if (P.isSolved(f)) return { ok: true, stages: [], moves: [], ms: 0 };
@@ -46,6 +47,11 @@ export function solveCube(facelets, opts = {}) {
     let out;
     if (N === 2) out = two.solve2(f, { method: opts.method === 'layers' ? 'layers' : 'fewest', crossColor: opts.crossColor ?? 0 });
     else if (N === 3) out = solve3(f, opts);
+    else if (N >= 5) {
+      out = solveBig(N, f);
+      if (!out.ok) return { ok: false, error: out.error };
+      if (!P.isSolved(P.applyAll(f, out.moves))) throw new Error('big cube check failed');
+    }
     else {
       const red = four.reduce(f, { check3 });
       const f3 = four.to3x3(red.f);

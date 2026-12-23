@@ -74,7 +74,7 @@ function switchEl(label, checked, onchange, id) {
 }
 
 const P3 = puzzle(3);
-const SIZES = [2, 3, 4];
+const SIZES = [2, 3, 4, 5, 6];
 const zeros = (P) => new Uint8Array(P.SIZE);
 
 // ---------- settings ----------
@@ -719,11 +719,15 @@ const PAD_GROUPS = {
   2: [['Faces', 'U D L R F B'], ['Rotate', 'x y z']],
   3: [['Faces', 'U D L R F B'], ['Slices', 'M E S'], ['Wide', 'u d l r f b'], ['Rotate', 'x y z']],
   4: [['Faces', 'U D L R F B'], ['Wide', 'Uw Dw Lw Rw Fw Bw'], ['Inner', '2U 2D 2L 2R 2F 2B'], ['Slices', 'M E S'], ['Rotate', 'x y z']],
+  5: [['Faces', 'U D L R F B'], ['Wide', 'Uw Dw Lw Rw Fw Bw'], ['Inner', '2U 2D 2L 2R 2F 2B'], ['Deep', '3Uw 3Dw 3Lw 3Rw 3Fw 3Bw'], ['Slices', 'M E S'], ['Rotate', 'x y z']],
+  6: [['Faces', 'U D L R F B'], ['Wide', 'Uw Dw Lw Rw Fw Bw'], ['Inner', '2U 2D 2L 2R 2F 2B'], ['Deep', '3Uw 3Dw 3Lw 3Rw 3Fw 3Bw'], ['Slices', 'M E S'], ['Rotate', 'x y z']],
 };
 const QUICK_SEQS = {
   2: [['Sexy', "R U R' U'"], ['Sune', "R U R' U R U2 R'"], ['T-Perm', "R U R' U' R' F R2 U' R' U' R U R' F'"]],
   3: [['Sexy', "R U R' U'"], ['Sune', "R U R' U R U2 R'"], ['T-Perm', "R U R' U' R' F R2 U' R' U' R U R' F'"], ['Checker', 'M2 E2 S2'], ['Cube in Cube', "F L F U' R U F2 L2 U' L' B D' B' L2 U"]],
   4: [['Sexy', "R U R' U'"], ['Checker', 'R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2'], ['PLL Parity', '2R2 U2 2R2 Uw2 2R2 Uw2']],
+  5: [['Sexy', "R U R' U'"], ['Checker', 'R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2']],
+  6: [['Sexy', "R U R' U'"], ['Checker', 'R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2']],
 };
 function renderPad() {
   const P = main.P, pad = $('pad');
@@ -738,7 +742,7 @@ function renderPad() {
     }
     pad.append(row);
   }
-  $('algInput').placeholder = { 2: "R U R' U'  or  (R U R' U')3", 3: "R U R' U'  or  (R U R' U')3", 4: "Rw U2 2R' U2  or  (R U R' U')3" }[P.N];
+  $('algInput').placeholder = { 2: "R U R' U'  or  (R U R' U')3", 3: "R U R' U'  or  (R U R' U')3", 4: "Rw U2 2R' U2  or  (R U R' U')3", 5: "Rw U2 2R' 3Rw  or  (R U R' U')3", 6: "Rw U2 2R' 3Rw  or  (R U R' U')3" }[P.N] || "R U R' U'";
   const qs = $('quickSeqs');
   qs.innerHTML = '';
   for (const [name, seq] of QUICK_SEQS[P.N]) {
@@ -2068,10 +2072,10 @@ async function start(saved) {
     const gl = $('gl'), top = document.querySelector('.stage-top'), bottom = document.querySelector('.stage-bottom');
     if (!gl || !top || !bottom) return;
     if (phoneQuery && phoneQuery.matches) {
-      const t = top.offsetHeight, b = bottom.offsetHeight, stage = $('stage');
+      const t = top.offsetHeight, stage = $('stage');
       gl.style.top = t + 'px';
       gl.style.bottom = 'auto';
-      gl.style.height = Math.max(40, stage.clientHeight - t - b) + 'px';
+      gl.style.height = Math.max(40, stage.clientHeight - t) + 'px';
     } else { gl.style.top = ''; gl.style.bottom = ''; gl.style.height = ''; }
   }
   fitCubeToStage();
