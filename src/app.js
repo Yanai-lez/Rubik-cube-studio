@@ -751,7 +751,7 @@ const QUICK_SEQS = {
   4: [['Sexy', "R U R' U'"], ['Checker', 'R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2'], ['PLL Parity', '2R2 U2 2R2 Uw2 2R2 Uw2']],
   5: [['Sexy', "R U R' U'"], ['Checker', 'R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2']],
   6: [['Sexy', "R U R' U'"], ['Checker', 'R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2']],
-  [TOWER_N]: [['Checker', 'R2 F2 U2 D2 R2 F2'], ['Shape-shift', "R Uw F' Dw"], ['Side swap', "R Uw R' Uw'"]],
+  [TOWER_N]: [['Checker', 'R2 F2 U2 D2 R2 F2'], ['Shape-shift', "R Uw F' Dw"], ['Sexy', "R Uw R' Uw'"]],
 };
 function renderPad() {
   const P = main.P, pad = $('pad');
@@ -2025,7 +2025,8 @@ const cam = (() => {
     else if (scanning) {
       const step = SCAN_STEPS[Math.min(sc.step, 5)];
       title = `Scan · side ${Math.min(sc.step + 1, 6)} of 6`;
-      say = step.say;
+      const turnArrow = step.turn === 'y' ? '\u27f3 ' : step.turn === 'tip' ? '\u2913 ' : step.turn === 'tip2' ? '\u2913\u2913 ' : '';
+      say = (turnArrow ? `<span class="turn-arrow">${turnArrow}</span>` : '') + step.say;
       more = (sc.step === 0 && !sc.armed ? 'Fill the square with the side, stickers lined up with the grid. ' : '') + step.more + ' It is taken when you hold still.';
       dot = sc.still > 2 ? 'good' : 'warn';
       faces = SCAN_STEPS.map((_, k) => {
@@ -2034,6 +2035,7 @@ const cam = (() => {
         return el('figure', { class: k === sc.step ? 'now' : '' }, mini(cells || new Array(shape.cols * shape.rows).fill(null), shape.cols), el('figcaption', {}, String(k + 1)));
       });
       actions = [btn('Take this side', capture, 'sm primary'), btn('Back', back), btn('Cancel', cancelScan, 'sm quiet')];
+      actions[0].disabled = !(sc.live && sc.live.every((c) => c.sure >= 0.3));
       actions[1].disabled = !sc.caps.length;
     } else if (st.mode === 'setup') {
       title = 'Camera';
