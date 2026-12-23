@@ -804,5 +804,6 @@
  "Fix automatically": "Automatisch reparieren",
  "Press Take this side when you are ready.": "Drücke Diese Seite aufnehmen, wenn du bereit bist.",
  "Turn the whole cube to your right, so the side that was on your left now faces the camera.": "Drehe den ganzen Würfel nach rechts, sodass die Seite, die links war, jetzt zur Kamera zeigt.",
- "Keep the same side on top. Do not turn a layer, turn the whole cube.": "Behalte dieselbe Seite oben. Drehe keine Ebene, drehe den ganzen Würfel."
+ "Keep the same side on top. Do not turn a layer, turn the whole cube.": "Behalte dieselbe Seite oben. Drehe keine Ebene, drehe den ganzen Würfel.",
+ "Turn the whole cube to your left, so the side that was on your left now faces the camera.": "Drehe den ganzen Würfel nach links, sodass die Seite, die links war, jetzt zur Kamera zeigt."
 }

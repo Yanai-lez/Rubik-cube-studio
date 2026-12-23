@@ -804,5 +804,6 @@
  "Fix automatically": "תקן אוטומטית",
  "Press Take this side when you are ready.": "לחצו על צילום הצד הזה כשאתם מוכנים.",
  "Turn the whole cube to your right, so the side that was on your left now faces the camera.": "סובבו את כל הקובייה ימינה, כך שהצד שהיה משמאל יפנה עכשיו למצלמה.",
- "Keep the same side on top. Do not turn a layer, turn the whole cube.": "שמרו על אותו צד למעלה. אל תסובבו שכבה, סובבו את כל הקובייה."
+ "Keep the same side on top. Do not turn a layer, turn the whole cube.": "שמרו על אותו צד למעלה. אל תסובבו שכבה, סובבו את כל הקובייה.",
+ "Turn the whole cube to your left, so the side that was on your left now faces the camera.": "סובבו את כל הקובייה שמאלה, כך שהצד שהיה משמאל יפנה עכשיו למצלמה."
 }

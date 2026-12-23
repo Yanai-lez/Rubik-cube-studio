@@ -804,5 +804,6 @@
  "Fix automatically": "Corregir automáticamente",
  "Press Take this side when you are ready.": "Pulsa Capturar este lado cuando estés listo.",
  "Turn the whole cube to your right, so the side that was on your left now faces the camera.": "Gira todo el cubo a tu derecha, para que el lado que estaba a tu izquierda mire ahora a la cámara.",
- "Keep the same side on top. Do not turn a layer, turn the whole cube.": "Mantén el mismo lado arriba. No gires una capa, gira todo el cubo."
+ "Keep the same side on top. Do not turn a layer, turn the whole cube.": "Mantén el mismo lado arriba. No gires una capa, gira todo el cubo.",
+ "Turn the whole cube to your left, so the side that was on your left now faces the camera.": "Gira todo el cubo a tu izquierda, para que el lado que estaba a tu izquierda mire ahora a la cámara."
 }

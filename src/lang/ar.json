@@ -804,5 +804,6 @@
  "Fix automatically": "إصلاح تلقائي",
  "Press Take this side when you are ready.": "اضغط التقط هذا الجانب عندما تكون جاهزًا.",
  "Turn the whole cube to your right, so the side that was on your left now faces the camera.": "أدر المكعب كله إلى يمينك، بحيث يواجه الجانب الذي كان على يسارك الكاميرا الآن.",
- "Keep the same side on top. Do not turn a layer, turn the whole cube.": "حافظ على نفس الجانب في الأعلى. لا تدير طبقة، أدر المكعب كله."
+ "Keep the same side on top. Do not turn a layer, turn the whole cube.": "حافظ على نفس الجانب في الأعلى. لا تدير طبقة، أدر المكعب كله.",
+ "Turn the whole cube to your left, so the side that was on your left now faces the camera.": "أدر المكعب كله إلى يسارك، بحيث يواجه الجانب الذي كان على يسارك الكاميرا الآن."
 }
