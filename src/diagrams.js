@@ -22,10 +22,14 @@ export function netSVG({ n = 3, label = 'Unfolded cube map' } = {}) {
 }
 // The 2×2×4: two 2×2 ends and four tall sides (2 wide, 4 high), in URFDLB order like the facelets.
 function towerNet(label) {
-  const faces = [[20, 0, 2, 2], [40, 20, 2, 4], [20, 20, 2, 4], [20, 60, 2, 2], [0, 20, 2, 4], [60, 20, 2, 4]];
-  let s = `<svg class="net" data-n="224" viewBox="-1 -1 82 82" role="img" aria-label="${label}">`, i = 0;
-  for (const [x, y, cols, rows] of faces) {
-    for (let k = 0; k < cols * rows; k++, i++) s += `<rect class="s6" data-i="${i}" x="${x + (k % cols) * 9.6 + 0.4}" y="${y + ((k / cols) | 0) * 9.6 + 0.4}" width="8.8" height="8.8" rx="1.6"/>`;
+  // Four tall rectangles in a row; the two square ends above and below the second from the left.
+  const W = 8, H = 11, faces = [
+    [2 * W, 0, 2, 2, W, W], [4 * W, 2 * W, 2, 4, W, H], [2 * W, 2 * W, 2, 4, W, H],
+    [2 * W, 2 * W + 4 * H, 2, 2, W, W], [0, 2 * W, 2, 4, W, H], [6 * W, 2 * W, 2, 4, W, H],
+  ];
+  let s = `<svg class="net" data-n="224" viewBox="-1 -1 ${8 * W + 2} ${4 * W + 4 * H + 2}" role="img" aria-label="${label}">`, i = 0;
+  for (const [x, y, cols, rows, cw, ch] of faces) {
+    for (let k = 0; k < cols * rows; k++, i++) s += `<rect class="s6" data-i="${i}" x="${x + (k % cols) * cw + 0.4}" y="${y + ((k / cols) | 0) * ch + 0.4}" width="${cw - 0.8}" height="${ch - 0.8}" rx="1.6"/>`;
   }
   return s + '</svg>';
 }
