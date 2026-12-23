@@ -127,3 +127,12 @@ Wire¦תיל¦سلك¦Alambre¦Fil¦Draht
 Vertical stripes¦פסים אנכיים¦خطوط رأسية¦Rayas verticales¦Rayures verticales¦Senkrechte Streifen
 Twister¦מערבולת¦الإعصار¦Torbellino¦Tornade¦Wirbelsturm
 Headlights¦פנסים קדמיים¦المصابيح الأمامية¦Faros¦Phares¦Scheinwerfer
+Opening turns¦מהלכי פתיחה¦حركات البداية¦Giros iniciales¦Mouvements d’ouverture¦Eröffnungszüge
+Centres: white¦מרכזים: לבן¦المراكز: الأبيض¦Centros: blanco¦Centres : blanc¦Zentren: Weiß
+Centres: yellow¦מרכזים: צהוב¦المراكز: الأصفر¦Centros: amarillo¦Centres : jaune¦Zentren: Gelb
+Side centres¦מרכזי הצדדים¦مراكز الجوانب¦Centros laterales¦Centres latéraux¦Seitenzentren
+Last centres¦המרכזים האחרונים¦المراكز الأخيرة¦Últimos centros¦Derniers centres¦Letzte Zentren
+Pair the edges¦זיווג הקצוות¦مزاوجة الحواف¦Emparejar las aristas¦Apparier les arêtes¦Kanten paaren
+Pair the last edges¦זיווג הקצוות האחרונים¦مزاوجة الحواف الأخيرة¦Emparejar las últimas aristas¦Apparier les dernières arêtes¦Letzte Kanten paaren
+Parity: flip one edge¦פריטי: היפוך קצה¦التكافؤ: قلب حافة¦Paridad: girar una arista¦Parité : retourner une arête¦Parität: eine Kante kippen
+Parity: swap two edges¦פריטי: החלפת שני קצוות¦التكافؤ: تبديل حافتين¦Paridad: intercambiar dos aristas¦Parité : échanger deux arêtes¦Parität: zwei Kanten tauschen

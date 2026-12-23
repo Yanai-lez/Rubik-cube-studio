@@ -4379,20 +4379,166 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "cube3.cross": "White cross",
     "cube3.centres": "Centres"
   };
-  function solveBig(n, facelets) {
-    const P3 = puzzle(n);
-    const model = {
-      n,
-      facelets: () => Array.from(facelets, (v) => LETTERS[v].charCodeAt(0)).map((c) => String.fromCharCode(c))
+  var isRotation = (m) => /^[xyz]/.test(m);
+  var tools = /* @__PURE__ */ new Map();
+  function toolsFor(P3) {
+    if (tools.has(P3.N)) return tools.get(P3.N);
+    const n = P3.N, names = Object.keys(P3.MOVES);
+    const identity = Uint8Array.from({ length: P3.SIZE }, (_, i) => i);
+    const byDest = new Map(names.filter((m) => !isRotation(m)).map((m) => [P3.MOVES[m].dest.join(), m]));
+    const cache2 = /* @__PURE__ */ new Map();
+    const fold = (turned, m) => {
+      const key = turned.join(" ") + "|" + m;
+      if (!cache2.has(key)) {
+        let d = Array.from(identity);
+        const then = (dest) => {
+          d = d.map((at) => dest[at]);
+        };
+        turned.forEach((r) => then(P3.MOVES[r].dest));
+        then(P3.MOVES[m].dest);
+        turned.slice().reverse().forEach((r) => {
+          const inv = [];
+          P3.MOVES[r].dest.forEach((to, from) => {
+            inv[to] = from;
+          });
+          then(inv);
+        });
+        const found = byDest.get(d.join());
+        if (!found) throw new Error("no move for a turned " + m);
+        cache2.set(key, found);
+      }
+      return cache2.get(key);
     };
-    const res = guideBig(model);
-    if (!res.ok) return { ok: false, error: "The solver could not finish this state." };
-    const stages = res.steps.map((s) => ({
-      id: s.step,
-      label: LABELS[s.step] || s.step,
-      moves: s.parts.flatMap((p) => p.moves).map((m) => /^[xyz]/.test(m) ? m : canon(m, P3, n))
-    }));
-    return { ok: true, stages, moves: stages.flatMap((s) => s.moves) };
+    const axes = [0, 1, 2].map((axis) => {
+      const list = names.filter((m) => !isRotation(m) && P3.MOVES[m].axis === axis).map((m) => {
+        const v = new Array(n).fill(0);
+        for (const l of P3.MOVES[m].lidx) v[l] = (P3.MOVES[m].turns % 4 + 4) % 4;
+        return { m, v };
+      });
+      const code2 = (v) => v.reduce((c, x) => c * 4 + x, 0);
+      const best = /* @__PURE__ */ new Map([[0, []]]), queue = [new Array(n).fill(0)];
+      for (let h = 0; h < queue.length; h++) {
+        const from = queue[h], words = best.get(code2(from));
+        for (const { m, v } of list) {
+          const next = from.map((x, i) => (x + v[i]) % 4), c = code2(next);
+          if (!best.has(c)) {
+            best.set(c, [...words, m]);
+            queue.push(next);
+          }
+        }
+      }
+      return { vec: new Map(list.map((x) => [x.m, x.v])), best, code: code2 };
+    });
+    const t = { fold, axes };
+    tools.set(n, t);
+    return t;
+  }
+  function compress(P3, moves2) {
+    const { axes } = toolsFor(P3);
+    let out = moves2;
+    for (; ; ) {
+      const next = [];
+      for (let i = 0; i < out.length; ) {
+        const axis = P3.MOVES[out[i]].axis, a = axes[axis], sum = new Array(P3.N).fill(0);
+        let j = i;
+        for (; j < out.length && P3.MOVES[out[j]].axis === axis; j++) a.vec.get(out[j]).forEach((x, k) => {
+          sum[k] = (sum[k] + x) % 4;
+        });
+        const words = a.best.get(a.code(sum));
+        next.push(...words.length < j - i ? words : out.slice(i, j));
+        i = j;
+      }
+      if (next.length === out.length) return next;
+      out = next;
+    }
+  }
+  function reduction(P3, facelets) {
+    const n = P3.N;
+    const res = guideBig({ n, facelets: () => Array.from(facelets, (v) => LETTERS[v]) });
+    if (!res.ok) return null;
+    const { fold } = toolsFor(P3);
+    const turned = [], stages = [];
+    for (const s of res.steps) {
+      if (/^cube3\.|^big\.(as3|oll|pll)/.test(s.step)) break;
+      const moves2 = [];
+      for (const part of s.parts) for (const raw of part.moves) {
+        if (isRotation(raw)) turned.push(raw);
+        else moves2.push(fold(turned, canon(raw, P3, n)));
+      }
+      if (moves2.length) stages.push({ id: s.step, label: LABELS[s.step] || s.step, moves: compress(P3, moves2) });
+    }
+    return { stages, length: stages.reduce((sum, s) => sum + s.moves.length, 0) };
+  }
+  function to3x32(n, f) {
+    const at = [0, 1, n - 1], out = new Uint8Array(54);
+    for (let face = 0; face < 6; face++) for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) out[face * 9 + r * 3 + c] = f[face * n * n + at[r] * n + at[c]];
+    return out;
+  }
+  function problem3(f3) {
+    const c = normalize(f3);
+    if (!c) return "centres";
+    const kinds = analyze(c).problems.map((p) => p.kind);
+    return kinds.includes("flip") ? "flip" : kinds.includes("parity") ? "parity" : kinds[0] || null;
+  }
+  function parityAlg(n, kind) {
+    const half = n / 2;
+    const slices = (face, suffix) => Array.from({ length: half - 1 }, (_, i) => `${i + 2}${face}${suffix}`);
+    const uw = half === 2 ? "Uw2" : `${half}Uw2`;
+    const alg = kind === "flip" ? "r2 B2 U2 l U2 r' U2 r U2 F2 r F2 l' B2 r2" : "r2 U2 r2 w r2 w";
+    return alg.split(" ").flatMap((t) => {
+      if (t === "w") return [uw];
+      const m = /^([rl])(2|')?$/.exec(t);
+      return m ? slices(m[1].toUpperCase(), m[2] || "") : [t];
+    });
+  }
+  function finish(P3, facelets, red) {
+    const n = P3.N;
+    let f = facelets;
+    const stages = red.stages.slice();
+    for (const s of stages) f = P3.applyAll(f, s.moves);
+    for (let guard = 0; guard < 2; guard++) {
+      const kind = problem3(to3x32(n, f));
+      if (!kind) break;
+      if (n % 2 || kind !== "flip" && kind !== "parity") return null;
+      const moves3 = parityAlg(n, kind).map((m) => canon(m, P3, n));
+      stages.push({ id: "big." + kind, label: kind === "flip" ? LABELS["big.oll"] : LABELS["big.pll"], moves: moves3 });
+      f = P3.applyAll(f, moves3);
+    }
+    const f3 = to3x32(n, f);
+    if (!isSolved(f3)) {
+      if (problem3(f3)) return null;
+      stages.push({ id: "solution", label: "Finish as a 3×3", moves: solve(normalize(f3), { maxTime: 300 }) });
+    }
+    const moves2 = stages.flatMap((s) => s.moves);
+    if (!P3.isSolved(P3.applyAll(facelets, moves2))) return null;
+    return { stages, moves: moves2 };
+  }
+  function solveBig(n, facelets, { searchMs = 2500 } = {}) {
+    const P3 = puzzle(n);
+    const kicks = Object.keys(P3.MOVES).filter((m) => !isRotation(m));
+    const tries = [];
+    const deadline = Date.now() + searchMs;
+    let seed = 1;
+    const random = () => (seed = seed * 48271 % 2147483647) / 2147483647;
+    for (let i = 0; i < 2e3 && (i < 3 || Date.now() < deadline); i++) {
+      const kick = i ? Array.from({ length: 1 + i % 3 }, () => kicks[random() * kicks.length | 0]) : [];
+      const red = reduction(P3, P3.applyAll(facelets, kick));
+      if (!red) continue;
+      if (kick.length) red.stages.unshift({ id: "setup", label: "Opening turns", moves: kick });
+      tries.push({ ...red, length: red.length + kick.length });
+      if (tries.length > 40) {
+        tries.sort((a, b) => a.length - b.length);
+        tries.length = 8;
+      }
+    }
+    tries.sort((a, b) => a.length - b.length);
+    let best = null;
+    for (const red of tries.slice(0, 4)) {
+      const out = finish(P3, Uint8Array.from(facelets), red);
+      if (out && (!best || out.moves.length < best.moves.length)) best = out;
+    }
+    if (!best) return { ok: false, error: "The solver could not finish this state." };
+    return { ok: true, ...best };
   }
   var OPPOSITE = { U: "D", D: "U", R: "L", L: "R", F: "B", B: "F" };
   var invertSuffix = (x) => x === "" ? "'" : x === "'" ? "" : x;
@@ -4448,12 +4594,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         const red = reduce(f, { check3 });
         const f3 = to3x3(red.f);
         const s3 = isSolved(f3) ? { stages: [] } : solve32(f3, opts);
-        const finish = s3.stages.map((s) => ({
+        const finish2 = s3.stages.map((s) => ({
           ...s,
           moves: map3to4(s.moves),
           ...s.id === "solution" ? { label: "Finish as a 3×3", note: "Centres and edges now act like a 3×3’s. Kociemba’s two-phase search finishes it in about 20 turns." } : {}
         }));
-        const stages = [...red.stages, ...finish];
+        const stages = [...red.stages, ...finish2];
         out = { stages, moves: stages.flatMap((s) => s.moves) };
         if (!P3.isSolved(P3.applyAll(f, out.moves))) throw new Error("4x4 solver check failed");
       }
@@ -10085,20 +10231,166 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "cube3.cross": "White cross",
     "cube3.centres": "Centres"
   };
-  function solveBig(n, facelets) {
-    const P4 = puzzle(n);
-    const model = {
-      n,
-      facelets: () => Array.from(facelets, (v) => LETTERS[v].charCodeAt(0)).map((c) => String.fromCharCode(c))
+  var isRotation = (m) => /^[xyz]/.test(m);
+  var tools = /* @__PURE__ */ new Map();
+  function toolsFor(P4) {
+    if (tools.has(P4.N)) return tools.get(P4.N);
+    const n = P4.N, names = Object.keys(P4.MOVES);
+    const identity = Uint8Array.from({ length: P4.SIZE }, (_, i) => i);
+    const byDest = new Map(names.filter((m) => !isRotation(m)).map((m) => [P4.MOVES[m].dest.join(), m]));
+    const cache2 = /* @__PURE__ */ new Map();
+    const fold = (turned, m) => {
+      const key = turned.join(" ") + "|" + m;
+      if (!cache2.has(key)) {
+        let d = Array.from(identity);
+        const then = (dest) => {
+          d = d.map((at) => dest[at]);
+        };
+        turned.forEach((r) => then(P4.MOVES[r].dest));
+        then(P4.MOVES[m].dest);
+        turned.slice().reverse().forEach((r) => {
+          const inv = [];
+          P4.MOVES[r].dest.forEach((to, from) => {
+            inv[to] = from;
+          });
+          then(inv);
+        });
+        const found = byDest.get(d.join());
+        if (!found) throw new Error("no move for a turned " + m);
+        cache2.set(key, found);
+      }
+      return cache2.get(key);
     };
-    const res = guideBig(model);
-    if (!res.ok) return { ok: false, error: "The solver could not finish this state." };
-    const stages = res.steps.map((s) => ({
-      id: s.step,
-      label: LABELS[s.step] || s.step,
-      moves: s.parts.flatMap((p) => p.moves).map((m) => /^[xyz]/.test(m) ? m : canon(m, P4, n))
-    }));
-    return { ok: true, stages, moves: stages.flatMap((s) => s.moves) };
+    const axes = [0, 1, 2].map((axis) => {
+      const list = names.filter((m) => !isRotation(m) && P4.MOVES[m].axis === axis).map((m) => {
+        const v = new Array(n).fill(0);
+        for (const l of P4.MOVES[m].lidx) v[l] = (P4.MOVES[m].turns % 4 + 4) % 4;
+        return { m, v };
+      });
+      const code2 = (v) => v.reduce((c, x) => c * 4 + x, 0);
+      const best = /* @__PURE__ */ new Map([[0, []]]), queue = [new Array(n).fill(0)];
+      for (let h = 0; h < queue.length; h++) {
+        const from = queue[h], words = best.get(code2(from));
+        for (const { m, v } of list) {
+          const next = from.map((x, i) => (x + v[i]) % 4), c = code2(next);
+          if (!best.has(c)) {
+            best.set(c, [...words, m]);
+            queue.push(next);
+          }
+        }
+      }
+      return { vec: new Map(list.map((x) => [x.m, x.v])), best, code: code2 };
+    });
+    const t = { fold, axes };
+    tools.set(n, t);
+    return t;
+  }
+  function compress(P4, moves2) {
+    const { axes } = toolsFor(P4);
+    let out = moves2;
+    for (; ; ) {
+      const next = [];
+      for (let i = 0; i < out.length; ) {
+        const axis = P4.MOVES[out[i]].axis, a = axes[axis], sum = new Array(P4.N).fill(0);
+        let j = i;
+        for (; j < out.length && P4.MOVES[out[j]].axis === axis; j++) a.vec.get(out[j]).forEach((x, k) => {
+          sum[k] = (sum[k] + x) % 4;
+        });
+        const words = a.best.get(a.code(sum));
+        next.push(...words.length < j - i ? words : out.slice(i, j));
+        i = j;
+      }
+      if (next.length === out.length) return next;
+      out = next;
+    }
+  }
+  function reduction(P4, facelets) {
+    const n = P4.N;
+    const res = guideBig({ n, facelets: () => Array.from(facelets, (v) => LETTERS[v]) });
+    if (!res.ok) return null;
+    const { fold } = toolsFor(P4);
+    const turned = [], stages = [];
+    for (const s of res.steps) {
+      if (/^cube3\.|^big\.(as3|oll|pll)/.test(s.step)) break;
+      const moves2 = [];
+      for (const part of s.parts) for (const raw of part.moves) {
+        if (isRotation(raw)) turned.push(raw);
+        else moves2.push(fold(turned, canon(raw, P4, n)));
+      }
+      if (moves2.length) stages.push({ id: s.step, label: LABELS[s.step] || s.step, moves: compress(P4, moves2) });
+    }
+    return { stages, length: stages.reduce((sum, s) => sum + s.moves.length, 0) };
+  }
+  function to3x32(n, f) {
+    const at = [0, 1, n - 1], out = new Uint8Array(54);
+    for (let face = 0; face < 6; face++) for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) out[face * 9 + r * 3 + c] = f[face * n * n + at[r] * n + at[c]];
+    return out;
+  }
+  function problem3(f3) {
+    const c = normalize(f3);
+    if (!c) return "centres";
+    const kinds = analyze(c).problems.map((p) => p.kind);
+    return kinds.includes("flip") ? "flip" : kinds.includes("parity") ? "parity" : kinds[0] || null;
+  }
+  function parityAlg(n, kind) {
+    const half = n / 2;
+    const slices = (face, suffix) => Array.from({ length: half - 1 }, (_, i) => `${i + 2}${face}${suffix}`);
+    const uw = half === 2 ? "Uw2" : `${half}Uw2`;
+    const alg = kind === "flip" ? "r2 B2 U2 l U2 r' U2 r U2 F2 r F2 l' B2 r2" : "r2 U2 r2 w r2 w";
+    return alg.split(" ").flatMap((t) => {
+      if (t === "w") return [uw];
+      const m = /^([rl])(2|')?$/.exec(t);
+      return m ? slices(m[1].toUpperCase(), m[2] || "") : [t];
+    });
+  }
+  function finish2(P4, facelets, red) {
+    const n = P4.N;
+    let f = facelets;
+    const stages = red.stages.slice();
+    for (const s of stages) f = P4.applyAll(f, s.moves);
+    for (let guard = 0; guard < 2; guard++) {
+      const kind = problem3(to3x32(n, f));
+      if (!kind) break;
+      if (n % 2 || kind !== "flip" && kind !== "parity") return null;
+      const moves3 = parityAlg(n, kind).map((m) => canon(m, P4, n));
+      stages.push({ id: "big." + kind, label: kind === "flip" ? LABELS["big.oll"] : LABELS["big.pll"], moves: moves3 });
+      f = P4.applyAll(f, moves3);
+    }
+    const f3 = to3x32(n, f);
+    if (!isSolved(f3)) {
+      if (problem3(f3)) return null;
+      stages.push({ id: "solution", label: "Finish as a 3×3", moves: solve(normalize(f3), { maxTime: 300 }) });
+    }
+    const moves2 = stages.flatMap((s) => s.moves);
+    if (!P4.isSolved(P4.applyAll(facelets, moves2))) return null;
+    return { stages, moves: moves2 };
+  }
+  function solveBig(n, facelets, { searchMs = 2500 } = {}) {
+    const P4 = puzzle(n);
+    const kicks = Object.keys(P4.MOVES).filter((m) => !isRotation(m));
+    const tries = [];
+    const deadline = Date.now() + searchMs;
+    let seed = 1;
+    const random = () => (seed = seed * 48271 % 2147483647) / 2147483647;
+    for (let i = 0; i < 2e3 && (i < 3 || Date.now() < deadline); i++) {
+      const kick = i ? Array.from({ length: 1 + i % 3 }, () => kicks[random() * kicks.length | 0]) : [];
+      const red = reduction(P4, P4.applyAll(facelets, kick));
+      if (!red) continue;
+      if (kick.length) red.stages.unshift({ id: "setup", label: "Opening turns", moves: kick });
+      tries.push({ ...red, length: red.length + kick.length });
+      if (tries.length > 40) {
+        tries.sort((a, b) => a.length - b.length);
+        tries.length = 8;
+      }
+    }
+    tries.sort((a, b) => a.length - b.length);
+    let best = null;
+    for (const red of tries.slice(0, 4)) {
+      const out = finish2(P4, Uint8Array.from(facelets), red);
+      if (out && (!best || out.moves.length < best.moves.length)) best = out;
+    }
+    if (!best) return { ok: false, error: "The solver could not finish this state." };
+    return { ok: true, ...best };
   }
   var OPPOSITE = { U: "D", D: "U", R: "L", L: "R", F: "B", B: "F" };
   var invertSuffix = (x) => x === "" ? "'" : x === "'" ? "" : x;
@@ -10146,12 +10438,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         const red = reduce(f, { check3 });
         const f3 = to3x3(red.f);
         const s3 = isSolved(f3) ? { stages: [] } : solve32(f3, opts);
-        const finish2 = s3.stages.map((s) => ({
+        const finish3 = s3.stages.map((s) => ({
           ...s,
           moves: map3to4(s.moves),
           ...s.id === "solution" ? { label: "Finish as a 3×3", note: "Centres and edges now act like a 3×3’s. Kociemba’s two-phase search finishes it in about 20 turns." } : {}
         }));
-        const stages = [...red.stages, ...finish2];
+        const stages = [...red.stages, ...finish3];
         out = { stages, moves: stages.flatMap((s) => s.moves) };
         if (!P4.isSolved(P4.applyAll(f, out.moves))) throw new Error("4x4 solver check failed");
       }
@@ -10542,6 +10834,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "Same case again": "אותו מקרה שוב",
     "Only ones I know": "רק מה שאני מכיר",
     "· {0}": "· {0}",
+    "Reduction: solve the centres, pair up the edges, then finish it like a 3×3. It takes a few hundred turns.": "רדוקציה: פותרים את המרכזים, מזווגים את הקצוות, ומסיימים כמו 3×3. זה לוקח כמה מאות מהלכים.",
     "The camera can’t be used while Cube Studio is shown inside another page, such as Claude’s viewer. Open the downloaded copy in Chrome or Edge to use it.": "אי אפשר להשתמש במצלמה כש־Cube Studio מוצג בתוך דף אחר. פתחו אותו ישירות ב־Chrome או Edge.",
     "Camera access was blocked. Allow the camera for this page in your browser’s site settings, then turn the switch on again.": "הגישה למצלמה נחסמה. אפשרו אותה בהגדרות האתר בדפדפן והפעילו שוב את המתג.",
     "No camera was found. Plug one in, then turn the switch on again.": "לא נמצאה מצלמה. חברו מצלמה והפעילו שוב את המתג.",
@@ -10818,6 +11111,15 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "Vertical stripes": "פסים אנכיים",
     Twister: "מערבולת",
     Headlights: "פנסים קדמיים",
+    "Opening turns": "מהלכי פתיחה",
+    "Centres: white": "מרכזים: לבן",
+    "Centres: yellow": "מרכזים: צהוב",
+    "Side centres": "מרכזי הצדדים",
+    "Last centres": "המרכזים האחרונים",
+    "Pair the edges": "זיווג הקצוות",
+    "Pair the last edges": "זיווג הקצוות האחרונים",
+    "Parity: flip one edge": "פריטי: היפוך קצה",
+    "Parity: swap two edges": "פריטי: החלפת שני קצוות",
     "Daisy method": "שיטת החיננית",
     "The easiest way to solve your very first Rubik’s cube. Build a Daisy, flip it into a White Cross, finish two layers, then solve the Yellow top step by step.": "הדרך הקלה ביותר לפתור את הקובייה הראשונה: בונים „חיננית”, הופכים לצלב לבן, משלימים שתי שכבות ופותרים את הצהוב צעד־צעד.",
     "Cube anatomy": "מבנה הקובייה",
@@ -11241,6 +11543,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "Same case again": "الحالة نفسها",
     "Only ones I know": "ما أعرفه فقط",
     "· {0}": "· {0}",
+    "Reduction: solve the centres, pair up the edges, then finish it like a 3×3. It takes a few hundred turns.": "الاختزال: حل المراكز ثم مزاوجة الحواف ثم الإنهاء مثل 3×3. يستغرق ذلك بضع مئات من الحركات.",
     "The camera can’t be used while Cube Studio is shown inside another page, such as Claude’s viewer. Open the downloaded copy in Chrome or Edge to use it.": "لا يمكن استخدام الكاميرا عند عرض Cube Studio داخل صفحة أخرى. افتحه مباشرة في Chrome أو Edge.",
     "Camera access was blocked. Allow the camera for this page in your browser’s site settings, then turn the switch on again.": "حُظر الوصول إلى الكاميرا. اسمح بها في إعدادات الموقع ثم شغّل المفتاح مجددًا.",
     "No camera was found. Plug one in, then turn the switch on again.": "لم يُعثر على كاميرا. وصّل واحدة ثم شغّل المفتاح.",
@@ -11517,6 +11820,15 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "Vertical stripes": "خطوط رأسية",
     Twister: "الإعصار",
     Headlights: "المصابيح الأمامية",
+    "Opening turns": "حركات البداية",
+    "Centres: white": "المراكز: الأبيض",
+    "Centres: yellow": "المراكز: الأصفر",
+    "Side centres": "مراكز الجوانب",
+    "Last centres": "المراكز الأخيرة",
+    "Pair the edges": "مزاوجة الحواف",
+    "Pair the last edges": "مزاوجة الحواف الأخيرة",
+    "Parity: flip one edge": "التكافؤ: قلب حافة",
+    "Parity: swap two edges": "التكافؤ: تبديل حافتين",
     "Daisy method": "طريقة الأقحوانة",
     "The easiest way to solve your very first Rubik’s cube. Build a Daisy, flip it into a White Cross, finish two layers, then solve the Yellow top step by step.": "أسهل طريقة لأول حل: ابنِ الأقحوانة، حوّلها إلى صليب أبيض، أكمل طبقتين ثم حل الأعلى الأصفر.",
     "Cube anatomy": "تشريح المكعب",
@@ -11940,6 +12252,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "Same case again": "Repetir caso",
     "Only ones I know": "Solo los que sé",
     "· {0}": "· {0}",
+    "Reduction: solve the centres, pair up the edges, then finish it like a 3×3. It takes a few hundred turns.": "Reducción: resuelve los centros, empareja las aristas y termina como un 3×3. Son unos cientos de giros.",
     "The camera can’t be used while Cube Studio is shown inside another page, such as Claude’s viewer. Open the downloaded copy in Chrome or Edge to use it.": "La cámara no funciona si Cube Studio se muestra dentro de otra página. Ábrelo directamente en Chrome o Edge.",
     "Camera access was blocked. Allow the camera for this page in your browser’s site settings, then turn the switch on again.": "Se bloqueó la cámara. Permítela en los ajustes del sitio y vuelve a activar el interruptor.",
     "No camera was found. Plug one in, then turn the switch on again.": "No se encontró cámara. Conecta una y vuelve a activar.",
@@ -12216,6 +12529,15 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "Vertical stripes": "Rayas verticales",
     Twister: "Torbellino",
     Headlights: "Faros",
+    "Opening turns": "Giros iniciales",
+    "Centres: white": "Centros: blanco",
+    "Centres: yellow": "Centros: amarillo",
+    "Side centres": "Centros laterales",
+    "Last centres": "Últimos centros",
+    "Pair the edges": "Emparejar las aristas",
+    "Pair the last edges": "Emparejar las últimas aristas",
+    "Parity: flip one edge": "Paridad: girar una arista",
+    "Parity: swap two edges": "Paridad: intercambiar dos aristas",
     "Daisy method": "Método de la margarita",
     "The easiest way to solve your very first Rubik’s cube. Build a Daisy, flip it into a White Cross, finish two layers, then solve the Yellow top step by step.": "La forma más fácil de resolver tu primer cubo: margarita, cruz blanca, dos capas y la cara amarilla.",
     "Cube anatomy": "Anatomía del cubo",
@@ -12639,6 +12961,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "Same case again": "Même cas",
     "Only ones I know": "Seulement ceux que je connais",
     "· {0}": "· {0}",
+    "Reduction: solve the centres, pair up the edges, then finish it like a 3×3. It takes a few hundred turns.": "Réduction : résolvez les centres, appariez les arêtes, puis terminez comme un 3×3. Cela prend quelques centaines de mouvements.",
     "The camera can’t be used while Cube Studio is shown inside another page, such as Claude’s viewer. Open the downloaded copy in Chrome or Edge to use it.": "La caméra est indisponible quand Cube Studio est affiché dans une autre page. Ouvrez-le directement dans Chrome ou Edge.",
     "Camera access was blocked. Allow the camera for this page in your browser’s site settings, then turn the switch on again.": "Accès à la caméra bloqué. Autorisez-la dans les réglages du site puis réactivez l'interrupteur.",
     "No camera was found. Plug one in, then turn the switch on again.": "Aucune caméra trouvée. Branchez-en une puis réactivez.",
@@ -12915,6 +13238,15 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "Vertical stripes": "Rayures verticales",
     Twister: "Tornade",
     Headlights: "Phares",
+    "Opening turns": "Mouvements d’ouverture",
+    "Centres: white": "Centres : blanc",
+    "Centres: yellow": "Centres : jaune",
+    "Side centres": "Centres latéraux",
+    "Last centres": "Derniers centres",
+    "Pair the edges": "Apparier les arêtes",
+    "Pair the last edges": "Apparier les dernières arêtes",
+    "Parity: flip one edge": "Parité : retourner une arête",
+    "Parity: swap two edges": "Parité : échanger deux arêtes",
     "Daisy method": "Méthode de la marguerite",
     "The easiest way to solve your very first Rubik’s cube. Build a Daisy, flip it into a White Cross, finish two layers, then solve the Yellow top step by step.": "La façon la plus simple pour un premier cube : marguerite, croix blanche, deux couches puis le dessus jaune.",
     "Cube anatomy": "Anatomie du cube",
@@ -13338,6 +13670,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "Same case again": "Gleicher Fall",
     "Only ones I know": "Nur bekannte Fälle",
     "· {0}": "· {0}",
+    "Reduction: solve the centres, pair up the edges, then finish it like a 3×3. It takes a few hundred turns.": "Reduktion: Zentren lösen, Kanten paaren und wie einen 3×3 beenden. Das sind einige Hundert Züge.",
     "The camera can’t be used while Cube Studio is shown inside another page, such as Claude’s viewer. Open the downloaded copy in Chrome or Edge to use it.": "Die Kamera geht nicht, wenn Cube Studio in einer anderen Seite angezeigt wird. Öffne es direkt in Chrome oder Edge.",
     "Camera access was blocked. Allow the camera for this page in your browser’s site settings, then turn the switch on again.": "Kamerazugriff blockiert. Erlaube ihn in den Website-Einstellungen und schalte erneut ein.",
     "No camera was found. Plug one in, then turn the switch on again.": "Keine Kamera gefunden. Schließe eine an und schalte erneut ein.",
@@ -13614,6 +13947,15 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "Vertical stripes": "Senkrechte Streifen",
     Twister: "Wirbelsturm",
     Headlights: "Scheinwerfer",
+    "Opening turns": "Eröffnungszüge",
+    "Centres: white": "Zentren: Weiß",
+    "Centres: yellow": "Zentren: Gelb",
+    "Side centres": "Seitenzentren",
+    "Last centres": "Letzte Zentren",
+    "Pair the edges": "Kanten paaren",
+    "Pair the last edges": "Letzte Kanten paaren",
+    "Parity: flip one edge": "Parität: eine Kante kippen",
+    "Parity: swap two edges": "Parität: zwei Kanten tauschen",
     "Daisy method": "Gänseblümchen-Methode",
     "The easiest way to solve your very first Rubik’s cube. Build a Daisy, flip it into a White Cross, finish two layers, then solve the Yellow top step by step.": "Der einfachste Weg zum ersten Würfel: Gänseblümchen, weißes Kreuz, zwei Schichten, dann Gelb.",
     "Cube anatomy": "Aufbau des Würfels",
@@ -15295,7 +15637,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   var METHODS = {
     2: [["fewest", "Fewest moves"], ["layers", "Layer by layer"]],
     3: [["fewest", "Fewest moves"], ["cfop", "CFOP"], ["beginner", "Beginner"]],
-    4: [["fewest", "Fewest moves"], ["cfop", "CFOP"], ["beginner", "Beginner"]]
+    4: [["fewest", "Fewest moves"], ["cfop", "CFOP"], ["beginner", "Beginner"]],
+    5: [["fewest", "Fewest moves"]],
+    6: [["fewest", "Fewest moves"]]
   };
   var METHOD_NOTES = {
     2: {
@@ -15311,10 +15655,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       fewest: "Reduction: solve the centres, pair up the edges, fix any 4×4 parity, then finish it like a 3×3 with the two-phase search. About 90 turns.",
       cfop: "Reduction, then a speedcuber’s CFOP finish: cross, pairs, one top algorithm, one last-layer algorithm. About 120 turns, every stage named.",
       beginner: "Reduction, then the 3×3 finish with only the two-look algorithms. About 130 turns."
-    }
+    },
+    5: { fewest: "Reduction: solve the centres, pair up the edges, then finish it like a 3×3. It takes a few hundred turns." },
+    6: { fewest: "Reduction: solve the centres, pair up the edges, then finish it like a 3×3. It takes a few hundred turns." }
   };
   var STAGE_COLORS = ["#4b68ff", "#10b15a", "#ff8412", "#e2223a", "#8b5cf6", "#06b6d4", "#eab308", "#ec4899"];
-  var methodOf = () => main.P.N === 2 ? settings.method2 === "layers" ? "layers" : "fewest" : settings.method === "layers" ? "fewest" : settings.method;
+  var methodOf = () => main.P.N >= 5 ? "fewest" : main.P.N === 2 ? settings.method2 === "layers" ? "layers" : "fewest" : settings.method === "layers" ? "fewest" : settings.method;
   function clearSolution() {
     if (solveP) solveP.pause();
     solveRun++;
