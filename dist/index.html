@@ -813,6 +813,27 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   .stage-bottom { justify-content: center; }
 }
 
+/* Camera close button, always reachable. */
+.cam-head b { flex: 1; min-width: 0; }
+.cam-close { flex: none; width: 32px; height: 32px; margin-inline-start: auto; border: 0; border-radius: 999px; background: var(--surface-2, rgba(127,127,127,.14)); color: var(--ink); font-size: 20px; line-height: 1; cursor: pointer; }
+.cam { max-height: calc(100% - 24px); overflow-y: auto; }
+
+/* Phones: panels stay inside the stage, scroll instead of being cut off,
+   and the bottom panel gets a bigger share of the screen. */
+@media (max-width: 860px) and (orientation: portrait) {
+  #app { grid-template-rows: minmax(380px, 52%) minmax(0, 1fr); }
+  .cam.follow { top: 96px; left: 10px; right: auto; width: min(248px, calc(100% - 20px)); max-height: calc(100% - 150px); overflow-y: auto; }
+  .cam.scan { top: 96px; left: 8px; right: 8px; width: auto; max-height: calc(100% - 104px); grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
+  .cam.scan .cam-feed { max-height: 34dvh; }
+  .cam.scan .cam-feed video, .cam.scan .cam-feed canvas { object-fit: cover; }
+  .rot-action { top: auto; bottom: 64px; }
+  .toast { bottom: 118px; max-width: calc(100% - 24px); }
+  .style-pop { left: 12px; right: 12px; width: auto; }
+}
+@media (max-width: 860px) and (orientation: landscape) {
+  .cam.follow, .cam.scan { max-height: calc(100% - 16px); overflow-y: auto; }
+}
+
 </style>
 </head>
 <body>
@@ -907,7 +928,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         <canvas id="camOverlay"></canvas>
       </div>
       <div class="cam-body">
-        <div class="cam-head"><i class="cam-dot" id="camDot"></i><b id="camTitle">Camera</b></div>
+        <div class="cam-head"><i class="cam-dot" id="camDot"></i><b id="camTitle">Camera</b><button class="cam-close" id="camClose" type="button" aria-label="Close" title="Close">&times;</button></div>
         <p class="cam-say" id="camSay" aria-live="polite"></p>
         <p class="cam-more" id="camMore"></p>
         <div class="cam-faces" id="camFaces"></div>
@@ -20167,6 +20188,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
           if (e.target.checked) turnOn();
           else turnOff();
         });
+        $("camClose").onclick = turnOff;
         $("edScan").innerHTML = icon("camera") + "Scan your cube with the camera";
         $("edScan").onclick = startScan;
         render(true);
