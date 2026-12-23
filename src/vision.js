@@ -226,6 +226,8 @@ export function faceFrame(face, up = FACE_UP[face]) {
 }
 /** Facelet at each grid cell (row by row, as a camera sees the face) when `face` faces it with `up` on top. */
 export function faceGrid(P, face, up = FACE_UP[face]) {
+  // the tower's faces are numbered row by row as they are looked at
+  if (P.tower) { const { rows, cols } = P.FACE_SHAPE[face]; return Int16Array.from({ length: rows * cols }, (_, i) => P.FACE_START[face] + i); }
   const N = P.N, M = N - 1, { n, up: u, right } = faceFrame(face, up), out = new Int16Array(N * N);
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
     const p = [0, 1, 2].map((k) => (2 * c - M) * right[k] + (M - 2 * r) * u[k] + M * n[k]);
@@ -287,4 +289,24 @@ export function explain(P, f, seen, path, allow = 0) {
   const plain = names.filter((n) => /^[URFDLB](2|')?$/.test(n));
   if (plain.length === 1) return { kind: 'move', name: plain[0] };
   return { kind: 'unclear', names };
+}
+
+/**
+ * The 2×2×4's colours: four side colours have 8 stickers, the two end colours (an opposite pair) have 4.
+ * Tries each pair as the ends and keeps the assignment that fits what was seen best.
+ */
+export function classifyTower(rgbs, validate, means = PROTOS) {
+  const labs = rgbs.map(rgbToLab);
+  let best = null;
+  for (let end = 0; end < 3; end++) {
+    const slots = [];
+    for (let c = 0; c < 6; c++) for (let k = 0; k < (c % 3 === end ? 4 : 8); k++) slots.push(c);
+    const cost = labs.map((l) => slots.map((c) => dist(l, means[c])));
+    const pick = hungarian(cost);
+    const f = Uint8Array.from(pick, (j) => slots[j]);
+    const total = pick.reduce((a, j, i) => a + cost[i][j], 0);
+    const valid = validate(f);
+    if (!best || (valid && !best.valid) || (valid === best.valid && total < best.total)) best = { f, total, valid, means };
+  }
+  return best;
 }

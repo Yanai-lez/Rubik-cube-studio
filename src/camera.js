@@ -29,24 +29,27 @@ export function createCamera(video) {
       stream = null; video.srcObject = null;
     },
     /** The guide square, in video pixels. */
-    guide(scale = 0.62) {
-      const w = video.videoWidth, h = video.videoHeight, side = Math.round(Math.min(w, h) * scale);
-      return { x: Math.round((w - side) / 2), y: Math.round((h - side) / 2), side, w, h };
+    guide(cols = 1, rows = cols) {
+      const w = video.videoWidth, h = video.videoHeight, long = Math.max(cols, rows);
+      // a tall face (2×4) gets a taller frame, so its stickers are not tiny
+      const side = Math.min(w, h) * (cols === rows ? 0.62 : 0.84), cell = side / long;
+      const wide = Math.round(cell * cols), tall = Math.round(cell * rows);
+      return { x: Math.round((w - wide) / 2), y: Math.round((h - tall) / 2), wide, tall, side: Math.round(side), w, h };
     },
     /**
-     * Colours of an N×N grid inside the guide square, row by row as the camera sees it.
+     * Colours of a cols×rows grid inside the guide square, row by row as the camera sees it.
      * Each cell is the median of its middle, so edges, glare spots and the black gaps count for little.
      * Returns { rgbs, rough } where rough is how uneven each cell is (high: not a flat sticker).
      */
-    sample(N) {
+    sample(cols, rows = cols) {
       if (!api.ready) return null;
-      const gd = api.guide(), px = CELL * N;
-      if (canvas.width !== px) { canvas.width = canvas.height = px; }
-      g.drawImage(video, gd.x, gd.y, gd.side, gd.side, 0, 0, px, px);
-      const data = g.getImageData(0, 0, px, px).data;
+      const gd = api.guide(cols, rows), px = CELL * cols, py = CELL * rows;
+      if (canvas.width !== px || canvas.height !== py) { canvas.width = px; canvas.height = py; }
+      g.drawImage(video, gd.x, gd.y, gd.wide, gd.tall, 0, 0, px, py);
+      const data = g.getImageData(0, 0, px, py).data;
       const rgbs = [], rough = [], lo = Math.round(CELL * 0.27), hi = Math.round(CELL * 0.73);
       const ch = [[], [], []];
-      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
         ch[0].length = ch[1].length = ch[2].length = 0;
         for (let y = r * CELL + lo; y < r * CELL + hi; y++) for (let x = c * CELL + lo; x < c * CELL + hi; x++) {
           const k = (y * px + x) * 4;

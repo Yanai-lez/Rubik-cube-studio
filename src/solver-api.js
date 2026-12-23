@@ -7,10 +7,30 @@ import * as cfop from './cfop.js';
 import * as two from './solve2.js';
 import * as four from './solve4.js';
 import { solveBig } from './solve-big.js';
+import { TOWER } from './tower-puzzle.js';
+import { solveCuboidShort } from './solve-cuboid.js';
+import { warmOptimal } from './cuboid-optimal.js';
+import { heldName } from './tower-state.js';
+
+function solveTower(f, t0) {
+  if (TOWER.isSolved(f)) return { ok: true, stages: [], moves: [], ms: 0 };
+  const model = TOWER.toModel(f);
+  if (model.error) return { ok: false, error: model.error };
+  try {
+    const res = solveCuboidShort(model.state, 15000);
+    const moves = TOWER.parseAlg(res.moves.map(heldName).join(' ')).moves;
+    if (moves.length !== res.moves.length || !TOWER.isSolved(TOWER.applyAll(f, moves))) throw new Error('tower check failed');
+    const label = res.optimal ? 'Shortest route found' : 'Route found';
+    return { ok: true, stages: [{ id: 'solution', label, moves }], moves, ms: performance.now() - t0 };
+  } catch (_) {
+    return { ok: false, error: 'This position is impossible on a real tower. Check the painting (two squares are probably swapped).' };
+  }
+}
 
 /** Build the tables a size needs, so the first solve is quick. */
 export function warm(size = 3) {
-  if (size === 2) two.init();
+  if (size === 224) warmOptimal();
+  else if (size === 2) two.init();
   else { twophase.init(); cfop.init(); if (size === 4) four.init(); }
 }
 
@@ -37,6 +57,7 @@ function check3(f3) {
  */
 export function solveCube(facelets, opts = {}) {
   const f = Uint8Array.from(facelets);
+  if (f.length === TOWER.SIZE) return solveTower(f, performance.now());
   const N = f.length === 24 ? 2 : f.length === 96 ? 4 : f.length === 150 ? 5 : f.length === 216 ? 6 : 3;
   const P = puzzle(N);
   const t0 = performance.now();

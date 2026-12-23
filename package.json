@@ -7,7 +7,7 @@
   },
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test test/core.test.mjs test/i18n.test.mjs test/big.test.mjs test/tower.test.mjs test/cuboid.test.mjs test/solve-cuboid.test.mjs"
+    "test": "node --test test/core.test.mjs test/i18n.test.mjs test/big.test.mjs test/tower.test.mjs test/tower-puzzle.test.mjs test/cuboid.test.mjs test/solve-cuboid.test.mjs"
   },
   "keywords": [],
   "author": "",
