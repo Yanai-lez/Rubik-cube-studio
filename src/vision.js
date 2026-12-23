@@ -227,7 +227,14 @@ export function faceFrame(face, up = FACE_UP[face]) {
 /** Facelet at each grid cell (row by row, as a camera sees the face) when `face` faces it with `up` on top. */
 export function faceGrid(P, face, up = FACE_UP[face]) {
   // the tower's faces are numbered row by row as they are looked at
-  if (P.tower) { const { rows, cols } = P.FACE_SHAPE[face]; return Int16Array.from({ length: rows * cols }, (_, i) => P.FACE_START[face] + i); }
+  if (P.tower) {
+    const { rows, cols } = P.FACE_SHAPE[face], { n, up: u, right } = faceFrame(face, up), out = new Int16Array(rows * cols);
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const p = [0, 1, 2].map((k) => (2 * c - (cols - 1)) * right[k] + ((rows - 1) - 2 * r) * u[k] + n[k] * (face === 0 || face === 3 ? 3 : 1));
+      out[r * cols + c] = P.faceletAt(p, face);
+    }
+    return out;
+  }
   const N = P.N, M = N - 1, { n, up: u, right } = faceFrame(face, up), out = new Int16Array(N * N);
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
     const p = [0, 1, 2].map((k) => (2 * c - M) * right[k] + (M - 2 * r) * u[k] + M * n[k]);

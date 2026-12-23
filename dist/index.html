@@ -6850,8 +6850,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   }
   function faceGrid(P4, face, up = FACE_UP[face]) {
     if (P4.tower) {
-      const { rows, cols } = P4.FACE_SHAPE[face];
-      return Int16Array.from({ length: rows * cols }, (_, i) => P4.FACE_START[face] + i);
+      const { rows, cols } = P4.FACE_SHAPE[face], { n: n2, up: u2, right: right3 } = faceFrame(face, up), out2 = new Int16Array(rows * cols);
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const p = [0, 1, 2].map((k) => (2 * c - (cols - 1)) * right3[k] + (rows - 1 - 2 * r) * u2[k] + n2[k] * (face === 0 || face === 3 ? 3 : 1));
+        out2[r * cols + c] = P4.faceletAt(p, face);
+      }
+      return out2;
     }
     const N = P4.N, M = N - 1, { n, up: u, right: right2 } = faceFrame(face, up), out = new Int16Array(N * N);
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
