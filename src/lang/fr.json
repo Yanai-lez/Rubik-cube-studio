@@ -800,5 +800,6 @@
  "That scramble shape-shifts the tower, so it is loaded in Play instead of the painting screen.": "Ce mélange déforme la tour, il est donc chargé dans Jouer plutôt que dans l'écran de peinture.",
  "That painting is not a real tower position.": "Cette peinture n'est pas une vraie position de la tour.",
  "First bring your tower back to its normal rectangular shape. Then copy it: pick a color, then click stickers on the 3D model or on the map. Hold it standing, any side to the front.": "Remettez d'abord votre tour dans sa forme rectangulaire normale. Puis copiez-la : choisissez une couleur et touchez les cases sur le modèle ou la carte. Tenez-la debout, n'importe quelle face devant.",
- "That layer is locked there: extra layers only turn while the tower is in shape.": "Cette couche est bloquée là : les couches extérieures ne tournent que lorsque la tour est dans sa forme normale."
+ "That layer is locked there: extra layers only turn while the tower is in shape.": "Cette couche est bloquée là : les couches extérieures ne tournent que lorsque la tour est dans sa forme normale.",
+ "Side swap": "Échange de côtés"
 }
