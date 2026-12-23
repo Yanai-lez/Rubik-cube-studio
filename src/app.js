@@ -803,6 +803,8 @@ const METHODS = {
   2: [['fewest', 'Fewest moves'], ['layers', 'Layer by layer']],
   3: [['fewest', 'Fewest moves'], ['cfop', 'CFOP'], ['beginner', 'Beginner']],
   4: [['fewest', 'Fewest moves'], ['cfop', 'CFOP'], ['beginner', 'Beginner']],
+  5: [['fewest', 'Fewest moves']],
+  6: [['fewest', 'Fewest moves']],
 };
 const METHOD_NOTES = {
   2: {
@@ -819,9 +821,11 @@ const METHOD_NOTES = {
     cfop: 'Reduction, then a speedcuber\u2019s CFOP finish: cross, pairs, one top algorithm, one last-layer algorithm. About 120 turns, every stage named.',
     beginner: 'Reduction, then the 3\u00d73 finish with only the two-look algorithms. About 130 turns.',
   },
+  5: { fewest: 'Reduction: solve the centres, pair up the edges, then finish it like a 3\u00d73. It takes a few hundred turns.' },
+  6: { fewest: 'Reduction: solve the centres, pair up the edges, then finish it like a 3\u00d73. It takes a few hundred turns.' },
 };
 const STAGE_COLORS = ['#4b68ff', '#10b15a', '#ff8412', '#e2223a', '#8b5cf6', '#06b6d4', '#eab308', '#ec4899'];
-const methodOf = () => (main.P.N === 2 ? (settings.method2 === 'layers' ? 'layers' : 'fewest') : settings.method === 'layers' ? 'fewest' : settings.method);
+const methodOf = () => (main.P.N >= 5 ? 'fewest' : main.P.N === 2 ? (settings.method2 === 'layers' ? 'layers' : 'fewest') : settings.method === 'layers' ? 'fewest' : settings.method);
 function clearSolution() {
   if (solveP) solveP.pause();
   solveRun++;
