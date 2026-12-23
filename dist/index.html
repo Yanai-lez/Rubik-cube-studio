@@ -5128,6 +5128,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   }
   function fromFacelets(f) {
     if (!validate2(f).ok) return null;
+    const direct = fromFaceletsStandard(f);
+    if (direct) return direct;
+    const fixed = autoFix(f);
+    return fixed ? fromFaceletsStandard(fixed) : null;
+  }
+  function fromFaceletsStandard(f) {
     const slots = /* @__PURE__ */ new Map();
     FACELETS2.forEach((fl, i) => {
       const k = fl.p.join(",");
@@ -7393,6 +7399,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   }
   function fromFacelets(f) {
     if (!validate2(f).ok) return null;
+    const direct = fromFaceletsStandard(f);
+    if (direct) return direct;
+    const fixed = autoFix(f);
+    return fixed ? fromFaceletsStandard(fixed) : null;
+  }
+  function fromFaceletsStandard(f) {
     const slots = /* @__PURE__ */ new Map();
     FACELETS2.forEach((fl, i) => {
       const k = fl.p.join(",");

@@ -315,6 +315,13 @@ function autoFix(f) {
  */
 function fromFacelets(f) {
   if (!validate(f).ok) return null;
+  const direct = fromFaceletsStandard(f);
+  if (direct) return direct;
+  // Different colour scheme: recolour into the standard scheme, same position.
+  const fixed = autoFix(f);
+  return fixed ? fromFaceletsStandard(fixed) : null;
+}
+function fromFaceletsStandard(f) {
   const slots = new Map();
   FACELETS.forEach((fl, i) => {
     const k = fl.p.join(',');
