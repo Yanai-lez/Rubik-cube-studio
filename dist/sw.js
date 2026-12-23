@@ -1,4 +1,4 @@
-// 5beecc547673 is replaced by build.mjs with a hash of the build.
+// 804a9468e3a7 is replaced by build.mjs with a hash of the build.
 const CACHE = 'cube-studio-__VERSION__', FONTS = 'cube-studio-fonts';
 const CORE = ['./', './index.html', './tower.html', './three.min.js', './fonts/rubik.woff2', './fonts/martian-wght.woff2', './fonts/martian-wdth.woff2', './manifest.webmanifest', './logo.svg', './icons/icon-192.png', './icons/icon-512.png'];
 

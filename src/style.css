@@ -815,3 +815,20 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
 @media (max-width: 860px) and (orientation: landscape) {
   .cam.follow, .cam.scan { max-height: calc(100% - 16px); overflow-y: auto; }
 }
+
+/* Scanning takes the whole screen: big feed, instructions and buttons below,
+   nothing hidden behind other panels. */
+.cam { touch-action: pan-y; overscroll-behavior: contain; }
+.cam.scan { position: fixed; inset: 0; z-index: 60; width: auto; max-height: none; border-radius: 0; border: 0;
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; padding: 12px; }
+.cam.scan .cam-feed { height: 100%; max-height: none; aspect-ratio: auto; }
+.cam.scan .cam-body { overflow-y: auto; max-height: 42dvh; padding-bottom: env(safe-area-inset-bottom); }
+.cam.scan .cam-say { font-size: 20px; }
+.cam.scan .cam-actions .btn { min-height: 48px; font-size: 15px; padding-inline: 18px; }
+.cam.scan .cam-actions .btn[disabled] { opacity: .45; }
+@media (min-width: 861px) {
+  .cam.scan { grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .cam.scan .cam-body { max-height: none; }
+}
+
+.turn-arrow { color: var(--accent); font-weight: 800; }
