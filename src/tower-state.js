@@ -52,9 +52,20 @@ export function normalize(colors) {
   if (colors.some((c) => c < 0 || c > 5)) return { error: `${colors.filter((c) => c < 0 || c > 5).length} squares are still empty.` };
   const ends = [...GRID.top.flat(), ...GRID.bottom.flat()];
   const endSet = [...new Set(ends.map((i) => colors[i]))];
-  if (endSet.length !== 2 || OPP(endSet[0]) !== endSet[1]) {
+  if (endSet.length !== 2) {
     return { error: 'The top and bottom ends must show exactly two opposite colors (for example green and blue).' };
   }
+  // Opposite pairs come from the painting itself: real towers use different schemes.
+  const opp = { [endSet[0]]: endSet[1], [endSet[1]]: endSet[0] };
+  const byPiece = new Map();
+  STICKERS.forEach((st, i) => { const k = st.p.join(); byPiece.set(k, [...(byPiece.get(k) || []), colors[i]]); });
+  for (let c = 0; c < 6; c++) {
+    if (opp[c] != null) continue;
+    const together = new Set([...byPiece.values()].filter((v) => v.includes(c)).flat());
+    const cand = [0, 1, 2, 3, 4, 5].filter((x) => x !== c && !together.has(x) && opp[x] == null);
+    if (cand.length === 1) { opp[c] = cand[0]; opp[cand[0]] = c; }
+  }
+  const OPPP = (c) => (opp[c] != null ? opp[c] : OPP(c));
   const count = [0, 0, 0, 0, 0, 0];
   colors.forEach((c) => count[c]++);
   const wrong = count.map((n, c) => [c, n, endSet.includes(c) ? 4 : 8]).filter(([, n, want]) => n !== want);
@@ -62,9 +73,9 @@ export function normalize(colors) {
   // reference piece: the model's (x,y,z) = (-1,-1,-3) corner, mirror sign -1
   const at = (axis) => STICKERS.findIndex((s) => s.p.join() === '-1,-1,-3' && s.n[axis] !== 0);
   const [b, d, l] = [colors[at(2)], colors[at(1)], colors[at(0)]];
-  if (new Set([b, d, l, OPP(b), OPP(d), OPP(l)]).size !== 6) return { error: 'One corner has colors that cannot be together. Check the painting.' };
+  if (new Set([b, d, l, OPPP(b), OPPP(d), OPPP(l)]).size !== 6) return { error: 'One corner has colors that cannot be together. Check the painting.' };
   const map = [];
-  map[d] = 3; map[OPP(d)] = 0; map[l] = 4; map[OPP(l)] = 1; map[b] = 5; map[OPP(b)] = 2;
+  map[d] = 3; map[OPPP(d)] = 0; map[l] = 4; map[OPPP(l)] = 1; map[b] = 5; map[OPPP(b)] = 2;
   return { state: colors.map((c) => map[c]) };
 }
 
