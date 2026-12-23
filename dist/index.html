@@ -871,6 +871,10 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   .cam .cam-body { max-height: none; }
 }
 
+/* Fullscreen must win over the older small-overlay rules for every mode. */
+.cam, .cam.follow, .cam.scan { position: fixed; inset: 0; top: 0; left: 0; right: 0; bottom: 0; transform: none;
+  width: auto; max-height: none; z-index: 60; }
+
 </style>
 </head>
 <body>
