@@ -73,7 +73,7 @@ test('2×2×4 rotations keep a solved tower solved and drags name real moves', (
   assert.equal(P.dragMove(shifted, 1, 3, -1), 'Uw');
 });
 
-test('painting allows only what a real tower can have', () => {
+test('painting allows any colour anywhere (schemes differ)', () => {
   const blank = () => new Uint8Array(P.SIZE).fill(6);
   // every reachable in-shape position can be painted sticker by sticker
   for (let n = 0; n < 50; n++) {
@@ -87,5 +87,5 @@ test('painting allows only what a real tower can have', () => {
   const f = blank();
   let painted = 0;
   for (let i = 0; i < P.SIZE; i++) if (P.FACELETS[i].n[1] === 0 && !P.paintError(f, i, 5)) { f[i] = 5; painted++; }
-  assert.equal(painted, 8);
+  assert.equal(painted, 32); // side stickers: no colour is blocked
 });

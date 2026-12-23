@@ -897,6 +897,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
 /* Camera feed fills the space above the instructions. */
 .cam .cam-feed { height: 100%; min-height: 0; }
 .cam .cam-feed video { width: 100%; height: 100%; object-fit: cover; }
+.cam.follow .cam-feed, .cam.scan .cam-feed { height: 100%; max-height: none; aspect-ratio: auto; }
 
 </style>
 </head>
@@ -5033,6 +5034,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   var OPPOSITE2 = (c) => (c + 3) % 6;
   var isEnd = (i) => FACELETS2[i].n[1] !== 0;
   function paintError(f, i, c) {
+    return null;
     if (c > 5) return null;
     const ends = /* @__PURE__ */ new Set(), sides = /* @__PURE__ */ new Set();
     let used = 0;
@@ -5083,6 +5085,27 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     let error = n.error || null;
     if (!error && pieceList(n.state) !== pieceList(solvedState2())) error = "Some piece appears twice or does not exist. Check the painting.";
     return { ok: !error, messages: error ? [error] : [], counts, blanks };
+  }
+  function autoFix(f) {
+    if (validate2(f).ok) return Uint8Array.from(f);
+    const perms2 = [];
+    const gen = (a, l) => {
+      if (l === a.length) {
+        perms2.push([...a]);
+        return;
+      }
+      for (let i = l; i < a.length; i++) {
+        [a[l], a[i]] = [a[i], a[l]];
+        gen(a, l + 1);
+        [a[l], a[i]] = [a[i], a[l]];
+      }
+    };
+    gen([0, 1, 2, 3, 4, 5], 0);
+    for (const p of perms2) {
+      const g = Uint8Array.from(f, (c) => c > 5 ? c : p[c]);
+      if (validate2(g).ok) return g;
+    }
+    return null;
   }
   function fromFacelets(f) {
     if (!validate2(f).ok) return null;
@@ -5250,6 +5273,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     describe,
     toModel,
     paintError,
+    autoFix,
     isFixedCentre: () => false
   };
 
@@ -7259,6 +7283,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   var OPPOSITE = (c) => (c + 3) % 6;
   var isEnd = (i) => FACELETS2[i].n[1] !== 0;
   function paintError(f, i, c) {
+    return null;
     if (c > 5) return null;
     const ends = /* @__PURE__ */ new Set(), sides = /* @__PURE__ */ new Set();
     let used = 0;
@@ -7309,6 +7334,27 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     let error = n.error || null;
     if (!error && pieceList(n.state) !== pieceList(solvedState2())) error = "Some piece appears twice or does not exist. Check the painting.";
     return { ok: !error, messages: error ? [error] : [], counts, blanks };
+  }
+  function autoFix(f) {
+    if (validate2(f).ok) return Uint8Array.from(f);
+    const perms2 = [];
+    const gen = (a, l) => {
+      if (l === a.length) {
+        perms2.push([...a]);
+        return;
+      }
+      for (let i = l; i < a.length; i++) {
+        [a[l], a[i]] = [a[i], a[l]];
+        gen(a, l + 1);
+        [a[l], a[i]] = [a[i], a[l]];
+      }
+    };
+    gen([0, 1, 2, 3, 4, 5], 0);
+    for (const p of perms2) {
+      const g = Uint8Array.from(f, (c) => c > 5 ? c : p[c]);
+      if (validate2(g).ok) return g;
+    }
+    return null;
   }
   function fromFacelets(f) {
     if (!validate2(f).ok) return null;
@@ -7476,6 +7522,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     describe,
     toModel,
     paintError,
+    autoFix,
     isFixedCentre: () => false
   };
 
@@ -13633,7 +13680,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "That scramble shape-shifts the tower, so it is loaded in Play instead of the painting screen.": "הערבוב הזה משנה את צורת המגדל, אז הוא נטען במסך המשחק במקום במסך הצביעה.",
     "That painting is not a real tower position.": "הצביעה הזאת היא לא מצב אמיתי של המגדל.",
     "First bring your tower back to its normal rectangular shape. Then copy it: pick a color, then click stickers on the 3D model or on the map. Hold it standing, any side to the front.": "קודם החזירו את המגדל לצורה המלבנית הרגילה שלו. אחר כך העתיקו אותו: בוחרים צבע ולוחצים על המדבקות במודל או במפה. מחזיקים אותו עומד, כל צד שתרצו מקדימה.",
-    "That layer is locked there: extra layers only turn while the tower is in shape.": "השכבה הזאת נעולה שם: שכבות חיצוניות מסתובבות רק כשהמגדל בצורה הרגילה."
+    "That layer is locked there: extra layers only turn while the tower is in shape.": "השכבה הזאת נעולה שם: שכבות חיצוניות מסתובבות רק כשהמגדל בצורה הרגילה.",
+    "Fix automatically": "תקן אוטומטית"
   };
 
   // src/lang/ar.json
@@ -14439,7 +14487,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "That scramble shape-shifts the tower, so it is loaded in Play instead of the painting screen.": "هذا الخلط يغيّر شكل البرج، لذا يُحمَّل في اللعب بدل شاشة التلوين.",
     "That painting is not a real tower position.": "هذا التلوين ليس وضعًا حقيقيًا للبرج.",
     "First bring your tower back to its normal rectangular shape. Then copy it: pick a color, then click stickers on the 3D model or on the map. Hold it standing, any side to the front.": "أعد برجك أولًا إلى شكله المستطيل العادي. ثم انسخه: اختر لونًا واضغط على الملصقات في المجسم أو الخريطة. أمسكه واقفًا وأي جانب إلى الأمام.",
-    "That layer is locked there: extra layers only turn while the tower is in shape.": "هذه الطبقة مقفلة هناك: الطبقات الخارجية تدور فقط عندما يكون البرج في شكله العادي."
+    "That layer is locked there: extra layers only turn while the tower is in shape.": "هذه الطبقة مقفلة هناك: الطبقات الخارجية تدور فقط عندما يكون البرج في شكله العادي.",
+    "Fix automatically": "إصلاح تلقائي"
   };
 
   // src/lang/es.json
@@ -15245,7 +15294,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "That scramble shape-shifts the tower, so it is loaded in Play instead of the painting screen.": "Esa mezcla deforma la torre, así que se carga en Jugar en vez de la pantalla de pintura.",
     "That painting is not a real tower position.": "Esa pintura no es una posición real de la torre.",
     "First bring your tower back to its normal rectangular shape. Then copy it: pick a color, then click stickers on the 3D model or on the map. Hold it standing, any side to the front.": "Primero vuelve a poner tu torre en su forma rectangular normal. Luego cópiala: elige un color y toca las pegatinas en el modelo o en el mapa. Sujétala de pie, con cualquier lado delante.",
-    "That layer is locked there: extra layers only turn while the tower is in shape.": "Esa capa está bloqueada ahí: las capas exteriores solo giran cuando la torre está en su forma normal."
+    "That layer is locked there: extra layers only turn while the tower is in shape.": "Esa capa está bloqueada ahí: las capas exteriores solo giran cuando la torre está en su forma normal.",
+    "Fix automatically": "Corregir automáticamente"
   };
 
   // src/lang/fr.json
@@ -16051,7 +16101,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "That scramble shape-shifts the tower, so it is loaded in Play instead of the painting screen.": "Ce mélange déforme la tour, il est donc chargé dans Jouer plutôt que dans l'écran de peinture.",
     "That painting is not a real tower position.": "Cette peinture n'est pas une vraie position de la tour.",
     "First bring your tower back to its normal rectangular shape. Then copy it: pick a color, then click stickers on the 3D model or on the map. Hold it standing, any side to the front.": "Remettez d'abord votre tour dans sa forme rectangulaire normale. Puis copiez-la : choisissez une couleur et touchez les cases sur le modèle ou la carte. Tenez-la debout, n'importe quelle face devant.",
-    "That layer is locked there: extra layers only turn while the tower is in shape.": "Cette couche est bloquée là : les couches extérieures ne tournent que lorsque la tour est dans sa forme normale."
+    "That layer is locked there: extra layers only turn while the tower is in shape.": "Cette couche est bloquée là : les couches extérieures ne tournent que lorsque la tour est dans sa forme normale.",
+    "Fix automatically": "Corriger automatiquement"
   };
 
   // src/lang/de.json
@@ -16857,7 +16908,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "That scramble shape-shifts the tower, so it is loaded in Play instead of the painting screen.": "Diese Mischung verformt den Turm, daher wird sie in Spielen statt im Malbildschirm geladen.",
     "That painting is not a real tower position.": "Diese Bemalung ist keine echte Turmposition.",
     "First bring your tower back to its normal rectangular shape. Then copy it: pick a color, then click stickers on the 3D model or on the map. Hold it standing, any side to the front.": "Bring deinen Turm zuerst wieder in seine normale rechteckige Form. Dann übernimm ihn: Farbe wählen und Felder am Modell oder auf der Karte antippen. Aufrecht halten, beliebige Seite nach vorn.",
-    "That layer is locked there: extra layers only turn while the tower is in shape.": "Diese Schicht ist dort gesperrt: Äußere Schichten drehen sich nur, wenn der Turm in seiner normalen Form ist."
+    "That layer is locked there: extra layers only turn while the tower is in shape.": "Diese Schicht ist dort gesperrt: Äußere Schichten drehen sich nur, wenn der Turm in seiner normalen Form ist.",
+    "Fix automatically": "Automatisch reparieren"
   };
 
   // src/i18n.js
@@ -18985,7 +19037,16 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     const box2 = $("validation");
     box2.innerHTML = "";
     if (v.ok) box2.append(el("div", { class: "banner good" }, el("span", {}, P4.isSolved(draft) ? `This is a solved cube. Paint a position${P4.N === 3 ? ", type a scramble, or load a pattern" : " or type a scramble"}.` : "This position is valid and can be solved.")));
-    else box2.append(el("div", { class: "banner " + (v.blanks ? "warn" : "bad") }, el("ul", {}, v.messages.map((m) => el("li", {}, m)))));
+    else {
+      box2.append(el("div", { class: "banner " + (v.blanks ? "warn" : "bad") }, el("ul", {}, v.messages.map((m) => el("li", {}, m)))));
+      const fixed = P4.tower && P4.autoFix ? P4.autoFix(draft) : null;
+      if (fixed) box2.append(el("button", { class: "btn sm", type: "button", onclick: () => {
+        draft = fixed;
+        draftDirty = true;
+        renderSetup();
+        display();
+      } }, "Fix automatically"));
+    }
     $("edSolve").disabled = !v.ok || P4.isSolved(draft);
     $("edUse").disabled = !v.ok;
   }

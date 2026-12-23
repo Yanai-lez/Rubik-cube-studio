@@ -1258,7 +1258,11 @@ function renderSetup() {
   const box = $('validation');
   box.innerHTML = '';
   if (v.ok) box.append(el('div', { class: 'banner good' }, el('span', {}, P.isSolved(draft) ? `This is a solved cube. Paint a position${P.N === 3 ? ', type a scramble, or load a pattern' : ' or type a scramble'}.` : 'This position is valid and can be solved.')));
-  else box.append(el('div', { class: 'banner ' + (v.blanks ? 'warn' : 'bad') }, el('ul', {}, v.messages.map((m) => el('li', {}, m)))));
+  else {
+    box.append(el('div', { class: 'banner ' + (v.blanks ? 'warn' : 'bad') }, el('ul', {}, v.messages.map((m) => el('li', {}, m)))));
+    const fixed = P.tower && P.autoFix ? P.autoFix(draft) : null;
+    if (fixed) box.append(el('button', { class: 'btn sm', type: 'button', onclick: () => { draft = fixed; draftDirty = true; renderSetup(); display(); } }, 'Fix automatically'));
+  }
   $('edSolve').disabled = !v.ok || P.isSolved(draft);
   $('edUse').disabled = !v.ok;
 }

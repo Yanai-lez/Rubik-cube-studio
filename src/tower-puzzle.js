@@ -243,6 +243,7 @@ const OPPOSITE = (c) => (c + 3) % 6;
 const isEnd = (i) => FACELETS[i].n[1] !== 0; // end stickers never leave the two ends
 /** Why sticker i can't be colour c, given the rest of the painting; null if it can. */
 function paintError(f, i, c) {
+  return null; // any colour anywhere: real towers have different colour schemes
   if (c > 5) return null;
   const ends = new Set(), sides = new Set();
   let used = 0;
@@ -292,6 +293,19 @@ function validate(f) {
   let error = n.error || null;
   if (!error && pieceList(n.state) !== pieceList(modelSolved())) error = 'Some piece appears twice or does not exist. Check the painting.';
   return { ok: !error, messages: error ? [error] : [], counts, blanks };
+}
+
+/** Nearest valid painting by recolouring the scheme (real towers differ), or null. */
+function autoFix(f) {
+  if (validate(f).ok) return Uint8Array.from(f);
+  const perms = [];
+  const gen = (a, l) => { if (l === a.length) { perms.push([...a]); return; } for (let i = l; i < a.length; i++) { [a[l], a[i]] = [a[i], a[l]]; gen(a, l + 1); [a[l], a[i]] = [a[i], a[l]]; } };
+  gen([0, 1, 2, 3, 4, 5], 0);
+  for (const p of perms) {
+    const g = Uint8Array.from(f, (c) => (c > 5 ? c : p[c]));
+    if (validate(g).ok) return g;
+  }
+  return null;
 }
 
 /**
@@ -434,7 +448,7 @@ export const TOWER = {
   solvedState, apply, applyAll, equal, isSolved, isInShape, isLegal, movePieces,
   decode, encode, facelets, fromFacelets, shapeKey, outsideCount, shapeRestore,
   parseAlg, invertMove, invert, simplify, countMoves, randomScramble, randomState, randomFacelets,
-  validate, describe, toModel, paintError,
+  validate, describe, toModel, paintError, autoFix,
   isFixedCentre: () => false,
 };
 export { modelSolved };
