@@ -18,7 +18,7 @@ self.addEventListener('fetch', (e) => {
   } else if (url.origin === self.location.origin) {
     // Pages come from the network first so updates arrive; the cache is the offline copy.
     e.respondWith(req.mode === 'navigate'
-      ? fetch(req).catch(() => caches.match(url.pathname.endsWith('/tower.html') ? './tower.html' : './index.html', { cacheName: CACHE }))
+      ? fetch(req, { cache: 'no-store' }).catch(() => caches.match(url.pathname.endsWith('/tower.html') ? './tower.html' : './index.html', { cacheName: CACHE }))
       : caches.match(req, { cacheName: CACHE }).then((hit) => hit || fetch(req)));
   }
 });

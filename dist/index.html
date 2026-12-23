@@ -851,6 +851,13 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
 
 .turn-arrow { color: var(--accent); font-weight: 800; }
 
+/* Phone camera (follow) panel: wide, title and close button on top, feed below. */
+@media (max-width: 860px) and (orientation: portrait) {
+  .cam.follow { width: min(360px, calc(100% - 20px)); }
+  .cam.follow .cam-body { order: -1; }
+  .cam.follow .cam-feed { max-height: 34dvh; }
+}
+
 </style>
 </head>
 <body>
