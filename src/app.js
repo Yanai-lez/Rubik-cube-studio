@@ -2102,6 +2102,7 @@ const cam = (() => {
     get on() { return !!(camera && camera.on); },
     init() {
       $('camSwitch').addEventListener('change', (e) => { if (e.target.checked) turnOn(); else turnOff(); });
+      $('camClose').onclick = turnOff;
       $('edScan').innerHTML = icon('camera') + 'Scan your cube with the camera';
       $('edScan').onclick = startScan;
       render(true);
