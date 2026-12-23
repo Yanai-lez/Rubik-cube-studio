@@ -875,6 +875,10 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
 .cam, .cam.follow, .cam.scan { position: fixed; inset: 0; top: 0; left: 0; right: 0; bottom: 0; transform: none;
   width: auto; max-height: none; z-index: 60; }
 
+/* Feed on top, instructions below, in every camera mode. */
+.cam .cam-feed, .cam.follow .cam-feed, .cam.scan .cam-feed { order: 1; }
+.cam .cam-body, .cam.follow .cam-body, .cam.scan .cam-body { order: 2; }
+
 </style>
 </head>
 <body>
