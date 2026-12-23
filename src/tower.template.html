@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="he" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -19,6 +19,7 @@ a.back { color:var(--accent); text-decoration:none; padding:10px 6px; }
 .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px; margin-top:10px; }
 .row { display:flex; gap:8px; flex-wrap:wrap; }
 .row > * { flex:1 1 90px; }
+select { font:inherit; min-height:40px; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--ink); }
 button { font:inherit; min-height:44px; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:12px; padding:8px 10px; cursor:pointer; }
 button.main { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
 button:disabled { opacity:.45; }
@@ -48,47 +49,47 @@ p { margin:6px 0; }
 </head>
 <body>
 <main>
-  <header><h1>מגדל 2×2×4</h1><a class="back" href="./index.html">→ חזרה לקוביות</a></header>
-  <canvas id="gl" aria-label="תצוגה של המגדל. גררו כדי לסובב את המבט"></canvas>
+  <header><h1>2×2×4 tower</h1><select id="langSelect" aria-label="Language" data-no-i18n></select><a class="back" href="./index.html">Back to the cubes</a></header>
+  <canvas id="gl" aria-label="View of the tower. Drag to turn it"></canvas>
 
   <section class="card">
     <div class="row">
-      <button type="button" id="scramble">ערבוב</button>
-      <button type="button" id="reset">איפוס</button>
-      <button type="button" id="solve" class="main">פתור</button>
+      <button type="button" id="scramble">Scramble</button>
+      <button type="button" id="reset">Reset</button>
+      <button type="button" id="solve" class="main">Solve it</button>
     </div>
     <p id="status" role="status"></p>
   </section>
 
   <section class="card" id="player" hidden>
-    <div id="moveName"></div>
+    <div id="moveName" data-no-i18n></div>
     <p id="moveText"></p>
     <div class="row">
-      <button type="button" id="prev">הקודם</button>
-      <button type="button" id="play">נגן</button>
-      <button type="button" id="next" class="main">הבא</button>
+      <button type="button" id="prev">Previous</button>
+      <button type="button" id="play">Play moves</button>
+      <button type="button" id="next" class="main">Next</button>
     </div>
-    <div id="moves"></div>
+    <div id="moves" data-no-i18n></div>
   </section>
 
   <section class="card">
-    <h2>צביעה</h2>
-    <p>מחזיקים את המגדל עומד. בוחרים צבע ולוחצים על כל משבצת כמו שהיא אצלכם.</p>
+    <h2>Painting</h2>
+    <p>Hold the tower standing. Pick a color and tap each square as it is on yours.</p>
     <div id="palette"></div>
     <div id="net"></div>
     <div class="row">
-      <button type="button" id="blank">ניקוי</button>
-      <button type="button" id="apply" class="main">החל על המגדל</button>
+      <button type="button" id="blank">Clear</button>
+      <button type="button" id="apply" class="main">Apply to the tower</button>
     </div>
   </section>
 
   <section class="card">
-    <h2>סריקה במצלמה</h2>
-    <p id="scanText">מצלמים שש פאות, אחת אחת. אחרי הסריקה בודקים את הצביעה ומתקנים אם צריך.</p>
+    <h2>Camera scan</h2>
+    <p id="scanText">Photograph the six faces one by one. After the scan, check the painting and fix it if needed.</p>
     <div class="row">
-      <button type="button" id="camStart" class="main">הפעלת מצלמה</button>
-      <button type="button" id="shoot" hidden>צלם פאה</button>
-      <button type="button" id="camStop" hidden>סגירה</button>
+      <button type="button" id="camStart" class="main">Start camera</button>
+      <button type="button" id="shoot" hidden>Capture face</button>
+      <button type="button" id="camStop" hidden>Close</button>
     </div>
     <div class="video-wrap" id="videoWrap" hidden><video id="video" playsinline muted></video><div id="guide"></div></div>
   </section>
