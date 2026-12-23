@@ -34,5 +34,5 @@ fs.cpSync('pwa/icons', 'dist/icons', { recursive: true });
 // The cache name follows the content, so every new build replaces the old cache on users' devices.
 const version = createHash('sha256').update(html).update(towerHtml);
 for (const f of ['dist/manifest.webmanifest', 'dist/logo.svg', 'dist/three.min.js', ...fs.readdirSync('dist/icons').sort().map((n) => 'dist/icons/' + n), ...fs.readdirSync('dist/fonts').sort().map((n) => 'dist/fonts/' + n)]) version.update(fs.readFileSync(f));
-fs.writeFileSync('dist/sw.js', fs.readFileSync('pwa/sw.js', 'utf8').replace('__VERSION__', version.digest('hex').slice(0, 12)));
+fs.writeFileSync('dist/sw.js', fs.readFileSync('pwa/sw.js', 'utf8').replaceAll('__VERSION__', version.digest('hex').slice(0, 12)));
 console.log(`dist/index.html ${(html.length / 1024).toFixed(0)} KB (app ${(app.length / 1024).toFixed(0)} KB, worker ${(worker.length / 1024).toFixed(0)} KB)`);

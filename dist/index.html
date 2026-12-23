@@ -20438,7 +20438,15 @@ installButton.addEventListener("click", async () => {
   setTimeout(() => toast.classList.remove("show"), 4000);
 });
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-  addEventListener("load", () => navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(error => console.error("Service worker registration failed", error)));
+  // When a new version takes over, reload once so the update actually shows.
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (hadController && !reloaded) { reloaded = true; location.reload(); }
+  });
+  addEventListener("load", () => navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
+    .then((reg) => reg.update())
+    .catch(error => console.error("Service worker registration failed", error)));
 }
 </script>
 </body>
