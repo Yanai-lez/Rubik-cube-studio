@@ -291,6 +291,7 @@ function validate(f) {
   for (const c of f) { if (c > 5) blanks++; else counts[c]++; }
   const n = toModel(f);
   let error = n.error || null;
+  if (!error && !fromFacelets(f)) error = 'Some piece appears twice or does not exist. Check the painting.';
   if (!error && pieceList(n.state) !== pieceList(modelSolved())) error = 'Some piece appears twice or does not exist. Check the painting.';
   return { ok: !error, messages: error ? [error] : [], counts, blanks };
 }
@@ -313,7 +314,6 @@ function autoFix(f) {
  * Returns null when the painting is not a real tower position.
  */
 function fromFacelets(f) {
-  if (!validate(f).ok) return null;
   const direct = fromFaceletsStandard(f);
   if (direct) return direct;
   // Different colour scheme: recolour into the standard scheme, same position.
