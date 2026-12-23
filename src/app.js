@@ -1651,7 +1651,6 @@ function initChrome() {
     const v = Math.max(0, Math.min(100, Math.round(pct)));
     $('explodeRange').value = String(v);
     $('explodeVal').textContent = `${v}%`;
-    $('toolExplode').setAttribute('aria-pressed', String(v > 0));
     if (view.setExplode) view.setExplode(v / 100);
   };
   $('explodeRange').addEventListener('input', (e) => setExplodeUI(+e.target.value));
@@ -1676,24 +1675,19 @@ function initChrome() {
 
   const syncTools = () => {
     $('toolMap').setAttribute('aria-pressed', String(settings.map)); $('minimap').hidden = !settings.map;
-    $('toolSound').setAttribute('aria-pressed', String(settings.sound)); $('toolSound').innerHTML = icon(settings.sound ? 'sound' : 'mute');
     $('toolOrbit').setAttribute('aria-pressed', String(!!view.autoOrbit));
   };
   $('toolStyle').innerHTML = icon('style');
-  $('toolExplode').innerHTML = icon('explode');
   $('toolOrbit').innerHTML = icon('orbit');
-  $('toolMap').innerHTML = icon('map'); $('toolFlip').innerHTML = icon('flip'); $('toolHome').innerHTML = icon('home');
+  $('toolMap').innerHTML = icon('map'); $('toolHome').innerHTML = icon('home');
 
   $('toolStyle').onclick = () => togglePop();
-  $('toolExplode').onclick = () => setExplodeUI((view.explode || 0) > 0.05 ? 0 : 72);
   $('toolOrbit').onclick = () => {
     if (view.setAutoOrbit) view.setAutoOrbit(!view.autoOrbit);
     syncTools();
   };
   $('toolTheme').onclick = () => applyTheme(isDarkTheme() ? 'light' : 'dark');
   $('toolMap').onclick = () => { settings.map = !settings.map; saveSettings(); syncTools(); };
-  $('toolSound').onclick = () => { settings.sound = !settings.sound; saveSettings(); syncTools(); audio.unlock(); audio.click(); };
-  $('toolFlip').onclick = () => view.flipCamera();
   $('toolHome').onclick = () => { if (view.setAutoOrbit) view.setAutoOrbit(false); syncTools(); view.resetCamera(); };
   $('btnRotStep').onclick = () => {
     const p = activePlayer();

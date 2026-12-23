@@ -952,13 +952,10 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       </div>
       <div class="tools" role="toolbar" aria-label="View">
         <button class="btn icon" id="toolStyle" title="3D cube finish, explode view &amp; theme" aria-label="3D appearance" aria-expanded="false"></button>
-        <button class="btn icon" id="toolExplode" title="Toggle exploded 3D view" aria-label="Exploded view" aria-pressed="false"></button>
         <button class="btn icon" id="toolOrbit" title="Auto-orbit turntable" aria-label="Auto-orbit" aria-pressed="false"></button>
         <button class="btn icon" id="toolTheme" title="Switch light or dark theme" aria-label="Toggle theme"></button>
         <span class="tool-sep" aria-hidden="true"></span>
         <button class="btn icon" id="toolMap" title="Show or hide the unfolded map" aria-label="Unfolded map" aria-pressed="true"></button>
-        <button class="btn icon" id="toolSound" title="Turn click sounds on or off" aria-label="Click sounds" aria-pressed="true"></button>
-        <button class="btn icon" id="toolFlip" title="See the three hidden faces" aria-label="See the hidden faces"></button>
         <button class="btn icon" id="toolHome" title="Reset the camera" aria-label="Reset the camera"></button>
       </div>
     </div>
@@ -19549,7 +19546,6 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const v = Math.max(0, Math.min(100, Math.round(pct)));
       $("explodeRange").value = String(v);
       $("explodeVal").textContent = `${v}%`;
-      $("toolExplode").setAttribute("aria-pressed", String(v > 0));
       if (view.setExplode) view.setExplode(v / 100);
     };
     $("explodeRange").addEventListener("input", (e) => setExplodeUI(+e.target.value));
@@ -19574,18 +19570,13 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     const syncTools = () => {
       $("toolMap").setAttribute("aria-pressed", String(settings.map));
       $("minimap").hidden = !settings.map;
-      $("toolSound").setAttribute("aria-pressed", String(settings.sound));
-      $("toolSound").innerHTML = icon(settings.sound ? "sound" : "mute");
       $("toolOrbit").setAttribute("aria-pressed", String(!!view.autoOrbit));
     };
     $("toolStyle").innerHTML = icon("style");
-    $("toolExplode").innerHTML = icon("explode");
     $("toolOrbit").innerHTML = icon("orbit");
     $("toolMap").innerHTML = icon("map");
-    $("toolFlip").innerHTML = icon("flip");
     $("toolHome").innerHTML = icon("home");
     $("toolStyle").onclick = () => togglePop();
-    $("toolExplode").onclick = () => setExplodeUI((view.explode || 0) > 0.05 ? 0 : 72);
     $("toolOrbit").onclick = () => {
       if (view.setAutoOrbit) view.setAutoOrbit(!view.autoOrbit);
       syncTools();
@@ -19596,14 +19587,6 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       saveSettings();
       syncTools();
     };
-    $("toolSound").onclick = () => {
-      settings.sound = !settings.sound;
-      saveSettings();
-      syncTools();
-      audio.unlock();
-      audio.click();
-    };
-    $("toolFlip").onclick = () => view.flipCamera();
     $("toolHome").onclick = () => {
       if (view.setAutoOrbit) view.setAutoOrbit(false);
       syncTools();
