@@ -17,7 +17,7 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
  * double: true marks a half turn.
  */
 export function arrowsFor(P, move) {
-  const H = (P.N - 1) / 2, out = [];
+  const H = (P.dims || [P.N, P.N, P.N]).map((d) => (d - 1) / 2), out = [];
   const s = Math.sign(move.turns), double = Math.abs(move.turns) === 2;
   const a = AXES[move.axis];
   // a whole-cube turn gets one arrow through the middle of each side, not one per layer
@@ -26,7 +26,7 @@ export function arrowsFor(P, move) {
     const n = NORMALS[face], { right, up } = faceFrame(face), along = dot(n, a);
     if (along !== 0) {
       // this face is perpendicular to the axis: it turns round if its own layer is one of those turning
-      if (move.isRotation || move.layers.some((l) => Math.abs(l - along * H) < 1e-6)) out.push({ face, kind: 'arc', ccw: s * along > 0, double });
+      if (move.isRotation || move.layers.some((l) => Math.abs(l - along * H[move.axis]) < 1e-6)) out.push({ face, kind: 'arc', ccw: s * along > 0, double });
       continue;
     }
     // stickers on this face move along v = s (a × n); each turning layer crosses it as a straight strip

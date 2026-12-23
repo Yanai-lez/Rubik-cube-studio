@@ -8,6 +8,7 @@ const cls = (f, mask, i) => (mask && mask[i] ? 'sd' : 's' + (f[i] > 5 ? 6 : f[i]
 // Unfolded map: U above F; L F R B in a row; D below F. Any size: each face is drawn the same size.
 const NET_ORIGIN = [[3, 0], [6, 3], [3, 3], [3, 6], [0, 3], [9, 3]];
 export function netSVG({ n = 3, label = 'Unfolded cube map' } = {}) {
+  if (n === 224) return towerNet(label);
   const c = 30 / n, g = 3 / n, rx = (1.8 * 3) / n;
   let s = `<svg class="net" data-n="${n}" viewBox="-1 -1 ${12 * 10 + 2 + 3} ${9 * 10 + 2 + 2}" role="img" aria-label="${label}">`;
   for (let k = 0; k < 6; k++) {
@@ -16,6 +17,15 @@ export function netSVG({ n = 3, label = 'Unfolded cube map' } = {}) {
       const x = ox + (i % n) * c, y = oy + ((i / n) | 0) * c, ctr = n === 3 && i === 4;
       s += `<rect class="s6${ctr ? ' ctr' : ''}"${ctr ? ' data-ctr="1"' : ''} data-i="${k * n * n + i}" x="${(x + g / 2).toFixed(3)}" y="${(y + g / 2).toFixed(3)}" width="${(c - g).toFixed(3)}" height="${(c - g).toFixed(3)}" rx="${rx.toFixed(2)}"/>`;
     }
+  }
+  return s + '</svg>';
+}
+// The 2×2×4: two 2×2 ends and four tall sides (2 wide, 4 high), in URFDLB order like the facelets.
+function towerNet(label) {
+  const faces = [[20, 0, 2, 2], [40, 20, 2, 4], [20, 20, 2, 4], [20, 60, 2, 2], [0, 20, 2, 4], [60, 20, 2, 4]];
+  let s = `<svg class="net" data-n="224" viewBox="-1 -1 82 82" role="img" aria-label="${label}">`, i = 0;
+  for (const [x, y, cols, rows] of faces) {
+    for (let k = 0; k < cols * rows; k++, i++) s += `<rect class="s6" data-i="${i}" x="${x + (k % cols) * 9.6 + 0.4}" y="${y + ((k / cols) | 0) * 9.6 + 0.4}" width="8.8" height="8.8" rx="1.6"/>`;
   }
   return s + '</svg>';
 }

@@ -24,12 +24,8 @@ const html = fs.readFileSync('src/index.template.html', 'utf8')
   .replace('/*__APP__*/', () => app);
 fs.mkdirSync('dist', { recursive: true });
 fs.writeFileSync('dist/index.html', html);
-// The 2×2×4 screen is its own page.
-const [tower, towerWorker] = await Promise.all([bundle('src/tower.js'), bundle('src/tower-worker.js')]);
-const towerHtml = fs.readFileSync('src/tower.template.html', 'utf8')
-  .replace('/*__FONTS__*/', () => fonts)
-  .replace('__WORKER_SRC__', () => towerWorker)
-  .replace('/*__APP__*/', () => tower);
+// The 2×2×4 used to be its own page; old links now open it inside the app.
+const towerHtml = fs.readFileSync('src/tower.template.html', 'utf8');
 fs.writeFileSync('dist/tower.html', towerHtml);
 fs.copyFileSync('node_modules/three/build/three.min.js', 'dist/three.min.js');
 fs.copyFileSync('pwa/manifest.webmanifest', 'dist/manifest.webmanifest');

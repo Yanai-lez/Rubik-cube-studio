@@ -1,7 +1,8 @@
 // app.js — ties the cube model, 3D view, solvers, telemetry dashboard and practice catalogue to the interface.
 
 import { randomState } from './cube.js';
-import { puzzle } from './nxn.js';
+import { puzzle as cube } from './nxn.js';
+import { TOWER } from './tower-puzzle.js';
 import { createView, FINISHES, STICKER_HEX } from './view3d.js';
 import { netSVG, paintNet, topSVG, isoSVG } from './diagrams.js';
 import { CATEGORIES, ITEMS, groupsIn, itemsIn, setupFor, goalReached, topArrows } from './algs.js';
@@ -9,7 +10,7 @@ import { PATTERN_DATA } from './algs-ll.js';
 import { solveCube } from './solver-api.js';
 import { createCamera } from './camera.js';
 import { initLanguage } from './i18n.js';
-import { classifyCube, readCells, rgbToLab, dist, PROTOS, SCAN_STEPS, faceGrid, frontColours, explain } from './vision.js';
+import { classifyCube, classifyTower, readCells, rgbToLab, dist, PROTOS, SCAN_STEPS, faceGrid, frontColours, explain } from './vision.js';
 import { arrowsFor, partWayTurn } from './arrows.js';
 import { GUIDE_METHODS, GUIDE_METHOD_MAP, setupGuideStep, guideStepReached } from './guide.js';
 
@@ -73,8 +74,11 @@ function switchEl(label, checked, onchange, id) {
   return el('label', { class: 'switch' }, input, el('span', { class: 'track', 'aria-hidden': 'true' }), el('span', { class: 'lbl' }, label));
 }
 
+const TOWER_N = TOWER.N; // the 2×2×4 sits in the size list under this number
+const puzzle = (n) => (n === TOWER_N ? TOWER : cube(n));
+const sizeName = (n) => (n === TOWER_N ? TOWER.label : `${n}×${n}`);
 const P3 = puzzle(3);
-const SIZES = [2, 3, 4, 5, 6];
+const SIZES = [2, 3, 4, 5, 6, TOWER_N];
 const zeros = (P) => new Uint8Array(P.SIZE);
 
 // ---------- settings ----------
@@ -300,7 +304,7 @@ function showMove(m) {
   $('caption').innerHTML = `<b>${m.name}</b>${m.words}`;
   audio.click();
 }
-function resetCaption() { $('caption').textContent = DEFAULT_CAPTION[tab]; $('glyph').textContent = `${ctx.P.N}×${ctx.P.N}`; }
+function resetCaption() { $('caption').textContent = DEFAULT_CAPTION[tab]; $('glyph').textContent = sizeName(ctx.P.N); }
 let miniSvg = null;
 function refreshMini() {
   if (!miniSvg) return;
@@ -515,7 +519,11 @@ function celebrate(info) {
   audio.chime();
   toast(info.timed ? `Solved in ${fmtTime(info.ms)} with ${plural(info.turns, 'turn')}` : 'Solved', 3600);
 }
-function userMove(name) { if (tab !== 'setup' && ctx.P.MOVES[name]) execute([name], { source: 'user' }); }
+function userMove(name) {
+  // on the tower a side only turns half way, so "R" means R2
+  if (ctx.P.tower && !ctx.P.MOVES[name]) name = name.replace("'", '') + '2';
+  if (tab !== 'setup' && ctx.P.MOVES[name]) execute([name], { source: 'user' });
+}
 function undo() {
   const c = ctx; if (tab === 'setup' || !c.history.length) return;
   const n = c.history.pop(); c.redo.push(n);
@@ -721,6 +729,7 @@ const PAD_GROUPS = {
   4: [['Faces', 'U D L R F B'], ['Wide', 'Uw Dw Lw Rw Fw Bw'], ['Inner', '2U 2D 2L 2R 2F 2B'], ['Slices', 'M E S'], ['Rotate', 'x y z']],
   5: [['Faces', 'U D L R F B'], ['Wide', 'Uw Dw Lw Rw Fw Bw'], ['Inner', '2U 2D 2L 2R 2F 2B'], ['Deep', '3Uw 3Dw 3Lw 3Rw 3Fw 3Bw'], ['Slices', 'M E S'], ['Rotate', 'x y z']],
   6: [['Faces', 'U D L R F B'], ['Wide', 'Uw Dw Lw Rw Fw Bw'], ['Inner', '2U 2D 2L 2R 2F 2B'], ['Deep', '3Uw 3Dw 3Lw 3Rw 3Fw 3Bw'], ['Slices', 'M E S'], ['Rotate', 'x y z']],
+  [TOWER_N]: [['Ends', 'U D'], ['Two layers', 'Uw Dw'], ['Sides (half turns)', 'R2 L2 F2 B2']],
 };
 const QUICK_SEQS = {
   2: [['Sexy', "R U R' U'"], ['Sune', "R U R' U R U2 R'"], ['T-Perm', "R U R' U' R' F R2 U' R' U' R U R' F'"]],
@@ -728,6 +737,7 @@ const QUICK_SEQS = {
   4: [['Sexy', "R U R' U'"], ['Checker', 'R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2'], ['PLL Parity', '2R2 U2 2R2 Uw2 2R2 Uw2']],
   5: [['Sexy', "R U R' U'"], ['Checker', 'R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2']],
   6: [['Sexy', "R U R' U'"], ['Checker', 'R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2']],
+  [TOWER_N]: [['Checker', 'R2 F2 U2 D2 R2 F2']],
 };
 function renderPad() {
   const P = main.P, pad = $('pad');
@@ -736,7 +746,7 @@ function renderPad() {
   for (const [label, bases] of PAD_GROUPS[P.N]) {
     const row = el('div', { class: 'pad-group' }, el('span', {}, label));
     for (const b of bases.split(' ')) {
-      const attrs = { type: 'button', title: P.describe(b).replace(/, clockwise$/, ''), onclick: () => userMove(b + padMod) };
+      const attrs = { type: 'button', title: P.describe(b).replace(/, clockwise$/, ''), onclick: () => userMove(P.tower && b.endsWith('2') ? b : b + padMod) };
       if (/^[UDLRFB]$/.test(b)) attrs['data-face'] = b;
       row.append(el('button', attrs, b));
     }
@@ -779,7 +789,7 @@ function initPlay() {
   $('btnClearStats').onclick = () => {
     store.set(statsKey(main.P.N), []);
     renderStats();
-    toast(`${main.P.N}×${main.P.N} session stats cleared`);
+    toast(`${sizeName(main.P.N)} session stats cleared`);
   };
   $('padMod').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
@@ -805,6 +815,7 @@ const METHODS = {
   4: [['fewest', 'Fewest moves'], ['cfop', 'CFOP'], ['beginner', 'Beginner']],
   5: [['fewest', 'Fewest moves']],
   6: [['fewest', 'Fewest moves']],
+  [TOWER_N]: [['fewest', 'Fewest moves']],
 };
 const METHOD_NOTES = {
   2: {
@@ -823,6 +834,7 @@ const METHOD_NOTES = {
   },
   5: { fewest: 'Reduction: solve the centres, pair up the edges, then finish it like a 3\u00d73. It takes a few hundred turns.' },
   6: { fewest: 'Reduction: solve the centres, pair up the edges, then finish it like a 3\u00d73. It takes a few hundred turns.' },
+  [TOWER_N]: { fewest: 'Searches for the shortest route on the 2×2×4. The first time takes a few seconds.' },
 };
 const STAGE_COLORS = ['#4b68ff', '#10b15a', '#ff8412', '#e2223a', '#8b5cf6', '#06b6d4', '#eab308', '#ec4899'];
 const methodOf = () => (main.P.N >= 5 ? 'fewest' : main.P.N === 2 ? (settings.method2 === 'layers' ? 'layers' : 'fewest') : settings.method === 'layers' ? 'fewest' : settings.method);
@@ -875,7 +887,7 @@ function renderSolve() {
     out.append(el('div', { class: 'empty' }, main.P.isSolved(main.f)
       ? 'The cube is already solved. Press Scramble above, or paint your own position on the Set up tab.'
       : 'Press Solve to get a move-by-move route from this exact position. Play it, step through it, or turn the cube yourself and it follows along.'));
-    out.append(el('div', { class: 'guide-cta-banner' },
+    if (!main.P.tower) out.append(el('div', { class: 'guide-cta-banner' },
       el('span', {}, 'New to cubing? Learn Daisy, Cross, CFOP & Roux step by step.'),
       el('button', { class: 'btn sm primary', type: 'button', onclick: () => setTab('guide') }, 'Open Guide')));
     return;
@@ -1185,6 +1197,11 @@ function paintAt(i) {
   if (tab !== 'setup' || !draft || i < 0 || i >= draft.length) return;
   if (main.P.isFixedCentre(i)) { toast('Centres are fixed. They decide which colour each face becomes.'); return; }
   if (draft[i] === paintColor) return;
+  const P = main.P;
+  // nothing a real puzzle can't have: say why instead of painting it
+  const why = P.tower ? P.paintError(draft, i, paintColor)
+    : paintColor < 6 && draft.filter((c) => c === paintColor).length >= P.S ? `All ${P.S} stickers of this color are already used. Erase one first.` : null;
+  if (why) { toast(why); return; }
   draft[i] = paintColor; draftDirty = true;
   renderSetup(); display();
 }
@@ -1192,7 +1209,9 @@ function renderSetup() {
   if (!draft) return;
   const P = main.P, S = P.S, v = P.validate(draft, COLOR_NAMES);
   if (+editSvg.dataset.n !== P.N) { $('editNet').innerHTML = netSVG({ n: P.N, label: 'Unfolded cube map. Click a sticker to paint it.' }); editSvg = $('editNet').firstElementChild; }
-  $('setupNote').textContent = P.N === 3
+  $('setupNote').textContent = P.tower
+    ? 'Copy your tower: pick a color, then click stickers on the 3D model or on the map. Hold it standing, any side to the front.'
+    : P.N === 3
     ? 'Copy a real cube: pick a colour, then click stickers on the 3D cube or on the map. Centres stay fixed, so hold your cube with the same centres facing you.'
     : `Copy a real cube: pick a colour, then click stickers on the 3D cube or on the map. A ${P.N}\u00d7${P.N} has no fixed centres, so hold it any way up and paint every sticker.`;
   $('edPatternsSec').hidden = P.N !== 3;
@@ -1204,7 +1223,7 @@ function renderSetup() {
       class: 'swatch' + (c < 6 && n === S ? ' full' : c < 6 && n > S ? ' over' : ''), type: 'button', 'aria-pressed': String(paintColor === c),
       title: c === 6 ? 'Blank (eraser)' : COLOR_NAMES[c], 'aria-label': (c === 6 ? 'Blank' : COLOR_NAMES[c]) + `, ${n} used`,
       onclick: () => { paintColor = c; renderSetup(); },
-    }, el('i', { style: `background: var(--c${c === 6 ? 'blank' : c})` }), c === 6 ? `${n}` : `${n}/${S}`));
+    }, el('i', { style: `background: var(--c${c === 6 ? 'blank' : c})` }), c === 6 || P.tower ? `${n}` : `${n}/${S}`));
   }
   paintNet(editSvg, draft, null);
   const box = $('validation');
@@ -1520,7 +1539,8 @@ function setSize(n) {
   scrambleText = ''; timer.reset();
   clearSolution();
   draft = null; draftDirty = false;
-  renderPad(); renderSizeSeg(); renderStats();
+  renderPad(); renderSizeSeg(); renderStats(); syncShapeTabs();
+  if (main.P.tower && (tab === 'guide' || tab === 'learn')) setTab('play');
   if (tab === 'setup') { draft = Uint8Array.from(main.f); renderSetup(); }
   if (tab === 'solve') renderSolve();
   if (tab === 'guide') renderGuide();
@@ -1528,6 +1548,10 @@ function setSize(n) {
   updateHud(); display(); resetCaption();
   solver.warm(n);
   cam.onSize();
+}
+/** The guide and the algorithm library teach cubes only. */
+function syncShapeTabs() {
+  for (const t of ['guide', 'learn']) $('tab-' + t).hidden = !!main.P.tower;
 }
 function renderSizeSeg() {
   for (const b of $('sizeSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(+b.dataset.size === main.P.N));
@@ -1675,7 +1699,10 @@ const cam = (() => {
     trail: [],
     applying: false,
   };
-  const allowFor = (N) => (N >= 4 ? 2 : N === 3 ? 1 : 0);
+  const allowFor = (N) => (N === TOWER_N ? 1 : N >= 4 ? 2 : N === 3 ? 1 : 0);
+  /** Columns and rows of one side: square for cubes; the tower's sides are 2 wide and 4 high. */
+  const shapeOf = (N, face = 2) => (N === TOWER_N ? TOWER.FACE_SHAPE[face] : { cols: N, rows: N });
+  const scanShape = () => (st.mode === 'scan' && st.scan ? shapeOf(st.scan.N, SCAN_STEPS[Math.min(st.scan.step, 5)].face) : shapeOf(main.P.N));
   const modeForTab = () => (tab === 'setup' ? 'setup' : (tab === 'learn' || tab === 'guide') ? 'learn' : 'follow');
   const errText = (e) => {
     const inFrame = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
@@ -1742,12 +1769,12 @@ const cam = (() => {
     if (camera && camera.on) go(); else turnOn(go);
   }
   function tickScan() {
-    const sc = st.scan, N = sc.N, sample = camera.sample(N);
+    const sc = st.scan, { cols, rows } = scanShape(), sample = camera.sample(cols, rows);
     if (!sample) return;
     const labs = sample.rgbs.map(rgbToLab);
-    const moved = sc.prev ? Math.max(...labs.map((l, i) => dist(l, sc.prev[i]))) : 99;
+    const moved = sc.prev && sc.prev.length === labs.length ? Math.max(...labs.map((l, i) => dist(l, sc.prev[i]))) : 99;
     sc.prev = labs;
-    const flat = sample.rough.filter((r) => r < 70).length >= N * N - 1;
+    const flat = sample.rough.filter((r) => r < 70).length >= labs.length - 1;
     if (moved < 9 && flat) sc.still++;
     else { sc.still = 0; if (moved > 16) sc.armed = true; }
     sc.hist.push(sample.rgbs); if (sc.hist.length > 4) sc.hist.shift();
@@ -1756,9 +1783,10 @@ const cam = (() => {
     draw(sc.live);
   }
   function isNewFace(labs) {
-    const sc = st.scan, S = sc.N * sc.N;
+    const sc = st.scan, S = labs.length;
     if (!sc.caps.length) return true;
     const lastLabs = sc.caps[sc.caps.length - 1].labs;
+    if (lastLabs.length !== labs.length) return true;
     const differ = labs.filter((l, i) => dist(l, lastLabs[i]) > 20).length;
     if (differ < Math.ceil(S * 0.34)) return false;
     if (sc.N === 3) return sc.caps.every((c) => dist(c.labs[4], labs[4]) > 16);
@@ -1783,7 +1811,8 @@ const cam = (() => {
   function finishScan() {
     const sc = st.scan, Pz = main.P, rgbs = new Array(Pz.SIZE);
     for (const c of sc.caps) c.grid.forEach((fi, k) => { rgbs[fi] = c.rgbs[k]; });
-    const res = classifyCube(rgbs, sc.N, (g) => Pz.validate(g, COLOR_NAMES).ok);
+    const valid = (g) => Pz.validate(g, COLOR_NAMES).ok;
+    const res = Pz.tower ? classifyTower(rgbs, valid) : classifyCube(rgbs, sc.N, valid);
     st.means = res.means; store.set('camColours', res.means);
     st.scan = null;
     st.note = res.valid
@@ -1797,7 +1826,7 @@ const cam = (() => {
   function cancelScan() { st.scan = null; st.mode = modeForTab(); refreshHint(); render(true); }
 
   function tickFollow() {
-    const Pz = main.P, N = Pz.N, sample = camera.sample(N);
+    const Pz = main.P, N = Pz.N, { cols, rows } = shapeOf(N), sample = camera.sample(cols, rows);
     if (!sample) return;
     const cells = readCells(sample.rgbs.map(rgbToLab), st.means || PROTOS);
     const seen = cells.map((c) => (c.sure >= 0.3 ? c.c : -1)), key = seen.join(',');
@@ -1832,21 +1861,22 @@ const cam = (() => {
   function setStatus(kind, extra) { st.status = kind; st.statusExtra = extra || null; render(); }
 
   function draw(cells) {
-    const ov = $('camOverlay'), g = ov.getContext('2d'), gd = camera.guide();
+    const { cols, rows } = scanShape(), ov = $('camOverlay'), g = ov.getContext('2d'), gd = camera.guide(cols, rows);
     g.clearRect(0, 0, ov.width, ov.height);
     if (!gd.side) return;
-    const N = st.mode === 'scan' && st.scan ? st.scan.N : main.P.N, cell = gd.side / N, lw = Math.max(2, gd.side / 140);
+    const N = st.mode === 'scan' && st.scan ? st.scan.N : main.P.N, cell = gd.wide / cols, lw = Math.max(2, gd.side / 140);
     g.fillStyle = 'rgba(4, 6, 10, 0.5)';
-    g.beginPath(); g.rect(0, 0, ov.width, ov.height); g.roundRect(gd.x, gd.y, gd.side, gd.side, cell * 0.18); g.fill('evenodd');
+    g.beginPath(); g.rect(0, 0, ov.width, ov.height); g.roundRect(gd.x, gd.y, gd.wide, gd.tall, cell * 0.18); g.fill('evenodd');
     const flash = st.scan && performance.now() - st.scan.flash < 350;
     g.lineWidth = lw * (flash ? 2.5 : 1.4); g.strokeStyle = flash ? '#46d08f' : 'rgba(255,255,255,0.95)';
-    g.beginPath(); g.roundRect(gd.x, gd.y, gd.side, gd.side, cell * 0.18); g.stroke();
+    g.beginPath(); g.roundRect(gd.x, gd.y, gd.wide, gd.tall, cell * 0.18); g.stroke();
     g.lineWidth = lw * 0.6; g.strokeStyle = 'rgba(255,255,255,0.35)';
     g.beginPath();
-    for (let k = 1; k < N; k++) { g.moveTo(gd.x + k * cell, gd.y); g.lineTo(gd.x + k * cell, gd.y + gd.side); g.moveTo(gd.x, gd.y + k * cell); g.lineTo(gd.x + gd.side, gd.y + k * cell); }
+    for (let k = 1; k < cols; k++) { g.moveTo(gd.x + k * cell, gd.y); g.lineTo(gd.x + k * cell, gd.y + gd.tall); }
+    for (let k = 1; k < rows; k++) { g.moveTo(gd.x, gd.y + k * cell); g.lineTo(gd.x + gd.wide, gd.y + k * cell); }
     g.stroke();
     if (cells) cells.forEach((c, i) => {
-      const cx = gd.x + (i % N + 0.5) * cell, cy = gd.y + (Math.floor(i / N) + 0.5) * cell, r = cell * 0.13;
+      const cx = gd.x + (i % cols + 0.5) * cell, cy = gd.y + (Math.floor(i / cols) + 0.5) * cell, r = cell * 0.13;
       g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2);
       if (c.c >= 0 && c.sure >= 0.3) {
         g.lineWidth = lw * 2.6; g.strokeStyle = 'rgba(8, 10, 14, 0.75)'; g.stroke();
@@ -1858,7 +1888,7 @@ const cam = (() => {
     if (st.mode === 'scan' && st.scan && st.scan.armed && st.scan.still > 1) {
       const f = Math.min(1, st.scan.still / STILL);
       g.lineWidth = lw * 2.2; g.strokeStyle = '#46d08f';
-      g.beginPath(); g.arc(gd.x + gd.side - cell * 0.02, gd.y + cell * 0.02, cell * 0.16, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); g.stroke();
+      g.beginPath(); g.arc(gd.x + gd.wide - cell * 0.02, gd.y + cell * 0.02, cell * 0.16, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); g.stroke();
     }
     if (st.mode === 'follow' && settings.arrows) {
       const p = activePlayer();
@@ -1870,7 +1900,7 @@ const cam = (() => {
     }
   }
   function drawArrows(g, gd, N, move, badgeText = null) {
-    const cell = gd.side / N, cx = gd.x + gd.side / 2, cy = gd.y + gd.side / 2;
+    const { cols, rows } = shapeOf(N), cell = gd.wide / cols, cx = gd.x + gd.wide / 2, cy = gd.y + gd.tall / 2;
     const X = (x) => cx + x * cell, Y = (y) => cy - y * cell;
     let badged = false;
     for (const it of arrowsFor(main.P, move)) {
@@ -1883,13 +1913,13 @@ const cam = (() => {
         g.lineWidth = w;
         let tip, dir;
         if (it.kind === 'line') {
-          const half = N / 2 - 0.3, d = [it.dir[0], -it.dir[1]];
+          const half = (Math.abs(it.dir[0]) > 0.5 ? cols : rows) / 2 - 0.3, d = [it.dir[0], -it.dir[1]];
           const a = [X(it.at[0] - it.dir[0] * half), Y(it.at[1] - it.dir[1] * half)];
           tip = [X(it.at[0] + it.dir[0] * half), Y(it.at[1] + it.dir[1] * half)];
           dir = d;
           g.beginPath(); g.moveTo(...a); g.lineTo(tip[0] - d[0] * hl * 0.9, tip[1] - d[1] * hl * 0.9); g.stroke();
         } else {
-          const r = Math.max(0.62, N * 0.3) * cell, a0 = 0.42 * Math.PI, a1 = a0 + 1.42 * Math.PI;
+          const r = Math.max(0.62, cols * 0.3) * cell, a0 = 0.42 * Math.PI, a1 = a0 + 1.42 * Math.PI;
           const sgn = it.ccw ? -1 : 1, ang = (a) => sgn * a;
           g.beginPath(); g.arc(cx, cy, r, ang(a0), ang(a1 - 0.12), !it.ccw ? false : true); g.stroke();
           const e = ang(a1);
@@ -1921,12 +1951,12 @@ const cam = (() => {
     }
   }
 
-  const mini = (cols, N) => el('div', { class: 'mini', style: `grid-template-columns: repeat(${N}, 1fr)` }, cols.map((c) => el('i', { class: c == null ? '' : c < 0 ? 'kq' : 'k' + c })));
+  const mini = (colors, N) => el('div', { class: 'mini', style: `grid-template-columns: repeat(${N}, 1fr)` }, colors.map((c) => el('i', { class: c == null ? '' : c < 0 ? 'kq' : 'k' + c })));
   function render(force) {
     const box = $('cam');
     const show = st.mode !== 'off';
     const scanning = st.mode === 'scan' && st.scan;
-    const sc = st.scan, N = scanning ? sc.N : main.P.N, S = N * N;
+    const sc = st.scan, N = scanning ? sc.N : main.P.N, { cols, rows } = scanShape(), S = cols * rows;
     let title = 'Camera', say = '', more = '', dot = '', faces = [], actions = [];
     const btn = (label, fn, cls = 'sm') => el('button', { class: 'btn ' + cls, type: 'button', onclick: fn }, label);
     if (st.mode === 'error') { title = 'Camera off'; say = st.error; dot = 'bad'; actions = [btn('Close', () => { st.mode = 'off'; render(true); })]; }
@@ -1938,14 +1968,15 @@ const cam = (() => {
       more = (sc.step === 0 && !sc.armed ? 'Fill the square with the side, stickers lined up with the grid. ' : '') + step.more + ' It is taken when you hold still.';
       dot = sc.still > 2 ? 'good' : 'warn';
       faces = SCAN_STEPS.map((_, k) => {
-        const cap = sc.caps[k], cells = cap ? cap.cells.map((c) => c.c) : k === sc.step && sc.live ? sc.live.map((c) => (c.sure >= 0.3 ? c.c : -1)) : new Array(S).fill(null);
-        return el('figure', { class: k === sc.step ? 'now' : '' }, mini(cells, N), el('figcaption', {}, String(k + 1)));
+        const cap = sc.caps[k], cells = cap ? cap.cells.map((c) => c.c) : k === sc.step && sc.live ? sc.live.map((c) => (c.sure >= 0.3 ? c.c : -1)) : null;
+        const shape = shapeOf(N, SCAN_STEPS[k].face);
+        return el('figure', { class: k === sc.step ? 'now' : '' }, mini(cells || new Array(shape.cols * shape.rows).fill(null), shape.cols), el('figcaption', {}, String(k + 1)));
       });
       actions = [btn('Take this side', capture, 'sm primary'), btn('Back', back), btn('Cancel', cancelScan, 'sm quiet')];
       actions[1].disabled = !sc.caps.length;
     } else if (st.mode === 'setup') {
       title = 'Camera';
-      say = st.note || `Scan your ${N}\u00d7${N}: show the camera each side in turn and the colours fill in here.`;
+      say = st.note || `Scan your ${sizeName(N)}: show the camera each side in turn and the colours fill in here.`;
       dot = st.note ? 'good' : '';
       actions = [btn('Scan my cube', startScan, 'sm primary')];
     } else if (st.mode === 'learn') {
@@ -1984,8 +2015,8 @@ const cam = (() => {
       else if (k === 'unsynced') { dot = 'bad'; say = 'The screen doesn\u2019t match your cube yet.'; more = 'Scan your cube so the screen starts from the same position.'; actions = [btn('Scan my cube', startScan, 'sm primary')]; }
       else if (k === 'lost') { dot = 'bad'; say = 'Your cube and the screen differ.'; more = 'Hold it with the same front and top as on screen. If a turn was missed, undo it on your cube, or scan again.'; actions = [btn('Scan again', startScan, 'sm')]; }
       faces = [
-        el('figure', {}, mini(frontColours(main.P, main.f), N), el('figcaption', {}, 'Screen')),
-        el('figure', {}, mini(st.seen && st.seen.length === S ? st.seen : new Array(S).fill(null), N), el('figcaption', {}, 'Camera')),
+        el('figure', {}, mini(frontColours(main.P, main.f), cols), el('figcaption', {}, 'Screen')),
+        el('figure', {}, mini(st.seen && st.seen.length === S ? st.seen : new Array(S).fill(null), cols), el('figcaption', {}, 'Camera')),
       ];
     }
     const key = [st.mode, title, say, more, dot, scanning ? sc.step + ':' + (sc.live || []).map((c) => (c.sure >= 0.3 ? c.c : -1)).join('') : '', st.seen ? st.seen.join('') : '', main.f.join('')].join('|');
@@ -1996,7 +2027,8 @@ const cam = (() => {
     box.dataset.status = st.mode === 'follow' ? st.status : '';
     $('camFeed').hidden = !(camera && camera.on) || st.mode === 'error';
     $('camTitle').textContent = title;
-    $('camSay').innerHTML = say; $('camMore').textContent = more;
+    $('camSay').innerHTML = say; // one node per sentence, so each is translated on its own
+    $('camMore').replaceChildren(...more.split(/(?<=\.) /).map((t) => el('span', {}, t + ' ')));
     $('camDot').dataset.state = dot;
     put(Object.assign($('camFaces'), { innerHTML: '' }), faces);
     put(Object.assign($('camActions'), { innerHTML: '' }), actions);
@@ -2063,13 +2095,14 @@ async function start(saved) {
   saved = saved || {};
   const size = SIZES.includes(saved.size) ? saved.size : saved.f && saved.f.length === 54 ? 3 : settings.size;
   settings.size = size;
-  main = mainFor(size, saved.f && saved.f.length === 6 * size * size ? saved.f : null);
+  main = mainFor(size, saved.f && saved.f.length === puzzle(size).SIZE ? saved.f : null);
   ctx = main;
   const ok = await loadThree();
   try { if (!ok) throw new Error('three.js did not load'); view = createView($('gl'), hooks); }
   catch (err) { console.error(err); $('nogl').hidden = false; $('gl').hidden = true; view = stubView(); }
   initChrome(); initPlay(); initSolve(); initGuide(); initSetup(); initLearn(); cam.init();
   initLanguage();
+  syncShapeTabs();
   // On phones the cube must sit between the top controls and the bottom bar, not under them.
   const phoneQuery = window.matchMedia ? matchMedia('(max-width: 860px)') : null;
   function fitCubeToStage() {
@@ -2093,7 +2126,7 @@ async function start(saved) {
   addEventListener('resize', fitCubeToStage);
   timer.draw(); updateHud(); display(); resetCaption();
   const wanted = (saved && saved.tab) || 'play';
-  if (wanted !== 'play' && ['solve', 'guide', 'setup', 'learn'].includes(wanted)) setTab(wanted);
+  if (wanted !== 'play' && ['solve', 'guide', 'setup', 'learn'].includes(wanted) && !(main.P.tower && (wanted === 'guide' || wanted === 'learn'))) setTab(wanted);
   window.cubeStudio = {
     get main() { return main; }, practice, guideCube, execute, setTab, setSize, openItem, runSolve, settings, timer, solveUI, learn, guideUI,
     get view() { return view; }, get solveP() { return solveP; }, get learnP() { return learnP; }, get guideP() { return guideP; }, get draft() { return draft; }, puzzle, cam,

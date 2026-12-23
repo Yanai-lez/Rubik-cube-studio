@@ -217,7 +217,7 @@ export function createView(canvas, hooks = {}) {
 
   const root = new T.Group(), pivot = new T.Group();
   root.add(pivot); scene.add(root);
-  let P = null, N = 3, H = 1;
+  let P = null, N = 3, dims = [3, 3, 3], H = [1, 1, 1]; // N: the longest side
   let cubies = [], tiles = [];
   const NORMALS = [[0, 1, 0], [1, 0, 0], [0, 0, 1], [0, -1, 0], [-1, 0, 0], [0, 0, -1]];
   const zAxis = new T.Vector3(0, 0, 1);
@@ -254,19 +254,19 @@ export function createView(canvas, hooks = {}) {
   function build(puz, animateIntro = false) {
     for (const c of cubies) c.parent && c.parent.remove(c);
     pivot.quaternion.identity();
-    P = puz; N = puz.N; H = (N - 1) / 2;
+    P = puz; dims = puz.dims || [puz.N, puz.N, puz.N]; N = Math.max(...dims); H = dims.map((d) => (d - 1) / 2);
     cubies = []; tiles = new Array(P.SIZE);
     const tScale = currentFinish === 'stickerless' ? 1.085 : 1.0;
-    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) for (let k = 0; k < N; k++) {
-      if (i > 0 && i < N - 1 && j > 0 && j < N - 1 && k > 0 && k < N - 1) continue;
-      const c = [i - H, j - H, k - H];
+    for (let i = 0; i < dims[0]; i++) for (let j = 0; j < dims[1]; j++) for (let k = 0; k < dims[2]; k++) {
+      if (i > 0 && i < dims[0] - 1 && j > 0 && j < dims[1] - 1 && k > 0 && k < dims[2] - 1) continue;
+      const c = [i - H[0], j - H[1], k - H[2]];
       const g = new T.Group();
       g.position.set(...c);
       g.userData.c = c;
       g.userData.stagger = Math.min(0.32, Math.hypot(c[0], c[1], c[2]) * 0.09);
       g.add(new T.Mesh(bodyGeo, bodyMat));
       NORMALS.forEach((n, face) => {
-        if (n[0] * c[0] + n[1] * c[1] + n[2] * c[2] !== H) return;
+        if (n[0] * c[0] + n[1] * c[1] + n[2] * c[2] !== H[n[0] ? 0 : n[1] ? 1 : 2]) return;
         const tile = new T.Mesh(tileGeo, blankMat);
         tile.position.set(n[0], n[1], n[2]).multiplyScalar(BODY / 2);
         tile.quaternion.setFromUnitVectors(zAxis, new T.Vector3(n[0], n[1], n[2]));
@@ -277,7 +277,7 @@ export function createView(canvas, hooks = {}) {
       root.add(g); cubies.push(g);
     }
     hitBox.geometry.dispose();
-    hitBox.geometry = new T.BoxGeometry(N, N, N);
+    hitBox.geometry = new T.BoxGeometry(...dims);
     hitBox.updateMatrixWorld();
     shadow.scale.setScalar(N / 3); shadow.position.y = -2.3 * (N / 3);
     stageRing.scale.setScalar(N / 3); stageRing.position.y = -2.32 * (N / 3);
@@ -504,7 +504,7 @@ export function createView(canvas, hooks = {}) {
     if (key === sliceBandKey) return;
     sliceBandKey = key;
     const a = axis === 0 ? [1, 0, 0] : axis === 1 ? [0, 1, 0] : [0, 0, 1];
-    const lift = H + BODY / 2 + 0.043;
+    const lift = H[0] + BODY / 2 + 0.043;
     let si = 0, hasCap = false;
     for (let face = 0; face < 6; face++) {
       const { n, right, up } = faceFrame(face);
@@ -520,7 +520,7 @@ export function createView(canvas, hooks = {}) {
           : new T.Matrix4().makeBasis(rV, upV, nV);
         st.quaternion.setFromRotationMatrix(basis);
         st.position.copy(nV).multiplyScalar(lift).addScaledVector(rV, alongR * layer).addScaledVector(upV, alongU * layer);
-      } else if (Math.abs(layer - dotN * H) < 1e-4 && sliceCap) {
+      } else if (Math.abs(layer - dotN * H[axis]) < 1e-4 && sliceCap) {
         hasCap = true;
         const basis = new T.Matrix4().makeBasis(rV, upV, nV);
         sliceCap.quaternion.setFromRotationMatrix(basis);
@@ -542,7 +542,7 @@ export function createView(canvas, hooks = {}) {
       const axis = 3 - hit.na - k;
       const layer = hit.c[axis];
       const score = Math.abs(hoverMotion.dx * ux + hoverMotion.dy * uy);
-      return { k, axis, layer, ux, uy, score, outer: Math.abs(Math.abs(layer) - H) < 1e-4 };
+      return { k, axis, layer, ux, uy, score, outer: Math.abs(Math.abs(layer) - H[axis]) < 1e-4 };
     });
     const hi = cands[0].score >= cands[1].score ? cands[0] : cands[1];
     const lo = hi === cands[0] ? cands[1] : cands[0];
@@ -566,15 +566,15 @@ export function createView(canvas, hooks = {}) {
     const hoveringSlice = mode === 'turn' && hoverSlice && !anim && !queue.length && (!drag || drag.type === 'pending') && explodeCur <= 0.02;
     if (draggingTurn) {
       if (sliceBand.parent !== pivot) pivot.add(sliceBand);
-      positionSliceBand(drag.axis, drag.layer);
+      if (!P.tower) positionSliceBand(drag.axis, drag.layer);
       sliceFillMat.opacity = 0.22;
       sliceRimMat.opacity = 0.96;
-      sliceBand.visible = true;
+      sliceBand.visible = !P.tower;
       hoverMesh.visible = false;
       return;
     }
     if (sliceBand.parent !== root) root.add(sliceBand);
-    if (hoveringSlice) {
+    if (hoveringSlice && !P.tower) {
       positionSliceBand(hoverSlice.axis, hoverSlice.layer);
       sliceFillMat.opacity = 0.14;
       sliceRimMat.opacity = 0.9;
@@ -927,7 +927,7 @@ export function createView(canvas, hooks = {}) {
     hintRevealT0 = performance.now();
     clearHint();
     if (move && P) {
-      const len = N - 0.88, e = 0.044, lift = H + 0.585, r = Math.max(0.62, N * 0.275);
+      const e = 0.044, liftOf = (v) => H[v[0] ? 0 : v[1] ? 1 : 2] + 0.585;
       const SW = 0.155, HW = 0.45, HL = 0.37;
       const badgeLabel = nextBadge || (Math.abs(move.turns) === 2 ? '2' : null);
 
@@ -975,7 +975,7 @@ export function createView(canvas, hooks = {}) {
         let badgeObj = null;
         if (badgeLabel) {
           badgeObj = badge(badgeLabel);
-          badgeObj.position.copy(nV).multiplyScalar(lift + 0.24);
+          badgeObj.position.copy(nV).multiplyScalar(liftOf(n) + 0.24);
           badgeObj.userData.basePos = badgeObj.position.clone();
           badgeObj.userData.nV = nV.clone();
           badgeObj.userData.label = badgeLabel;
@@ -996,7 +996,12 @@ export function createView(canvas, hooks = {}) {
           const g = new T.Group();
           const basis = new T.Matrix4().makeBasis(rV, upV, nV);
           g.quaternion.setFromRotationMatrix(basis);
+          const lift = liftOf(n);
           g.position.copy(nV).multiplyScalar(lift);
+          // arrows are sized to the face they lie on (the tower's faces are not all alike)
+          const across = (v) => dims[v[0] ? 0 : v[1] ? 1 : 2];
+          const len = (it.kind === 'line' && Math.abs(it.dir[0]) < 0.5 ? across(up) : across(right)) - 0.88;
+          const r = Math.max(0.62, Math.min(across(up), across(right)) * 0.275);
 
           const sub = new T.Group();
           let shadowShape, rimShape, coreShape, badgeAt, moveDirLocal = null;
@@ -1155,7 +1160,7 @@ export function createView(canvas, hooks = {}) {
     if (!hit) return null;
     const n = [Math.round(hit.face.normal.x), Math.round(hit.face.normal.y), Math.round(hit.face.normal.z)];
     const na = n[0] ? 0 : n[1] ? 1 : 2, pt = [hit.point.x, hit.point.y, hit.point.z];
-    const c = pt.map((v, k) => (k === na ? n[k] * H : clamp(Math.floor(v + N / 2), 0, N - 1) - H));
+    const c = pt.map((v, k) => (k === na ? n[k] * H[k] : clamp(Math.floor(v + dims[k] / 2), 0, dims[k] - 1) - H[k]));
     const face = n[1] === 1 ? 0 : n[0] === 1 ? 1 : n[2] === 1 ? 2 : n[1] === -1 ? 3 : n[0] === -1 ? 4 : 5;
     return { n, na, c, point: hit.point.clone(), facelet: P.faceletAtView(c, face) };
   }
@@ -1171,13 +1176,14 @@ export function createView(canvas, hooks = {}) {
     const axis = 3 - g.hit.na - t.k;
     const nV = new T.Vector3(...g.hit.n), sign = Math.sign(nV.cross(axisVec[t.k]).getComponent(axis)) || 1;
     const layer = g.hit.c[axis];
-    grab(axis, [layer]);
+    grab(axis, P.dragLayers ? P.dragLayers(axis, layer) : [layer]);
     drag = { type: 'turn', axis, layer, sign, t, x0: g.x0, y0: g.y0, angle: 0 };
   }
   function endTurn() {
     const d = drag; drag = null;
     const mag = Math.abs(d.angle);
-    const q = mag < 0.3 ? 0 : Math.sign(d.angle) * Math.max(1, Math.min(2, Math.round(mag / HALF_PI)));
+    const half = P.halfOnly && P.halfOnly(d.axis); // the tower's long sides fit only after 180 degrees
+    const q = mag < (half ? 0.6 : 0.3) ? 0 : Math.sign(d.angle) * (half ? 2 : Math.max(1, Math.min(2, Math.round(mag / HALF_PI))));
     const to = q * HALF_PI;
     anim = {
       kind: 'settle', axis: d.axis, from: d.angle, to, t0: performance.now(), dur: 70 + 150 * Math.min(1, Math.abs(to - d.angle) / HALF_PI), ease: easeOut,
