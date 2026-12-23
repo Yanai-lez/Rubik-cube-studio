@@ -1,6 +1,7 @@
 // tower.js — the 2×2×4 screen: 3D view, painting, camera scan and step-by-step solution.
 import { STICKERS, MOVE_GEOM } from './cuboid.js';
-import { FACES, GRID, COLOR_HE, heldName, describe, normalize, solvedState, applyAll } from './tower-state.js';
+import { FACES, GRID, COLOR_NAMES, heldName, describe, normalize, solvedState, applyAll } from './tower-state.js';
+import { initLanguage } from './i18n.js';
 import { rgbToLab, dist, PROTOS } from './vision.js';
 
 const $ = (id) => document.getElementById(id);
@@ -104,16 +105,16 @@ function solve() {
   if (busy) return;
   const n = normalize(state);
   if (n.error) return say(n.error);
-  if (!worker) return say('הדפדפן הזה לא מאפשר לחשב פתרון.');
+  if (!worker) return say('This browser cannot compute a solution.');
   const id = ++jobs, at = version;
-  $('solve').disabled = true; say('מחשב פתרון… בפעם הראשונה זה לוקח כמה שניות.');
+  $('solve').disabled = true; say('Computing a solution… The first time takes a few seconds.');
   waiting.set(id, (r) => {
     if (at !== version) return;
     $('solve').disabled = false;
-    if (r.error) return say('המצב הזה לא אפשרי במגדל אמיתי. בדקו את הצביעה (כנראה שתי משבצות התחלפו).');
-    if (!r.moves.length) return say('המגדל כבר פתור.');
+    if (r.error) return say('This position is impossible on a real tower. Check the painting (two squares are probably swapped).');
+    if (!r.moves.length) return say('The tower is already solved.');
     solution = { start: state.slice(), moves: r.moves, index: 0 };
-    say(`נמצא פתרון של ${r.moves.length} מהלכים${r.optimal ? ' (הקצר ביותר)' : ''}. מחזיקים את המגדל כמו שצבעתם.`);
+    say(`Found a solution of ${r.moves.length} moves${r.optimal ? ' (the shortest)' : ''}. Hold the tower the way you painted it.`);
     $('player').hidden = false; showStep();
   });
   worker.postMessage({ id, state: n.state });
@@ -122,10 +123,10 @@ function solve() {
 function showStep() {
   const { moves, index } = solution, m = moves[index];
   $('moveName').textContent = m ? heldName(m) : '✓';
-  $('moveText').textContent = m ? `מהלך ${index + 1} מתוך ${moves.length}. ${describe(m)}` : 'פתור!';
+  $('moveText').textContent = m ? `Move ${index + 1} of ${moves.length}. ${describe(m)}` : 'Solved!';
   $('moves').replaceChildren(...moves.map((x, i) => { const s = document.createElement('span'); s.textContent = heldName(x); if (i === index) s.className = 'now'; return s; }));
   $('prev').disabled = index === 0; $('next').disabled = index === moves.length;
-  $('play').textContent = playing ? 'עצור' : 'נגן';
+  $('play').textContent = playing ? 'Stop playing' : 'Play moves';
 }
 
 async function step(dir) {
@@ -168,7 +169,7 @@ function buildNet() {
     });
     $('net').append(box);
   }
-  COLOR_HE.forEach((name, c) => {
+  COLOR_NAMES.forEach((name, c) => {
     const b = document.createElement('button');
     b.type = 'button'; b.style.background = HEX[c]; b.setAttribute('aria-label', name); b.setAttribute('aria-pressed', String(c === brush));
     b.onclick = () => { brush = c; [...$('palette').children].forEach((x, k) => x.setAttribute('aria-pressed', String(k === c))); };
@@ -179,18 +180,18 @@ function buildNet() {
 function paintNet() {
   cells.forEach(({ b, face, k }, i) => {
     b.style.background = HEX[painted[i]] || BLANK;
-    b.setAttribute('aria-label', `${face}, משבצת ${k + 1}: ${COLOR_HE[painted[i]] || 'ריקה'}`);
+    b.setAttribute('aria-label', `${face}, sticker ${k + 1}: ${COLOR_NAMES[painted[i]] || 'empty'}`);
   });
 }
 
 // ---------- camera ----------
 const SCAN = [
-  ['front', 'מחזיקים את המגדל עומד ומצלמים את הפאה שמולכם.'],
-  ['right', 'מסובבים את כל המגדל כך שהפאה הימנית פונה למצלמה (המגדל נשאר עומד).'],
-  ['back', 'ממשיכים לסובב באותו כיוון: הפאה האחורית.'],
-  ['left', 'ממשיכים לסובב: הפאה השמאלית.'],
-  ['top', 'חוזרים לפאה הקדמית, ואז מטים את ראש המגדל אל המצלמה.'],
-  ['bottom', 'חוזרים לפאה הקדמית, ואז מטים את תחתית המגדל אל המצלמה.'],
+  ['front', 'Hold the tower standing and photograph the face in front of you.'],
+  ['right', 'Turn the whole tower so the right face points at the camera (keep it standing).'],
+  ['back', 'Keep turning the same way: the back face.'],
+  ['left', 'Keep turning: the left face.'],
+  ['top', 'Return to the front face, then tip the top of the tower toward the camera.'],
+  ['bottom', 'Return to the front face, then tip the bottom of the tower toward the camera.'],
 ];
 let stream = null, shot = 0, labs = [], seen = null, timer = 0, sampleRect = null;
 const video = $('video'), grab = document.createElement('canvas');
@@ -230,19 +231,19 @@ function tick() {
 }
 async function camStart() {
   if (stream) return;
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('scanText').textContent = 'הדפדפן לא מאפשר גישה למצלמה (צריך אתר מאובטח).'; return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('scanText').textContent = 'The browser does not allow camera access (a secure site is required).'; return; }
   $('camStart').disabled = true;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
     video.srcObject = stream;
     await video.play().catch(() => {});
   } catch (e) {
-    $('scanText').textContent = e.name === 'NotAllowedError' ? 'לא ניתנה הרשאה למצלמה.' : 'לא הצלחתי לפתוח את המצלמה.';
+    $('scanText').textContent = e.name === 'NotAllowedError' ? 'Camera permission was not given.' : 'Could not open the camera.';
     return;
   } finally { $('camStart').disabled = false; }
   shot = 0; labs = [];
   $('videoWrap').hidden = false; $('shoot').hidden = false; $('camStop').hidden = false; $('camStart').hidden = true;
-  $('scanText').textContent = `1 מתוך 6. ${SCAN[0][1]}`;
+  $('scanText').textContent = `1 of 6. ${SCAN[0][1]}`;
   timer = setInterval(tick, 200);
 }
 function camStop(message) {
@@ -258,8 +259,8 @@ function shoot() {
   GRID[SCAN[shot][0]].flat().forEach((i, k) => { labs[i] = seen[k]; painted[i] = nearest(seen[k]); });
   paintNet();
   shot++;
-  if (shot < SCAN.length) { $('guide').replaceChildren(); $('scanText').textContent = `${shot + 1} מתוך 6. ${SCAN[shot][1]}`; return; }
-  camStop('הסריקה הסתיימה. בדקו את הצביעה למעלה, תקנו משבצות שגויות ולחצו "החל על המגדל".');
+  if (shot < SCAN.length) { $('guide').replaceChildren(); $('scanText').textContent = `${shot + 1} of 6. ${SCAN[shot][1]}`; return; }
+  camStop('The scan is done. Check the painting above, fix wrong squares and tap "Apply to the tower".');
   $('net').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
@@ -267,7 +268,7 @@ function shoot() {
 $('scramble').onclick = () => {
   const names = Object.keys(MOVE_GEOM);
   changed(applyAll(solvedState(), Array.from({ length: 30 }, () => names[(Math.random() * names.length) | 0])));
-  painted = state.slice(); paintNet(); say('המגדל ערבב. לחצו "פתור".');
+  painted = state.slice(); paintNet(); say('The tower is scrambled. Tap "Solve it".');
 };
 $('reset').onclick = () => { changed(solvedState()); painted = state.slice(); paintNet(); say(''); };
 $('solve').onclick = solve;
@@ -277,13 +278,14 @@ $('play').onclick = play;
 $('blank').onclick = () => { painted = painted.map(() => -1); paintNet(); };
 $('apply').onclick = () => {
   const n = normalize(painted);
-  if (n.error) { say(n.error); } else { changed(painted.slice()); say('הצביעה הוחלה. לחצו "פתור".'); }
+  if (n.error) { say(n.error); } else { changed(painted.slice()); say('The painting was applied. Tap "Solve it".'); }
   $('status').scrollIntoView({ behavior: 'smooth', block: 'center' });
 };
 $('camStart').onclick = camStart;
 $('shoot').onclick = shoot;
-$('camStop').onclick = () => camStop('הסריקה נעצרה.');
+$('camStop').onclick = () => camStop('The scan was stopped.');
 addEventListener('pagehide', () => camStop());
 
+initLanguage();
 buildNet();
-try { setup3D(); draw(); } catch (_) { say('התצוגה התלת־ממדית לא נטענה. הצביעה והפתרון עובדים.'); }
+try { setup3D(); draw(); } catch (_) { say('The 3D view did not load. Painting and solving still work.'); }

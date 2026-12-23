@@ -7,12 +7,12 @@ export const held = ([x, y, z]) => [x, z, -y];
 
 /** Faces as held, with the directions "right" and "up" when looking straight at each. */
 export const FACES = [
-  { id: 'top', name: 'למעלה', n: [0, 1, 0], right: [1, 0, 0], up: [0, 0, -1], cols: 2, rows: 2 },
-  { id: 'left', name: 'שמאל', n: [-1, 0, 0], right: [0, 0, 1], up: [0, 1, 0], cols: 2, rows: 4 },
-  { id: 'front', name: 'קדימה', n: [0, 0, 1], right: [1, 0, 0], up: [0, 1, 0], cols: 2, rows: 4 },
-  { id: 'right', name: 'ימין', n: [1, 0, 0], right: [0, 0, -1], up: [0, 1, 0], cols: 2, rows: 4 },
-  { id: 'back', name: 'אחורה', n: [0, 0, -1], right: [-1, 0, 0], up: [0, 1, 0], cols: 2, rows: 4 },
-  { id: 'bottom', name: 'למטה', n: [0, -1, 0], right: [1, 0, 0], up: [0, 0, 1], cols: 2, rows: 2 },
+  { id: 'top', name: 'Top face', n: [0, 1, 0], right: [1, 0, 0], up: [0, 0, -1], cols: 2, rows: 2 },
+  { id: 'left', name: 'Left face', n: [-1, 0, 0], right: [0, 0, 1], up: [0, 1, 0], cols: 2, rows: 4 },
+  { id: 'front', name: 'Front face', n: [0, 0, 1], right: [1, 0, 0], up: [0, 1, 0], cols: 2, rows: 4 },
+  { id: 'right', name: 'Right face', n: [1, 0, 0], right: [0, 0, -1], up: [0, 1, 0], cols: 2, rows: 4 },
+  { id: 'back', name: 'Back face', n: [0, 0, -1], right: [-1, 0, 0], up: [0, 1, 0], cols: 2, rows: 4 },
+  { id: 'bottom', name: 'Bottom face', n: [0, -1, 0], right: [1, 0, 0], up: [0, 0, 1], cols: 2, rows: 2 },
 ];
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -32,37 +32,37 @@ export function describe(m) {
   const name = heldName(m);
   const base = name.replace(/['2]$/, '');
   const what = {
-    U: 'השכבה העליונה', D: 'השכבה התחתונה', Uw: 'שתי השכבות העליונות', Dw: 'שתי השכבות התחתונות',
-    R: 'כל הצד הימני', L: 'כל הצד השמאלי', F: 'כל הצד הקדמי', B: 'כל הצד האחורי',
+    U: 'the top layer', D: 'the bottom layer', Uw: 'the two top layers', Dw: 'the two bottom layers',
+    R: 'the whole right side', L: 'the whole left side', F: 'the whole front side', B: 'the whole back side',
   }[base];
-  if (name.endsWith('2')) return `${what}: חצי סיבוב`;
-  const from = base[0] === 'U' ? 'מלמעלה' : 'מלמטה';
-  return `${what}: רבע סיבוב ${name.endsWith("'") ? 'נגד' : 'עם'} כיוון השעון, במבט ${from}`;
+  if (name.endsWith('2')) return `Turn ${what} a half turn.`;
+  const from = base[0] === 'U' ? 'above' : 'below';
+  return `Turn ${what} a quarter turn ${name.endsWith("'") ? 'counterclockwise' : 'clockwise'}, seen from ${from}.`;
 }
 
 const OPP = (c) => (c + 3) % 6;
-export const COLOR_HE = ['לבן', 'אדום', 'ירוק', 'צהוב', 'כתום', 'כחול'];
+export const COLOR_NAMES = ['White', 'Red', 'Green', 'Yellow', 'Orange', 'Blue'];
 
 /**
  * Recolour a painted tower so that the solver's solved position matches it, whatever way round the
  * player holds it. The back-bottom-left end piece is taken as already home.
- * Returns { state } or { error } (Hebrew).
+ * Returns { state } or { error } (English; the page translates it).
  */
 export function normalize(colors) {
-  if (colors.some((c) => c < 0 || c > 5)) return { error: `יש עדיין ${colors.filter((c) => c < 0 || c > 5).length} משבצות ריקות.` };
+  if (colors.some((c) => c < 0 || c > 5)) return { error: `${colors.filter((c) => c < 0 || c > 5).length} squares are still empty.` };
   const ends = [...GRID.top.flat(), ...GRID.bottom.flat()];
   const endSet = [...new Set(ends.map((i) => colors[i]))];
   if (endSet.length !== 2 || OPP(endSet[0]) !== endSet[1]) {
-    return { error: 'בקצה העליון ובקצה התחתון צריכים להופיע בדיוק שני צבעים נגדיים (למשל ירוק וכחול).' };
+    return { error: 'The top and bottom ends must show exactly two opposite colors (for example green and blue).' };
   }
   const count = [0, 0, 0, 0, 0, 0];
   colors.forEach((c) => count[c]++);
   const wrong = count.map((n, c) => [c, n, endSet.includes(c) ? 4 : 8]).filter(([, n, want]) => n !== want);
-  if (wrong.length) return { error: 'מספר המשבצות לא נכון: ' + wrong.map(([c, n, want]) => `${COLOR_HE[c]} ${n} במקום ${want}`).join(', ') + '.' };
+  if (wrong.length) return { error: 'Wrong number of squares: ' + wrong.map(([c, n, want]) => `${COLOR_NAMES[c]} ${n} instead of ${want}`).join(', ') + '.' };
   // reference piece: the model's (x,y,z) = (-1,-1,-3) corner, mirror sign -1
   const at = (axis) => STICKERS.findIndex((s) => s.p.join() === '-1,-1,-3' && s.n[axis] !== 0);
   const [b, d, l] = [colors[at(2)], colors[at(1)], colors[at(0)]];
-  if (new Set([b, d, l, OPP(b), OPP(d), OPP(l)]).size !== 6) return { error: 'פינה אחת מכילה צבעים שלא יכולים להיות ביחד. בדקו את הצביעה.' };
+  if (new Set([b, d, l, OPP(b), OPP(d), OPP(l)]).size !== 6) return { error: 'One corner has colors that cannot be together. Check the painting.' };
   const map = [];
   map[d] = 3; map[OPP(d)] = 0; map[l] = 4; map[OPP(l)] = 1; map[b] = 5; map[OPP(b)] = 2;
   return { state: colors.map((c) => map[c]) };
