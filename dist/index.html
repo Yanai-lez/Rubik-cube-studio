@@ -8894,11 +8894,11 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const p = v.clone().project(camera);
       return [(p.x * 0.5 + 0.5) * width, (-p.y * 0.5 + 0.5) * height];
     };
-    function pointerAngle(e, axis) {
+    function pointerAngle(e, axis, through = 0) {
       const rect = canvas.getBoundingClientRect();
       ndc.set((e.clientX - rect.left) / rect.width * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
       raycaster.setFromCamera(ndc, camera);
-      const plane2 = new T4.Plane(axisVec[axis], 0);
+      const plane2 = new T4.Plane(axisVec[axis], -through);
       const pt = new T4.Vector3();
       if (!raycaster.ray.intersectPlane(plane2, pt)) return null;
       const u = axisVec[(axis + 1) % 3], v = axisVec[(axis + 2) % 3];
@@ -8924,7 +8924,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       } else {
         grab(axis, P4.dragLayers ? P4.dragLayers(axis, layer) : [layer]);
       }
-      drag = { type: "turn", axis, layer, sign, t, x0: g.x0, y0: g.y0, angle: 0, base, coord, lastA: e ? pointerAngle(e, axis) : null };
+      const through = g.hit.point.getComponent(axis);
+      drag = { type: "turn", axis, layer, sign, t, x0: g.x0, y0: g.y0, angle: 0, base, coord, through, lastA: e ? pointerAngle(e, axis, through) : null };
     }
     function endTurn() {
       const d = drag;
@@ -9026,7 +9027,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         else beginTurn(drag, dx, dy, e);
       }
       if (drag.type === "turn") {
-        const a = P4.tower ? pointerAngle(e, drag.axis) : null;
+        const a = P4.tower ? pointerAngle(e, drag.axis, drag.through) : null;
         if (a != null && drag.lastA != null) {
           let da = a - drag.lastA;
           while (da > Math.PI) da -= 2 * Math.PI;

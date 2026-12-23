@@ -1276,12 +1276,16 @@ export function createView(canvas, hooks = {}) {
   }
   const toScreen = (v) => { const p = v.clone().project(camera); return [(p.x * 0.5 + 0.5) * width, (-p.y * 0.5 + 0.5) * height]; };
 
-  /** Angle of the pointer ray around an axis through the centre, or null if it can't be read. */
-  function pointerAngle(e, axis) {
+  /**
+   * Angle of the pointer ray around `axis`, measured where the ray crosses the plane
+   * through the grabbed point. (The plane through the centre is on the far side of the
+   * puzzle from the camera, which flips the angle's direction.)
+   */
+  function pointerAngle(e, axis, through = 0) {
     const rect = canvas.getBoundingClientRect();
     ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
-    const plane = new T.Plane(axisVec[axis], 0);
+    const plane = new T.Plane(axisVec[axis], -through);
     const pt = new T.Vector3();
     if (!raycaster.ray.intersectPlane(plane, pt)) return null;
     const u = axisVec[(axis + 1) % 3], v = axisVec[(axis + 2) % 3];
@@ -1307,7 +1311,8 @@ export function createView(canvas, hooks = {}) {
     } else {
       grab(axis, P.dragLayers ? P.dragLayers(axis, layer) : [layer]);
     }
-    drag = { type: 'turn', axis, layer, sign, t, x0: g.x0, y0: g.y0, angle: 0, base, coord, lastA: e ? pointerAngle(e, axis) : null };
+    const through = g.hit.point.getComponent(axis);
+    drag = { type: 'turn', axis, layer, sign, t, x0: g.x0, y0: g.y0, angle: 0, base, coord, through, lastA: e ? pointerAngle(e, axis, through) : null };
   }
   function endTurn() {
     const d = drag; drag = null;
@@ -1384,7 +1389,7 @@ export function createView(canvas, hooks = {}) {
       else beginTurn(drag, dx, dy, e);
     }
     if (drag.type === 'turn') {
-      const a = P.tower ? pointerAngle(e, drag.axis) : null;
+      const a = P.tower ? pointerAngle(e, drag.axis, drag.through) : null;
       if (a != null && drag.lastA != null) {
         let da = a - drag.lastA;
         while (da > Math.PI) da -= 2 * Math.PI;
