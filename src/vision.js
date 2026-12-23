@@ -251,7 +251,14 @@ export const SCAN_STEPS = [
 
 // ---------- watching turns ----------
 /** The colours on the side facing the camera (F, with U on top), in camera grid order. */
-export function frontColours(P, f) { return Array.from(faceGrid(P, 2, 0), (i) => f[i]); }
+export function frontColours(P, f) {
+  if (P.tower && f.length === P.STATE_SIZE) {
+    const facelets = P.facelets(f);
+    if (!facelets) return new Array(P.FACE_SHAPE[2].rows * P.FACE_SHAPE[2].cols).fill(-1);
+    f = facelets;
+  }
+  return Array.from(faceGrid(P, 2, 0), (i) => f[i]);
+}
 /** Does what the camera sees agree with these colours? Unsure cells are skipped; `allow` is how many may be skipped. */
 export function sameFace(seen, want, allow) {
   let unsure = 0;
@@ -270,6 +277,22 @@ export function sameFace(seen, want, allow) {
  * the screen keeps its view and asks you to hold the cube the same way instead.
  */
 export function explain(P, f, seen, path, allow = 0) {
+  if (P.tower && f.length === P.STATE_SIZE) {
+    // Camera following works in box shape, on facelets; moves go through the piece model.
+    const facelets = P.facelets(f);
+    if (!facelets) return { kind: 'lost' };
+    const shim = {
+      ...P,
+      apply: (g, m) => {
+        const state = P.fromFacelets(g);
+        if (!state || !P.isLegal(state, m.name)) return g;
+        return P.facelets(P.apply(state, m.name)) || g;
+      },
+      applyAll: (g, names) => names.reduce((h, n) => shim.apply(h, P.MOVES[n]), g),
+    };
+    const pathF = path ? path.map((st) => P.facelets(st) || facelets) : null;
+    return explain(shim, facelets, seen, pathF, allow);
+  }
   const now = frontColours(P, f);
   if (sameFace(seen, now, allow)) return { kind: 'same' };
   if (path) for (let j = 1; j < Math.min(path.length, 4); j++) if (sameFace(seen, frontColours(P, path[j]), allow)) return { kind: 'path', to: j };

@@ -1537,7 +1537,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       mk("2", 2, d2);
       mk("'", 3, d3);
     }
-    const BASE_NAMES2 = Object.keys(base);
+    const BASE_NAMES3 = Object.keys(base);
     const layerName = [[], [], []];
     for (const [name, b] of Object.entries(base)) if (b.idx.length === 1 && !/^[a-z]$/.test(name)) layerName[b.axis][b.idx[0]] = [name, b.dir];
     function turnName2(axis, layer, q) {
@@ -1623,7 +1623,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
           if (N >= 4 && a.axis === b.axis && a.turns === b.turns && !a.isRotation && !b.isRotation) {
             const layers2 = [...a.lidx, ...b.lidx];
             if (new Set(layers2).size === layers2.length) {
-              const hit = BASE_NAMES2.find((nm) => {
+              const hit = BASE_NAMES3.find((nm) => {
                 const x = base[nm];
                 return x.axis === a.axis && x.idx.length === layers2.length && layers2.every((l) => x.idx.includes(l));
               });
@@ -1661,7 +1661,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     }
     function randomState3(rng = Math.random) {
       if (N === 3) return randomState(rng);
-      const turns = BASE_NAMES2.filter((b) => !base[b].idx.length || base[b].idx.length < N);
+      const turns = BASE_NAMES3.filter((b) => !base[b].idx.length || base[b].idx.length < N);
       let f = solvedState4();
       for (let i = 0; i < 160; i++) f = apply3(f, MOVES4[turns[Math.floor(rng() * turns.length)] + ["", "'", "2"][Math.floor(rng() * 3)]]);
       return f;
@@ -1693,7 +1693,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         slotOf.set(a[0], s);
         slotOf.set(a[1], s);
       });
-      const gensM = BASE_NAMES2.filter((b) => base[b].idx.length < N).map((b) => MOVES4[b]);
+      const gensM = BASE_NAMES3.filter((b) => base[b].idx.length < N).map((b) => MOVES4[b]);
       first.set(pairs[0][0], true);
       first.set(pairs[0][1], false);
       const queue = [pairs[0][0]];
@@ -1873,7 +1873,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       FACES: FACES2,
       FACELETS: FACELETS3,
       MOVES: MOVES4,
-      BASE_NAMES: BASE_NAMES2,
+      BASE_NAMES: BASE_NAMES3,
       ROTATIONS: ROTATIONS4,
       CORNER_FACELETS: CORNER_FACELETS2,
       CENTRES,
@@ -2433,14 +2433,14 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   }
   function solveCFOP(f, { crossColor = 0, twoLook = false } = {}) {
     const stages = [];
-    const add2 = (id, label, mv, extra = {}) => {
+    const add = (id, label, mv, extra = {}) => {
       if (mv.length) stages.push({ id, label, moves: mv, ...extra });
     };
     let g = Uint8Array.from(f);
     if (!normalize(g)) throw new Error("unsolvable: centres");
     const rot6 = [[], ["x"], ["x'"], ["x2"], ["z"], ["z'"]].find((r) => applyAll(g, r)[31] === crossColor);
     if (!rot6) throw new Error("unknown cross colour");
-    add2("orient", `Turn the cube so ${COLOR_NAMES2[crossColor]} is on the bottom`, rot6, { note: "A whole-cube rotation, not a turn." });
+    add("orient", `Turn the cube so ${COLOR_NAMES2[crossColor]} is on the bottom`, rot6, { note: "A whole-cube rotation, not a turn." });
     g = applyAll(g, rot6);
     let fn = normalize(g);
     const run = (mv) => {
@@ -2448,7 +2448,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       fn = applyAll(fn, mv);
     };
     const cross2 = solveCross(fn);
-    add2("cross", "Cross", cross2, { note: `Four ${COLOR_NAMES2[crossColor]} edges around the bottom centre, each matching its side.` });
+    add("cross", "Cross", cross2, { note: `Four ${COLOR_NAMES2[crossColor]} edges around the bottom centre, each matching its side.` });
     run(cross2);
     let pairNo = 0;
     for (; ; ) {
@@ -2462,7 +2462,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       }
       if (!best) throw new Error("F2L search failed");
       pairNo++;
-      add2("f2l", `Pair ${pairNo} · ${best.s.name} slot`, best.path, { note: "Bring the corner and its edge together on top, then drop them in." });
+      add("f2l", `Pair ${pairNo} · ${best.s.name} slot`, best.path, { note: "Bring the corner and its edge together on top, then drop them in." });
       run(best.path);
     }
     const step = (id, title, algs, goal, allowPost, note) => {
@@ -2473,7 +2473,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         if (allowPost && solvedAnyAUF(g)) return;
         throw new Error("no " + id + " case matched");
       }
-      add2(id, `${title} · ${hit.alg.label}`, hit.moves, { ref: hit.alg.ref, note });
+      add(id, `${title} · ${hit.alg.label}`, hit.moves, { ref: hit.alg.ref, note });
       g = applyAll(g, hit.moves);
     };
     if (twoLook) {
@@ -2490,7 +2490,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     if (!isSolved(g)) {
       const auf = AUF.find((a) => isSolved(applyAll(g, a)));
       if (!auf) throw new Error("last layer not solved");
-      add2("auf", "Align the top layer", auf);
+      add("auf", "Align the top layer", auf);
       g = applyAll(g, auf);
     }
     return { stages, moves: stages.flatMap((s) => s.moves) };
@@ -2709,13 +2709,13 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     }
     if (!best) throw new Error("unknown colour");
     const stages = [];
-    const add2 = (id, label, moves2, extra = {}) => {
+    const add = (id, label, moves2, extra = {}) => {
       if (moves2.length) stages.push({ id, label, moves: moves2, ...extra });
     };
     const name = COLOR_NAMES[crossColor];
-    add2("orient", `Turn the cube so a ${name} corner is at the back, bottom left`, best.r.moves, { note: "A whole-cube rotation, not a turn." });
+    add("orient", `Turn the cube so a ${name} corner is at the back, bottom left`, best.r.moves, { note: "A whole-cube rotation, not a turn." });
     let fn = best.fn;
-    add2("layer", `First layer · ${name}`, best.fl, { note: `Four ${name} stickers on the bottom, each corner matching its neighbours.` });
+    add("layer", `First layer · ${name}`, best.fl, { note: `Four ${name} stickers on the bottom, each corner matching its neighbours.` });
     fn = P.applyAll(fn, best.fl);
     if (!topOriented(fn)) {
       let hit = null;
@@ -2724,7 +2724,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         if (topOriented(P.applyAll(fn, mv)) && (!hit || mv.length < hit.mv.length)) hit = { alg, mv };
       }
       if (!hit) throw new Error("no top-face case matched");
-      add2("oll", `Top face · ${hit.alg.label}`, hit.mv, { ref: hit.alg.ref, note: "Turn every top corner so its top colour faces up." });
+      add("oll", `Top face · ${hit.alg.label}`, hit.mv, { ref: hit.alg.ref, note: "Turn every top corner so its top colour faces up." });
       fn = P.applyAll(fn, hit.mv);
     }
     if (!solvedUpToAUF(fn)) {
@@ -2734,12 +2734,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         if (solvedUpToAUF(P.applyAll(fn, mv)) && (!hit || mv.length < hit.mv.length)) hit = { alg, mv };
       }
       if (!hit) throw new Error("no last-layer case matched");
-      add2("pll", `Top corners · ${hit.alg.label}`, hit.mv, { ref: hit.alg.ref, note: hit.alg.note });
+      add("pll", `Top corners · ${hit.alg.label}`, hit.mv, { ref: hit.alg.ref, note: hit.alg.note });
       fn = P.applyAll(fn, hit.mv);
     }
     const auf = AUF2.find((a) => P.equal(P.applyAll(fn, a), SOLVED));
     if (!auf) throw new Error("last layer not solved");
-    add2("auf", "Align the top layer", auf);
+    add("auf", "Align the top layer", auf);
     return stages;
   }
   function solve2(f, { method = "fewest", crossColor = 0 } = {}) {
@@ -4452,9 +4452,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       out = next;
     }
   }
-  function reduction(P3, facelets) {
+  function reduction(P3, facelets2) {
     const n = P3.N;
-    const res = guideBig({ n, facelets: () => Array.from(facelets, (v) => LETTERS[v]) });
+    const res = guideBig({ n, facelets: () => Array.from(facelets2, (v) => LETTERS[v]) });
     if (!res.ok) return null;
     const { fold } = toolsFor(P3);
     const turned = [], stages = [];
@@ -4491,9 +4491,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       return m ? slices(m[1].toUpperCase(), m[2] || "") : [t];
     });
   }
-  function finish(P3, facelets, red) {
+  function finish(P3, facelets2, red) {
     const n = P3.N;
-    let f = facelets;
+    let f = facelets2;
     const stages = red.stages.slice();
     for (const s of stages) f = P3.applyAll(f, s.moves);
     for (let guard = 0; guard < 2; guard++) {
@@ -4510,10 +4510,10 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       stages.push({ id: "solution", label: "Finish as a 3×3", moves: solve(normalize(f3), { maxTime: 300 }) });
     }
     const moves2 = stages.flatMap((s) => s.moves);
-    if (!P3.isSolved(P3.applyAll(facelets, moves2))) return null;
+    if (!P3.isSolved(P3.applyAll(facelets2, moves2))) return null;
     return { stages, moves: moves2 };
   }
-  function solveBig(n, facelets, { searchMs = 2500 } = {}) {
+  function solveBig(n, facelets2, { searchMs = 2500 } = {}) {
     const P3 = puzzle(n);
     const kicks = Object.keys(P3.MOVES).filter((m) => !isRotation(m));
     const tries = [];
@@ -4522,7 +4522,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     const random = () => (seed = seed * 48271 % 2147483647) / 2147483647;
     for (let i = 0; i < 2e3 && (i < 3 || Date.now() < deadline); i++) {
       const kick = i ? Array.from({ length: 1 + i % 3 }, () => kicks[random() * kicks.length | 0]) : [];
-      const red = reduction(P3, P3.applyAll(facelets, kick));
+      const red = reduction(P3, P3.applyAll(facelets2, kick));
       if (!red) continue;
       if (kick.length) red.stages.unshift({ id: "setup", label: "Opening turns", moves: kick });
       tries.push({ ...red, length: red.length + kick.length });
@@ -4534,7 +4534,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     tries.sort((a, b) => a.length - b.length);
     let best = null;
     for (const red of tries.slice(0, 4)) {
-      const out = finish(P3, Uint8Array.from(facelets), red);
+      const out = finish(P3, Uint8Array.from(facelets2), red);
       if (out && (!best || out.moves.length < best.moves.length)) best = out;
     }
     if (!best) return { ok: false, error: "The solver could not finish this state." };
@@ -4757,40 +4757,157 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   var SIZE = FACELETS2.length;
   var faceletAt = (p, face) => FACELETS2.findIndex((x) => x.face === face && same(x.p, p));
   var faceletAtView = (c, face) => faceletAt(c.map((v) => Math.round(v * 2)), face);
-  var MOVES3 = {};
-  function add(name, base, amount, axis, coords, q) {
-    const dest = new Uint16Array(SIZE);
-    FACELETS2.forEach((fl, i) => {
-      dest[i] = coords.includes(fl.p[axis]) ? faceletAt(rot5(fl.p, axis, q), NORMALS5.findIndex((n) => same(n, rot5(fl.n, axis, q)))) : i;
+  var colorOf = (axis, s) => axis === 1 ? s > 0 ? 0 : 3 : axis === 0 ? s > 0 ? 1 : 4 : s > 0 ? 2 : 5;
+  var PIECES = [];
+  for (const y of [-3, -1, 1, 3]) for (const x of [-1, 1]) for (const z of [-1, 1]) {
+    const home = [x, y, z];
+    const stickers = [
+      { n: [Math.sign(x), 0, 0], color: colorOf(0, Math.sign(x)) },
+      { n: [0, 0, Math.sign(z)], color: colorOf(2, Math.sign(z)) }
+    ];
+    if (Math.abs(y) === 3) stickers.push({ n: [0, Math.sign(y), 0], color: colorOf(1, Math.sign(y)) });
+    PIECES.push({ id: PIECES.length, home, stickers, end: Math.abs(y) === 3 });
+  }
+  var ORIENTS = [];
+  {
+    const seen = /* @__PURE__ */ new Set();
+    const queue = [[[1, 0, 0], [0, 1, 0], [0, 0, 1]]];
+    while (queue.length) {
+      const o = queue.shift(), k = o.flat().join(",");
+      if (seen.has(k)) continue;
+      seen.add(k);
+      ORIENTS.push(o);
+      for (let axis = 0; axis < 3; axis++) queue.push(o.map((v) => rot5(v, axis, 1)));
+    }
+  }
+  var orientIndex = new Map(ORIENTS.map((o, i) => [o.flat().join(","), i]));
+  var STATE_SIZE = PIECES.length * 4;
+  function encode(pieces) {
+    const out = new Uint8Array(STATE_SIZE);
+    pieces.forEach((pc, i) => {
+      out[i * 4] = pc.p[0] + 3;
+      out[i * 4 + 1] = pc.p[1] + 3;
+      out[i * 4 + 2] = pc.p[2] + 3;
+      out[i * 4 + 3] = orientIndex.get(pc.o.flat().join(","));
     });
-    const lidx = coords.map((v) => (v + DIMS[axis] - 1) / 2);
-    MOVES3[name] = { name, base, amount, axis, lidx, layers: coords.map((v) => v / 2), turns: q, dest, isRotation: coords.length === DIMS[axis] };
-  }
-  for (const [base, coords, dir] of [["U", [3], -1], ["D", [-3], 1], ["Uw", [3, 1], -1], ["Dw", [-3, -1], 1], ["y", [-3, -1, 1, 3], -1]]) {
-    add(base, base, 1, 1, coords, dir);
-    add(base + "2", base, 2, 1, coords, 2 * dir);
-    add(base + "'", base, 3, 1, coords, -dir);
-  }
-  for (const [base, axis, coords, dir] of [["R", 0, [1], -1], ["L", 0, [-1], 1], ["F", 2, [1], -1], ["B", 2, [-1], 1], ["x", 0, [-1, 1], -1], ["z", 2, [-1, 1], -1]]) {
-    add(base + "2", base, 2, axis, coords, 2 * dir);
-  }
-  var solvedState3 = () => Uint8Array.from(FACELETS2, (x) => x.face);
-  function apply2(f, move) {
-    const d = (typeof move === "string" ? MOVES3[move] : move).dest;
-    const out = new Uint8Array(SIZE);
-    for (let i = 0; i < SIZE; i++) out[d[i]] = f[i];
     return out;
   }
-  var applyAll3 = (f, names) => names.reduce((g, n) => apply2(g, MOVES3[n]), f);
-  var equal = (a, b) => a.every((v, i) => v === b[i]);
-  var isSolved3 = (f) => FACELETS2.every((x, i) => f[i] === f[FACE_START[x.face]]);
+  function decode(state) {
+    return PIECES.map((piece, i) => ({
+      ...piece,
+      p: [state[i * 4] - 3, state[i * 4 + 1] - 3, state[i * 4 + 2] - 3],
+      o: ORIENTS[state[i * 4 + 3]] || ORIENTS[0]
+    }));
+  }
+  var solvedPieces = () => PIECES.map((piece) => ({ ...piece, p: [...piece.home], o: ORIENTS[0] }));
+  var solvedState3 = () => encode(solvedPieces());
+  var BOX = new Set(PIECES.map((p) => p.home.join(",")));
+  var inBoxPieces = (pieces) => pieces.every((pc) => BOX.has(pc.p.join(",")));
+  var isInShape = (state) => state.length === STATE_SIZE && inBoxPieces(decode(state));
+  var stickerNormal = (pc, st) => [0, 1, 2].map((i) => st.n[0] * pc.o[0][i] + st.n[1] * pc.o[1][i] + st.n[2] * pc.o[2][i]);
+  function facelets(state) {
+    if (state.length !== STATE_SIZE) return null;
+    const pieces = decode(state);
+    if (!inBoxPieces(pieces)) return null;
+    const bySlot = /* @__PURE__ */ new Map();
+    for (const pc of pieces) for (const st of pc.stickers) bySlot.set(pc.p.join(",") + "|" + stickerNormal(pc, st).join(","), st.color);
+    const out = new Uint8Array(SIZE);
+    for (let i = 0; i < SIZE; i++) {
+      const c = bySlot.get(FACELETS2[i].p.join(",") + "|" + FACELETS2[i].n.join(","));
+      if (c == null) return null;
+      out[i] = c;
+    }
+    return out;
+  }
+  var BASES = [
+    // base, axis, slab, dir (sign that reads as clockwise), kind
+    ["U", 1, [3], -1, "extra"],
+    ["2U", 1, [1], -1, "extra"],
+    ["Uw", 1, [3, 1], -1, "central"],
+    ["D", 1, [-3], 1, "extra"],
+    ["2D", 1, [-1], 1, "extra"],
+    ["Dw", 1, [-3, -1], 1, "central"],
+    ["R", 0, [1, 3], -1, "central"],
+    ["L", 0, [-1, -3], 1, "central"],
+    ["F", 2, [1, 3], -1, "central"],
+    ["B", 2, [-1, -3], 1, "central"],
+    ["y", 1, [-3, -1, 1, 3], -1, "rotation"]
+  ];
+  var MOVES3 = {};
+  for (const [base, axis, slab, dir, kind] of BASES) {
+    for (const [suffix, amount] of [["", 1], ["2", 2], ["'", 3]]) {
+      const name = base + suffix;
+      MOVES3[name] = {
+        name,
+        base,
+        amount,
+        axis,
+        slab,
+        kind,
+        layers: slab.filter((v) => Math.abs(v) === 1 || axis === 1).map((v) => v / 2),
+        turns: dir * (amount === 3 ? -1 : amount),
+        isRotation: kind === "rotation"
+      };
+    }
+  }
+  for (const [base, axis] of [["x", 0], ["z", 2]]) {
+    MOVES3[base + "2"] = {
+      name: base + "2",
+      base,
+      amount: 2,
+      axis,
+      slab: [-3, -1, 1, 3],
+      kind: "rotation",
+      layers: [-1.5, -0.5, 0.5, 1.5],
+      turns: 2,
+      isRotation: true
+    };
+  }
+  var BASE_NAMES2 = [...new Set(Object.values(MOVES3).map((m) => m.base))];
+  function isLegal(state, name) {
+    const m = MOVES3[name];
+    if (!m) return false;
+    return m.kind !== "extra" || isInShape(state);
+  }
+  function movePieces(state, name) {
+    const m = MOVES3[name];
+    return decode(state).filter((pc) => m.slab.includes(pc.p[m.axis])).map((pc) => pc.id);
+  }
+  function apply2(state, move) {
+    const m = typeof move === "string" ? MOVES3[move] : move;
+    const pieces = decode(state).map((pc) => m.slab.includes(pc.p[m.axis]) ? { ...pc, p: rot5(pc.p, m.axis, m.turns), o: pc.o.map((v) => rot5(v, m.axis, m.turns)) } : pc);
+    return encode(pieces);
+  }
+  var applyAll3 = (state, names) => names.reduce((s, n) => apply2(s, n), state);
+  var equal = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+  function isSolved3(state) {
+    if (state.length === SIZE) return FACELETS2.every((x, i) => state[i] === state[FACE_START[x.face]]);
+    const f = facelets(state);
+    return !!f && FACELETS2.every((x, i) => f[i] === f[FACE_START[x.face]]);
+  }
   function parseAlg2(text) {
+    let s = String(text || "").replace(/[’′`ʼ‘]/g, "'");
+    for (let guard = 0; guard < 40 && /\(([^()]*)\)/.test(s); guard++) {
+      s = s.replace(/\(([^()]*)\)\s*(\d*)/g, (_, inner, n) => (" " + inner + " ").repeat(n ? Math.max(1, Math.min(+n, 20)) : 1));
+    }
+    s = s.replace(/[\[\],;:.]/g, " ");
     const moves2 = [];
-    for (const raw of String(text || "").replace(/[’′`ʼ‘]/g, "'").replace(/[\[\](),;:.]/g, " ").split(/\s+/).filter(Boolean)) {
-      const sideOnly = /^([RLFBxz])(2'?|'2?)?$/.exec(raw);
-      const name = sideOnly ? sideOnly[1] + "2" : raw.replace("2'", "2");
-      if (!MOVES3[name]) return { moves: moves2, error: `Can't read "${raw}" on a 2×2×4. Use moves like U, D', Uw2, R2, F2.` };
+    const re = /\s*(2[UD]|[UD]w|[UDRLFB]|[xyz])(2'|'2|2|')?/y;
+    let pos2 = 0;
+    while (pos2 < s.length) {
+      if (/^\s*$/.test(s.slice(pos2))) break;
+      re.lastIndex = pos2;
+      const m = re.exec(s);
+      if (!m) {
+        const bad = s.slice(pos2).trim().split(/\s+/)[0];
+        return { moves: moves2, error: `Can't read "${bad}" on a 2×2×4. Use moves like R, U', 2U, Uw2, F2.` };
+      }
+      const name = m[1] + (!m[2] ? "" : m[2].includes("2") ? "2" : "'");
+      if (!MOVES3[name]) {
+        return { moves: moves2, error: `Can't read "${m[1]}${m[2] || ""}" on a 2×2×4. The tower only flips whole with x2 or z2.` };
+      }
       moves2.push(name);
+      pos2 = re.lastIndex;
     }
     return { moves: moves2, error: null };
   }
@@ -4809,17 +4926,27 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return out;
   }
   var countMoves = (names) => names.reduce((k, n) => k + (MOVES3[n].isRotation ? 0 : 1), 0);
-  var POOL = ["U", "U'", "U2", "D", "D'", "D2", "Uw", "Uw'", "Uw2", "Dw", "Dw'", "Dw2", "R2", "L2", "F2", "B2"];
-  function randomScramble2(len = 30, rng = Math.random) {
+  function randomScramble2(len = 25, rng = Math.random) {
+    const pool = ["U", "2U", "Uw", "D", "2D", "Dw", "R", "L", "F", "B"];
     const out = [];
+    let state = solvedState3();
     while (out.length < len) {
-      const n = POOL[Math.floor(rng() * POOL.length)];
-      if (out.length && MOVES3[out[out.length - 1]].base === MOVES3[n].base) continue;
-      out.push(n);
+      const base = pool[Math.floor(rng() * pool.length)];
+      if (out.length && MOVES3[out[out.length - 1]].base === base) continue;
+      const name = base + ["", "'", "2"][Math.floor(rng() * 3)];
+      if (!isLegal(state, name)) continue;
+      out.push(name);
+      state = apply2(state, name);
     }
     return out;
   }
-  var randomState2 = (rng = Math.random) => applyAll3(solvedState3(), randomScramble2(80, rng));
+  var randomState2 = (rng = Math.random) => applyAll3(solvedState3(), randomScramble2(60, rng));
+  var randomFacelets = (rng = Math.random) => {
+    const pool = ["U", "U'", "U2", "D", "D'", "D2", "Uw", "Uw'", "Uw2", "Dw", "Dw'", "Dw2", "R2", "L2", "F2", "B2"];
+    let state = solvedState3();
+    for (let i = 0; i < 60; i++) state = apply2(state, pool[Math.floor(rng() * pool.length)]);
+    return facelets(state);
+  };
   var OPPOSITE2 = (c) => (c + 3) % 6;
   var isEnd = (i) => FACELETS2[i].n[1] !== 0;
   function paintError(f, i, c) {
@@ -4857,6 +4984,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return normalize2(colors);
   }
   function validate2(f) {
+    if (f.length === STATE_SIZE) {
+      const pieces = decode(f);
+      const positions = new Set(pieces.map((pc) => pc.p.join(",")));
+      const ok = positions.size === PIECES.length && pieces.every((pc) => pc.p.every((v) => [-3, -1, 1, 3].includes(v)));
+      return { ok, messages: ok ? [] : ["That tower state is not reachable."], counts: [4, 8, 8, 4, 8, 8], blanks: 0 };
+    }
     const counts = [0, 0, 0, 0, 0, 0];
     let blanks = 0;
     for (const c of f) {
@@ -4868,20 +5001,81 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     if (!error && pieceList(n.state) !== pieceList(solvedState2())) error = "Some piece appears twice or does not exist. Check the painting.";
     return { ok: !error, messages: error ? [error] : [], counts, blanks };
   }
-  var ROTATIONS3 = [[], ["y"], ["y2"], ["y'"], ["x2"], ["z2"], ["x2", "y"], ["x2", "y'"]].map((moves2) => {
-    let dest = Uint16Array.from({ length: SIZE }, (_, i) => i);
-    for (const m of moves2) dest = dest.map((i) => MOVES3[m].dest[i]);
-    return { moves: moves2, dest };
-  });
-  var dragLayers = (axis, layer) => axis !== 1 || Math.abs(layer) > 1 ? [layer] : layer > 0 ? [1.5, 0.5] : [-1.5, -0.5];
-  var halfOnly = (axis) => axis !== 1;
-  function turnName(axis, layer, q) {
-    if (axis !== 1) return (axis === 0 ? layer > 0 ? "R" : "L" : layer > 0 ? "F" : "B") + "2";
-    const base = layer > 1 ? "U" : layer > 0 ? "Uw" : layer > -1 ? "Dw" : "D";
-    if (Math.abs(q) === 2) return base + "2";
-    return base + (q === MOVES3[base].turns ? "" : "'");
+  function fromFacelets(f) {
+    if (!validate2(f).ok) return null;
+    const slots = /* @__PURE__ */ new Map();
+    FACELETS2.forEach((fl, i) => {
+      const k = fl.p.join(",");
+      if (!slots.has(k)) slots.set(k, []);
+      slots.get(k).push({ n: fl.n, color: f[i] });
+    });
+    const slotList = [...slots.entries()].map(([key, stickers]) => ({ pos: key.split(",").map(Number), stickers }));
+    const placed2 = new Array(PIECES.length).fill(null);
+    const used = /* @__PURE__ */ new Set();
+    const candidates = slotList.map(({ stickers }) => {
+      const out = [];
+      for (const piece of PIECES) {
+        if (piece.stickers.length !== stickers.length) continue;
+        for (const o of ORIENTS) {
+          const got = piece.stickers.map((st) => ({
+            n: [0, 1, 2].map((i) => st.n[0] * o[0][i] + st.n[1] * o[1][i] + st.n[2] * o[2][i]),
+            color: st.color
+          }));
+          if (stickers.every((w) => got.some((g) => same(g.n, w.n) && g.color === w.color))) out.push({ piece, o });
+        }
+      }
+      return out;
+    });
+    if (candidates.some((c) => !c.length)) return null;
+    const order = slotList.map((_, i) => i).sort((a, b) => candidates[a].length - candidates[b].length);
+    const search = (k) => {
+      if (k === order.length) return true;
+      const si = order[k];
+      for (const { piece, o } of candidates[si]) {
+        if (used.has(piece.id)) continue;
+        used.add(piece.id);
+        placed2[piece.id] = { ...piece, p: slotList[si].pos, o };
+        if (search(k + 1)) return true;
+        used.delete(piece.id);
+        placed2[piece.id] = null;
+      }
+      return false;
+    };
+    if (!search(0)) return null;
+    const state = encode(placed2);
+    const back = facelets(state);
+    return back && back.every((c, i) => c === f[i]) ? state : null;
   }
-  var LAYER_WORD = { U: "Top layer", D: "Bottom layer", Uw: "Two top layers", Dw: "Two bottom layers", R: "Right side", L: "Left side", F: "Front side", B: "Back side" };
+  var ROTATIONS3 = [[], ["y"], ["y2"], ["y'"], ["x2"], ["z2"], ["x2", "y"], ["x2", "y'"]].map((moves2) => ({ moves: moves2 }));
+  function dragMove(state, axis, coord, q) {
+    let base = null;
+    if (axis === 1) {
+      if (isInShape(state)) base = coord === 3 ? "U" : coord === 1 ? "2U" : coord === -1 ? "2D" : "D";
+      else base = coord > 0 ? "Uw" : "Dw";
+    } else if (axis === 0) base = coord > 0 ? "R" : "L";
+    else base = coord > 0 ? "F" : "B";
+    if (!base) return null;
+    if (Math.abs(q) === 2) return base + "2";
+    const dir = BASES.find(([b]) => b === base)[3];
+    return base + (q === dir ? "" : "'");
+  }
+  var dragLayers = (axis, layer) => [layer];
+  var halfOnly = () => false;
+  function turnName(axis, layer, q) {
+    return dragMove(solvedState3(), axis, Math.round(layer * 2), q);
+  }
+  var LAYER_WORD = {
+    U: "Top layer",
+    D: "Bottom layer",
+    "2U": "Upper inner layer",
+    "2D": "Lower inner layer",
+    Uw: "Two top layers",
+    Dw: "Two bottom layers",
+    R: "Right side",
+    L: "Left side",
+    F: "Front side",
+    B: "Back side"
+  };
   function describe(name) {
     const m = MOVES3[name];
     if (!m) return "";
@@ -4891,6 +5085,37 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return `${LAYER_WORD[m.base]}, ${way}`;
   }
   for (const m of Object.values(MOVES3)) m.words = describe(m.name);
+  var shapeKey = (state) => decode(state).filter((pc) => pc.end).map((pc) => pc.p.join(",")).sort().join("|");
+  function shapeRestore(state) {
+    if (isInShape(state)) return [];
+    const start = decode(state).filter((pc) => pc.end).map((pc) => pc.p);
+    const key = (pos2) => pos2.map((p) => p.join(",")).sort().join("|");
+    const boxKey = key(PIECES.filter((p) => p.end).map((p) => p.home));
+    const central = ["R", "L", "F", "B", "Uw", "Dw"];
+    const seen = /* @__PURE__ */ new Map([[key(start), []]]);
+    let frontier = [start];
+    for (let depth = 1; depth <= 10; depth++) {
+      const next = [];
+      for (const pos2 of frontier) {
+        const path = seen.get(key(pos2));
+        for (const base of central) {
+          if (path.length && path[path.length - 1].replace(/['2]$/, "") === base) continue;
+          for (const suffix of ["", "'", "2"]) {
+            const m = MOVES3[base + suffix];
+            const np = pos2.map((p) => m.slab.includes(p[m.axis]) ? rot5(p, m.axis, m.turns) : p);
+            const k = key(np);
+            if (k === boxKey) return [...path, base + suffix];
+            if (seen.has(k)) continue;
+            seen.set(k, [...path, base + suffix]);
+            next.push(np);
+          }
+        }
+      }
+      frontier = next;
+    }
+    return null;
+  }
+  var outsideCount = (state) => decode(state).filter((pc) => !BOX.has(pc.p.join(","))).length;
   var TOWER = {
     N: 224,
     tower: true,
@@ -4898,22 +5123,38 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     label: "2×2×4",
     S: 8,
     SIZE,
+    STATE_SIZE,
+    stateSize: STATE_SIZE,
     FACELETS: FACELETS2,
     FACE_START,
     FACE_SHAPE,
     MODEL_INDEX,
     MOVES: MOVES3,
+    BASE_NAMES: BASE_NAMES2,
     ROTATIONS: ROTATIONS3,
+    PIECES,
+    ORIENTS,
     faceletAt,
     faceletAtView,
     turnName,
     dragLayers,
     halfOnly,
+    dragMove,
     solvedState: solvedState3,
     apply: apply2,
     applyAll: applyAll3,
     equal,
     isSolved: isSolved3,
+    isInShape,
+    isLegal,
+    movePieces,
+    decode,
+    encode,
+    facelets,
+    fromFacelets,
+    shapeKey,
+    outsideCount,
+    shapeRestore,
     parseAlg: parseAlg2,
     invertMove: invertMove2,
     invert,
@@ -4921,6 +5162,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     countMoves,
     randomScramble: randomScramble2,
     randomState: randomState2,
+    randomFacelets,
     validate: validate2,
     describe,
     toModel,
@@ -4946,7 +5188,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     const k = pieces.length;
     let size = 1;
     for (let i = 0; i < k; i++) size *= 8 - i;
-    const encode = (where) => {
+    const encode2 = (where) => {
       let code2 = 0, used = 0;
       for (let i = 0; i < k; i++) {
         const p = where[pieces[i]];
@@ -4965,7 +5207,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     pieces.forEach((pc) => {
       home[pc] = pc;
     });
-    const start = encode(home);
+    const start = encode2(home);
     const queue = [{ where: home, code: start }], seen = new Uint8Array(size);
     seen[start] = 1;
     for (let h = 0; h < queue.length; h++) {
@@ -4973,7 +5215,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       DEST[group].forEach((d, mi) => {
         const next = [];
         for (const pc of pieces) next[pc] = d[where[pc]];
-        const c = encode(next);
+        const c = encode2(next);
         trans[code2 * NAMES2.length + mi] = c;
         if (!seen[c]) {
           seen[c] = 1;
@@ -4981,7 +5223,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         }
       });
     }
-    return { size, encode, trans, start };
+    return { size, encode: encode2, trans, start };
   }
   function makeTable(a, b) {
     const n = NAMES2.length, dist = new Uint8Array(a.size * b.size).fill(255);
@@ -5073,25 +5315,25 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   var NAMES3 = ["F", "F'", "F2", "B", "B'", "B2", "Fw", "Fw'", "Fw2", "Bw", "Bw'", "Bw2", "R2", "L2", "U2", "D2"];
   var inverseName = (m) => m.endsWith("2") ? m : m.endsWith("'") ? m.slice(0, -1) : m + "'";
   var inverseSeq = (seq) => seq.slice().reverse().map(inverseName);
-  var PIECES = [];
+  var PIECES2 = [];
   var PIECE_OF_STICKER2 = new Array(STICKERS.length);
   STICKERS.forEach((s, i) => {
     const key = s.p.join(",");
-    let idx = PIECES.findIndex((p) => p.key === key);
+    let idx = PIECES2.findIndex((p) => p.key === key);
     if (idx < 0) {
-      idx = PIECES.length;
-      PIECES.push({ key, p: s.p, stickers: [] });
+      idx = PIECES2.length;
+      PIECES2.push({ key, p: s.p, stickers: [] });
     }
-    PIECES[idx].stickers.push(i);
+    PIECES2[idx].stickers.push(i);
     PIECE_OF_STICKER2[i] = idx;
   });
-  var END_POSITIONS = PIECES.map((p, i) => i).filter((i) => Math.abs(PIECES[i].p[2]) === 3);
-  var MID_POSITIONS = PIECES.map((p, i) => i).filter((i) => Math.abs(PIECES[i].p[2]) === 1);
+  var END_POSITIONS = PIECES2.map((p, i) => i).filter((i) => Math.abs(PIECES2[i].p[2]) === 3);
+  var MID_POSITIONS = PIECES2.map((p, i) => i).filter((i) => Math.abs(PIECES2[i].p[2]) === 1);
   function piecePermOfSeq(seq) {
-    let perm = PIECES.map((_, i) => i);
+    let perm = PIECES2.map((_, i) => i);
     for (const m of seq) {
       const map = MOVES2[m];
-      perm = perm.map((pos2) => PIECE_OF_STICKER2[map[PIECES[pos2].stickers[0]]]);
+      perm = perm.map((pos2) => PIECE_OF_STICKER2[map[PIECES2[pos2].stickers[0]]]);
     }
     return perm;
   }
@@ -5111,7 +5353,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   ];
   function generatorsFor(algs, group) {
     const groupIndex = new Map(group.map((pos2, i) => [pos2, i]));
-    const other = PIECES.map((_, i) => i).filter((i) => !groupIndex.has(i));
+    const other = PIECES2.map((_, i) => i).filter((i) => !groupIndex.has(i));
     const best = /* @__PURE__ */ new Map();
     for (const alg of algs) {
       const perm = piecePermOfSeq(alg);
@@ -5152,8 +5394,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return [...best.values()];
   }
   function buildTable(generators) {
-    const encode = (at) => at.reduce((code2, piece, i) => code2 | piece << 3 * i, 0);
-    const startCode = encode([0, 1, 2, 3, 4, 5, 6, 7]);
+    const encode2 = (at) => at.reduce((code2, piece, i) => code2 | piece << 3 * i, 0);
+    const startCode = encode2([0, 1, 2, 3, 4, 5, 6, 7]);
     const parent = /* @__PURE__ */ new Map([[startCode, null]]);
     const queue = [startCode];
     for (let head = 0; head < queue.length; head++) {
@@ -5168,7 +5410,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         }
       }
     }
-    return { generators, parent, encode };
+    return { generators, parent, encode: encode2 };
   }
   var tables2 = null;
   function getTables() {
@@ -5181,11 +5423,11 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return tables2;
   }
   var COLOUR_AXIS_SIGN = [[1, 1], [0, 1], [2, 1], [1, -1], [0, -1], [2, -1]];
-  var PIECE_BY_HOME = new Map(PIECES.map((p, i) => [`${Math.sign(p.p[0])},${Math.sign(p.p[1])},${Math.sign(p.p[2])},${Math.abs(p.p[2])}`, i]));
+  var PIECE_BY_HOME = new Map(PIECES2.map((p, i) => [`${Math.sign(p.p[0])},${Math.sign(p.p[1])},${Math.sign(p.p[2])},${Math.abs(p.p[2])}`, i]));
   function pieceAtPosition(state) {
-    const at = new Array(PIECES.length);
-    for (let pos2 = 0; pos2 < PIECES.length; pos2++) {
-      const piece = PIECES[pos2];
+    const at = new Array(PIECES2.length);
+    for (let pos2 = 0; pos2 < PIECES2.length; pos2++) {
+      const piece = PIECES2[pos2];
       const isEnd3 = Math.abs(piece.p[2]) === 3;
       const homeSign = [0, 0, 0];
       let swapped = false;
@@ -5205,7 +5447,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       if (found === void 0) throw new Error("invalid cuboid state: unknown piece at position " + pos2);
       at[pos2] = found;
     }
-    if (new Set(at).size !== PIECES.length) throw new Error("invalid cuboid state: pieces are duplicated or missing");
+    if (new Set(at).size !== PIECES2.length) throw new Error("invalid cuboid state: pieces are duplicated or missing");
     return at;
   }
   function parityOf2(at, group) {
@@ -5285,16 +5527,38 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   }
 
   // src/solver-api.js
-  function solveTower(f, t0) {
-    if (TOWER.isSolved(f)) return { ok: true, stages: [], moves: [], ms: 0 };
-    const model = TOWER.toModel(f);
-    if (model.error) return { ok: false, error: model.error };
+  function solveTower(input, t0) {
+    let state = input;
+    if (input.length === TOWER.SIZE) {
+      state = TOWER.fromFacelets(input);
+      if (!state) return { ok: false, error: "This position is impossible on a real tower. Check the painting (two squares are probably swapped)." };
+    }
+    if (TOWER.isSolved(state)) return { ok: true, stages: [], moves: [], ms: 0 };
     try {
-      const res = solveCuboidShort(model.state, 15e3);
+      const stages = [];
+      let current = state;
+      if (!TOWER.isInShape(current)) {
+        const restore = TOWER.shapeRestore(current);
+        if (!restore) throw new Error("could not restore the tower shape");
+        stages.push({ id: "shape", label: "Back to tower shape", moves: restore });
+        current = TOWER.applyAll(current, restore);
+      }
+      const f = TOWER.facelets(current);
+      if (!f) throw new Error("tower is in shape but its bars are not built");
+      const model = TOWER.toModel(f);
+      if (model.error) return { ok: false, error: model.error };
+      const res = stages.length ? { moves: solveCuboid(model.state), optimal: false } : solveCuboidShort(model.state, 15e3);
       const moves2 = TOWER.parseAlg(res.moves.map(heldName).join(" ")).moves;
-      if (moves2.length !== res.moves.length || !TOWER.isSolved(TOWER.applyAll(f, moves2))) throw new Error("tower check failed");
-      const label = res.optimal ? "Shortest route found" : "Route found";
-      return { ok: true, stages: [{ id: "solution", label, moves: moves2 }], moves: moves2, ms: performance.now() - t0 };
+      if (moves2.length !== res.moves.length) throw new Error("tower check failed");
+      stages.push({ id: "solution", label: res.optimal ? "Shortest route found" : "Route found", moves: moves2 });
+      const all = stages.flatMap((st) => st.moves);
+      let check = state;
+      for (const n of all) {
+        if (!TOWER.isLegal(check, n)) throw new Error("tower check failed: " + n + " is locked there");
+        check = TOWER.apply(check, n);
+      }
+      if (!TOWER.isSolved(check)) throw new Error("tower check failed");
+      return { ok: true, stages, moves: all, ms: performance.now() - t0 };
     } catch (_) {
       return { ok: false, error: "This position is impossible on a real tower. Check the painting (two squares are probably swapped)." };
     }
@@ -5321,9 +5585,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     const kinds = analyze(n).problems.map((p) => p.kind);
     return kinds.includes("flip") ? "flip" : kinds.includes("parity") ? "parity" : kinds[0] || null;
   }
-  function solveCube(facelets, opts = {}) {
-    const f = Uint8Array.from(facelets);
-    if (f.length === TOWER.SIZE) return solveTower(f, performance.now());
+  function solveCube(facelets2, opts = {}) {
+    const f = Uint8Array.from(facelets2);
+    if (opts.size === TOWER.N || f.length === TOWER.STATE_SIZE || f.length === TOWER.SIZE) return solveTower(f, performance.now());
     const N = f.length === 24 ? 2 : f.length === 96 ? 4 : f.length === 150 ? 5 : f.length === 216 ? 6 : 3;
     const P3 = puzzle(N);
     const t0 = performance.now();
@@ -5822,7 +6086,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       mk("2", 2, d2);
       mk("'", 3, d3);
     }
-    const BASE_NAMES2 = Object.keys(base);
+    const BASE_NAMES3 = Object.keys(base);
     const layerName = [[], [], []];
     for (const [name, b] of Object.entries(base)) if (b.idx.length === 1 && !/^[a-z]$/.test(name)) layerName[b.axis][b.idx[0]] = [name, b.dir];
     function turnName2(axis, layer, q) {
@@ -5908,7 +6172,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
           if (N >= 4 && a.axis === b.axis && a.turns === b.turns && !a.isRotation && !b.isRotation) {
             const layers2 = [...a.lidx, ...b.lidx];
             if (new Set(layers2).size === layers2.length) {
-              const hit = BASE_NAMES2.find((nm) => {
+              const hit = BASE_NAMES3.find((nm) => {
                 const x = base[nm];
                 return x.axis === a.axis && x.idx.length === layers2.length && layers2.every((l) => x.idx.includes(l));
               });
@@ -5946,7 +6210,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     }
     function randomState3(rng = Math.random) {
       if (N === 3) return randomState(rng);
-      const turns = BASE_NAMES2.filter((b) => !base[b].idx.length || base[b].idx.length < N);
+      const turns = BASE_NAMES3.filter((b) => !base[b].idx.length || base[b].idx.length < N);
       let f = solvedState4();
       for (let i = 0; i < 160; i++) f = apply3(f, MOVES4[turns[Math.floor(rng() * turns.length)] + ["", "'", "2"][Math.floor(rng() * 3)]]);
       return f;
@@ -5978,7 +6242,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         slotOf.set(a[0], s);
         slotOf.set(a[1], s);
       });
-      const gensM = BASE_NAMES2.filter((b) => base[b].idx.length < N).map((b) => MOVES4[b]);
+      const gensM = BASE_NAMES3.filter((b) => base[b].idx.length < N).map((b) => MOVES4[b]);
       first.set(pairs[0][0], true);
       first.set(pairs[0][1], false);
       const queue = [pairs[0][0]];
@@ -6158,7 +6422,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       FACES: FACES2,
       FACELETS: FACELETS3,
       MOVES: MOVES4,
-      BASE_NAMES: BASE_NAMES2,
+      BASE_NAMES: BASE_NAMES3,
       ROTATIONS: ROTATIONS4,
       CORNER_FACELETS: CORNER_FACELETS2,
       CENTRES,
@@ -6469,6 +6733,11 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     { face: 3, up: 2, say: "Tip it the same way twice more.", more: "The bottom side now faces the camera.", turn: "tip2" }
   ];
   function frontColours(P4, f) {
+    if (P4.tower && f.length === P4.STATE_SIZE) {
+      const facelets2 = P4.facelets(f);
+      if (!facelets2) return new Array(P4.FACE_SHAPE[2].rows * P4.FACE_SHAPE[2].cols).fill(-1);
+      f = facelets2;
+    }
     return Array.from(faceGrid(P4, 2, 0), (i) => f[i]);
   }
   function sameFace(seen, want, allow) {
@@ -6483,6 +6752,21 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return true;
   }
   function explain(P4, f, seen, path, allow = 0) {
+    if (P4.tower && f.length === P4.STATE_SIZE) {
+      const facelets2 = P4.facelets(f);
+      if (!facelets2) return { kind: "lost" };
+      const shim = {
+        ...P4,
+        apply: (g, m) => {
+          const state = P4.fromFacelets(g);
+          if (!state || !P4.isLegal(state, m.name)) return g;
+          return P4.facelets(P4.apply(state, m.name)) || g;
+        },
+        applyAll: (g, names2) => names2.reduce((h, n) => shim.apply(h, P4.MOVES[n]), g)
+      };
+      const pathF = path ? path.map((st) => P4.facelets(st) || facelets2) : null;
+      return explain(shim, facelets2, seen, pathF, allow);
+    }
     const now2 = frontColours(P4, f);
     if (sameFace(seen, now2, allow)) return { kind: "same" };
     if (path) {
@@ -6699,40 +6983,157 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   var SIZE = FACELETS2.length;
   var faceletAt = (p, face) => FACELETS2.findIndex((x) => x.face === face && same(x.p, p));
   var faceletAtView = (c, face) => faceletAt(c.map((v) => Math.round(v * 2)), face);
-  var MOVES3 = {};
-  function add(name, base, amount, axis, coords, q) {
-    const dest = new Uint16Array(SIZE);
-    FACELETS2.forEach((fl, i) => {
-      dest[i] = coords.includes(fl.p[axis]) ? faceletAt(rot4(fl.p, axis, q), NORMALS4.findIndex((n) => same(n, rot4(fl.n, axis, q)))) : i;
+  var colorOf = (axis, s) => axis === 1 ? s > 0 ? 0 : 3 : axis === 0 ? s > 0 ? 1 : 4 : s > 0 ? 2 : 5;
+  var PIECES = [];
+  for (const y of [-3, -1, 1, 3]) for (const x of [-1, 1]) for (const z of [-1, 1]) {
+    const home = [x, y, z];
+    const stickers = [
+      { n: [Math.sign(x), 0, 0], color: colorOf(0, Math.sign(x)) },
+      { n: [0, 0, Math.sign(z)], color: colorOf(2, Math.sign(z)) }
+    ];
+    if (Math.abs(y) === 3) stickers.push({ n: [0, Math.sign(y), 0], color: colorOf(1, Math.sign(y)) });
+    PIECES.push({ id: PIECES.length, home, stickers, end: Math.abs(y) === 3 });
+  }
+  var ORIENTS = [];
+  {
+    const seen = /* @__PURE__ */ new Set();
+    const queue = [[[1, 0, 0], [0, 1, 0], [0, 0, 1]]];
+    while (queue.length) {
+      const o = queue.shift(), k = o.flat().join(",");
+      if (seen.has(k)) continue;
+      seen.add(k);
+      ORIENTS.push(o);
+      for (let axis = 0; axis < 3; axis++) queue.push(o.map((v) => rot4(v, axis, 1)));
+    }
+  }
+  var orientIndex = new Map(ORIENTS.map((o, i) => [o.flat().join(","), i]));
+  var STATE_SIZE = PIECES.length * 4;
+  function encode(pieces) {
+    const out = new Uint8Array(STATE_SIZE);
+    pieces.forEach((pc, i) => {
+      out[i * 4] = pc.p[0] + 3;
+      out[i * 4 + 1] = pc.p[1] + 3;
+      out[i * 4 + 2] = pc.p[2] + 3;
+      out[i * 4 + 3] = orientIndex.get(pc.o.flat().join(","));
     });
-    const lidx = coords.map((v) => (v + DIMS[axis] - 1) / 2);
-    MOVES3[name] = { name, base, amount, axis, lidx, layers: coords.map((v) => v / 2), turns: q, dest, isRotation: coords.length === DIMS[axis] };
-  }
-  for (const [base, coords, dir] of [["U", [3], -1], ["D", [-3], 1], ["Uw", [3, 1], -1], ["Dw", [-3, -1], 1], ["y", [-3, -1, 1, 3], -1]]) {
-    add(base, base, 1, 1, coords, dir);
-    add(base + "2", base, 2, 1, coords, 2 * dir);
-    add(base + "'", base, 3, 1, coords, -dir);
-  }
-  for (const [base, axis, coords, dir] of [["R", 0, [1], -1], ["L", 0, [-1], 1], ["F", 2, [1], -1], ["B", 2, [-1], 1], ["x", 0, [-1, 1], -1], ["z", 2, [-1, 1], -1]]) {
-    add(base + "2", base, 2, axis, coords, 2 * dir);
-  }
-  var solvedState3 = () => Uint8Array.from(FACELETS2, (x) => x.face);
-  function apply2(f, move) {
-    const d = (typeof move === "string" ? MOVES3[move] : move).dest;
-    const out = new Uint8Array(SIZE);
-    for (let i = 0; i < SIZE; i++) out[d[i]] = f[i];
     return out;
   }
-  var applyAll3 = (f, names) => names.reduce((g, n) => apply2(g, MOVES3[n]), f);
-  var equal2 = (a, b) => a.every((v, i) => v === b[i]);
-  var isSolved3 = (f) => FACELETS2.every((x, i) => f[i] === f[FACE_START[x.face]]);
+  function decode(state) {
+    return PIECES.map((piece, i) => ({
+      ...piece,
+      p: [state[i * 4] - 3, state[i * 4 + 1] - 3, state[i * 4 + 2] - 3],
+      o: ORIENTS[state[i * 4 + 3]] || ORIENTS[0]
+    }));
+  }
+  var solvedPieces = () => PIECES.map((piece) => ({ ...piece, p: [...piece.home], o: ORIENTS[0] }));
+  var solvedState3 = () => encode(solvedPieces());
+  var BOX = new Set(PIECES.map((p) => p.home.join(",")));
+  var inBoxPieces = (pieces) => pieces.every((pc) => BOX.has(pc.p.join(",")));
+  var isInShape = (state) => state.length === STATE_SIZE && inBoxPieces(decode(state));
+  var stickerNormal = (pc, st) => [0, 1, 2].map((i) => st.n[0] * pc.o[0][i] + st.n[1] * pc.o[1][i] + st.n[2] * pc.o[2][i]);
+  function facelets(state) {
+    if (state.length !== STATE_SIZE) return null;
+    const pieces = decode(state);
+    if (!inBoxPieces(pieces)) return null;
+    const bySlot = /* @__PURE__ */ new Map();
+    for (const pc of pieces) for (const st of pc.stickers) bySlot.set(pc.p.join(",") + "|" + stickerNormal(pc, st).join(","), st.color);
+    const out = new Uint8Array(SIZE);
+    for (let i = 0; i < SIZE; i++) {
+      const c = bySlot.get(FACELETS2[i].p.join(",") + "|" + FACELETS2[i].n.join(","));
+      if (c == null) return null;
+      out[i] = c;
+    }
+    return out;
+  }
+  var BASES = [
+    // base, axis, slab, dir (sign that reads as clockwise), kind
+    ["U", 1, [3], -1, "extra"],
+    ["2U", 1, [1], -1, "extra"],
+    ["Uw", 1, [3, 1], -1, "central"],
+    ["D", 1, [-3], 1, "extra"],
+    ["2D", 1, [-1], 1, "extra"],
+    ["Dw", 1, [-3, -1], 1, "central"],
+    ["R", 0, [1, 3], -1, "central"],
+    ["L", 0, [-1, -3], 1, "central"],
+    ["F", 2, [1, 3], -1, "central"],
+    ["B", 2, [-1, -3], 1, "central"],
+    ["y", 1, [-3, -1, 1, 3], -1, "rotation"]
+  ];
+  var MOVES3 = {};
+  for (const [base, axis, slab, dir, kind] of BASES) {
+    for (const [suffix, amount] of [["", 1], ["2", 2], ["'", 3]]) {
+      const name = base + suffix;
+      MOVES3[name] = {
+        name,
+        base,
+        amount,
+        axis,
+        slab,
+        kind,
+        layers: slab.filter((v) => Math.abs(v) === 1 || axis === 1).map((v) => v / 2),
+        turns: dir * (amount === 3 ? -1 : amount),
+        isRotation: kind === "rotation"
+      };
+    }
+  }
+  for (const [base, axis] of [["x", 0], ["z", 2]]) {
+    MOVES3[base + "2"] = {
+      name: base + "2",
+      base,
+      amount: 2,
+      axis,
+      slab: [-3, -1, 1, 3],
+      kind: "rotation",
+      layers: [-1.5, -0.5, 0.5, 1.5],
+      turns: 2,
+      isRotation: true
+    };
+  }
+  var BASE_NAMES2 = [...new Set(Object.values(MOVES3).map((m) => m.base))];
+  function isLegal(state, name) {
+    const m = MOVES3[name];
+    if (!m) return false;
+    return m.kind !== "extra" || isInShape(state);
+  }
+  function movePieces(state, name) {
+    const m = MOVES3[name];
+    return decode(state).filter((pc) => m.slab.includes(pc.p[m.axis])).map((pc) => pc.id);
+  }
+  function apply2(state, move) {
+    const m = typeof move === "string" ? MOVES3[move] : move;
+    const pieces = decode(state).map((pc) => m.slab.includes(pc.p[m.axis]) ? { ...pc, p: rot4(pc.p, m.axis, m.turns), o: pc.o.map((v) => rot4(v, m.axis, m.turns)) } : pc);
+    return encode(pieces);
+  }
+  var applyAll3 = (state, names) => names.reduce((s, n) => apply2(s, n), state);
+  var equal2 = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+  function isSolved3(state) {
+    if (state.length === SIZE) return FACELETS2.every((x, i) => state[i] === state[FACE_START[x.face]]);
+    const f = facelets(state);
+    return !!f && FACELETS2.every((x, i) => f[i] === f[FACE_START[x.face]]);
+  }
   function parseAlg2(text) {
+    let s = String(text || "").replace(/[’′`ʼ‘]/g, "'");
+    for (let guard = 0; guard < 40 && /\(([^()]*)\)/.test(s); guard++) {
+      s = s.replace(/\(([^()]*)\)\s*(\d*)/g, (_, inner, n) => (" " + inner + " ").repeat(n ? Math.max(1, Math.min(+n, 20)) : 1));
+    }
+    s = s.replace(/[\[\],;:.]/g, " ");
     const moves2 = [];
-    for (const raw of String(text || "").replace(/[’′`ʼ‘]/g, "'").replace(/[\[\](),;:.]/g, " ").split(/\s+/).filter(Boolean)) {
-      const sideOnly = /^([RLFBxz])(2'?|'2?)?$/.exec(raw);
-      const name = sideOnly ? sideOnly[1] + "2" : raw.replace("2'", "2");
-      if (!MOVES3[name]) return { moves: moves2, error: `Can't read "${raw}" on a 2×2×4. Use moves like U, D', Uw2, R2, F2.` };
+    const re = /\s*(2[UD]|[UD]w|[UDRLFB]|[xyz])(2'|'2|2|')?/y;
+    let pos2 = 0;
+    while (pos2 < s.length) {
+      if (/^\s*$/.test(s.slice(pos2))) break;
+      re.lastIndex = pos2;
+      const m = re.exec(s);
+      if (!m) {
+        const bad = s.slice(pos2).trim().split(/\s+/)[0];
+        return { moves: moves2, error: `Can't read "${bad}" on a 2×2×4. Use moves like R, U', 2U, Uw2, F2.` };
+      }
+      const name = m[1] + (!m[2] ? "" : m[2].includes("2") ? "2" : "'");
+      if (!MOVES3[name]) {
+        return { moves: moves2, error: `Can't read "${m[1]}${m[2] || ""}" on a 2×2×4. The tower only flips whole with x2 or z2.` };
+      }
       moves2.push(name);
+      pos2 = re.lastIndex;
     }
     return { moves: moves2, error: null };
   }
@@ -6751,17 +7152,27 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return out;
   }
   var countMoves = (names) => names.reduce((k, n) => k + (MOVES3[n].isRotation ? 0 : 1), 0);
-  var POOL = ["U", "U'", "U2", "D", "D'", "D2", "Uw", "Uw'", "Uw2", "Dw", "Dw'", "Dw2", "R2", "L2", "F2", "B2"];
-  function randomScramble2(len = 30, rng = Math.random) {
+  function randomScramble2(len = 25, rng = Math.random) {
+    const pool = ["U", "2U", "Uw", "D", "2D", "Dw", "R", "L", "F", "B"];
     const out = [];
+    let state = solvedState3();
     while (out.length < len) {
-      const n = POOL[Math.floor(rng() * POOL.length)];
-      if (out.length && MOVES3[out[out.length - 1]].base === MOVES3[n].base) continue;
-      out.push(n);
+      const base = pool[Math.floor(rng() * pool.length)];
+      if (out.length && MOVES3[out[out.length - 1]].base === base) continue;
+      const name = base + ["", "'", "2"][Math.floor(rng() * 3)];
+      if (!isLegal(state, name)) continue;
+      out.push(name);
+      state = apply2(state, name);
     }
     return out;
   }
-  var randomState2 = (rng = Math.random) => applyAll3(solvedState3(), randomScramble2(80, rng));
+  var randomState2 = (rng = Math.random) => applyAll3(solvedState3(), randomScramble2(60, rng));
+  var randomFacelets = (rng = Math.random) => {
+    const pool = ["U", "U'", "U2", "D", "D'", "D2", "Uw", "Uw'", "Uw2", "Dw", "Dw'", "Dw2", "R2", "L2", "F2", "B2"];
+    let state = solvedState3();
+    for (let i = 0; i < 60; i++) state = apply2(state, pool[Math.floor(rng() * pool.length)]);
+    return facelets(state);
+  };
   var OPPOSITE = (c) => (c + 3) % 6;
   var isEnd = (i) => FACELETS2[i].n[1] !== 0;
   function paintError(f, i, c) {
@@ -6799,6 +7210,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return normalize2(colors);
   }
   function validate2(f) {
+    if (f.length === STATE_SIZE) {
+      const pieces = decode(f);
+      const positions = new Set(pieces.map((pc) => pc.p.join(",")));
+      const ok = positions.size === PIECES.length && pieces.every((pc) => pc.p.every((v) => [-3, -1, 1, 3].includes(v)));
+      return { ok, messages: ok ? [] : ["That tower state is not reachable."], counts: [4, 8, 8, 4, 8, 8], blanks: 0 };
+    }
     const counts = [0, 0, 0, 0, 0, 0];
     let blanks = 0;
     for (const c of f) {
@@ -6810,20 +7227,81 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     if (!error && pieceList(n.state) !== pieceList(solvedState2())) error = "Some piece appears twice or does not exist. Check the painting.";
     return { ok: !error, messages: error ? [error] : [], counts, blanks };
   }
-  var ROTATIONS2 = [[], ["y"], ["y2"], ["y'"], ["x2"], ["z2"], ["x2", "y"], ["x2", "y'"]].map((moves2) => {
-    let dest = Uint16Array.from({ length: SIZE }, (_, i) => i);
-    for (const m of moves2) dest = dest.map((i) => MOVES3[m].dest[i]);
-    return { moves: moves2, dest };
-  });
-  var dragLayers = (axis, layer) => axis !== 1 || Math.abs(layer) > 1 ? [layer] : layer > 0 ? [1.5, 0.5] : [-1.5, -0.5];
-  var halfOnly = (axis) => axis !== 1;
-  function turnName(axis, layer, q) {
-    if (axis !== 1) return (axis === 0 ? layer > 0 ? "R" : "L" : layer > 0 ? "F" : "B") + "2";
-    const base = layer > 1 ? "U" : layer > 0 ? "Uw" : layer > -1 ? "Dw" : "D";
-    if (Math.abs(q) === 2) return base + "2";
-    return base + (q === MOVES3[base].turns ? "" : "'");
+  function fromFacelets(f) {
+    if (!validate2(f).ok) return null;
+    const slots = /* @__PURE__ */ new Map();
+    FACELETS2.forEach((fl, i) => {
+      const k = fl.p.join(",");
+      if (!slots.has(k)) slots.set(k, []);
+      slots.get(k).push({ n: fl.n, color: f[i] });
+    });
+    const slotList = [...slots.entries()].map(([key, stickers]) => ({ pos: key.split(",").map(Number), stickers }));
+    const placed2 = new Array(PIECES.length).fill(null);
+    const used = /* @__PURE__ */ new Set();
+    const candidates = slotList.map(({ stickers }) => {
+      const out = [];
+      for (const piece of PIECES) {
+        if (piece.stickers.length !== stickers.length) continue;
+        for (const o of ORIENTS) {
+          const got = piece.stickers.map((st) => ({
+            n: [0, 1, 2].map((i) => st.n[0] * o[0][i] + st.n[1] * o[1][i] + st.n[2] * o[2][i]),
+            color: st.color
+          }));
+          if (stickers.every((w) => got.some((g) => same(g.n, w.n) && g.color === w.color))) out.push({ piece, o });
+        }
+      }
+      return out;
+    });
+    if (candidates.some((c) => !c.length)) return null;
+    const order = slotList.map((_, i) => i).sort((a, b) => candidates[a].length - candidates[b].length);
+    const search = (k) => {
+      if (k === order.length) return true;
+      const si = order[k];
+      for (const { piece, o } of candidates[si]) {
+        if (used.has(piece.id)) continue;
+        used.add(piece.id);
+        placed2[piece.id] = { ...piece, p: slotList[si].pos, o };
+        if (search(k + 1)) return true;
+        used.delete(piece.id);
+        placed2[piece.id] = null;
+      }
+      return false;
+    };
+    if (!search(0)) return null;
+    const state = encode(placed2);
+    const back = facelets(state);
+    return back && back.every((c, i) => c === f[i]) ? state : null;
   }
-  var LAYER_WORD = { U: "Top layer", D: "Bottom layer", Uw: "Two top layers", Dw: "Two bottom layers", R: "Right side", L: "Left side", F: "Front side", B: "Back side" };
+  var ROTATIONS2 = [[], ["y"], ["y2"], ["y'"], ["x2"], ["z2"], ["x2", "y"], ["x2", "y'"]].map((moves2) => ({ moves: moves2 }));
+  function dragMove(state, axis, coord, q) {
+    let base = null;
+    if (axis === 1) {
+      if (isInShape(state)) base = coord === 3 ? "U" : coord === 1 ? "2U" : coord === -1 ? "2D" : "D";
+      else base = coord > 0 ? "Uw" : "Dw";
+    } else if (axis === 0) base = coord > 0 ? "R" : "L";
+    else base = coord > 0 ? "F" : "B";
+    if (!base) return null;
+    if (Math.abs(q) === 2) return base + "2";
+    const dir = BASES.find(([b]) => b === base)[3];
+    return base + (q === dir ? "" : "'");
+  }
+  var dragLayers = (axis, layer) => [layer];
+  var halfOnly = () => false;
+  function turnName(axis, layer, q) {
+    return dragMove(solvedState3(), axis, Math.round(layer * 2), q);
+  }
+  var LAYER_WORD = {
+    U: "Top layer",
+    D: "Bottom layer",
+    "2U": "Upper inner layer",
+    "2D": "Lower inner layer",
+    Uw: "Two top layers",
+    Dw: "Two bottom layers",
+    R: "Right side",
+    L: "Left side",
+    F: "Front side",
+    B: "Back side"
+  };
   function describe(name) {
     const m = MOVES3[name];
     if (!m) return "";
@@ -6833,6 +7311,37 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return `${LAYER_WORD[m.base]}, ${way}`;
   }
   for (const m of Object.values(MOVES3)) m.words = describe(m.name);
+  var shapeKey = (state) => decode(state).filter((pc) => pc.end).map((pc) => pc.p.join(",")).sort().join("|");
+  function shapeRestore(state) {
+    if (isInShape(state)) return [];
+    const start2 = decode(state).filter((pc) => pc.end).map((pc) => pc.p);
+    const key = (pos2) => pos2.map((p) => p.join(",")).sort().join("|");
+    const boxKey = key(PIECES.filter((p) => p.end).map((p) => p.home));
+    const central = ["R", "L", "F", "B", "Uw", "Dw"];
+    const seen = /* @__PURE__ */ new Map([[key(start2), []]]);
+    let frontier = [start2];
+    for (let depth = 1; depth <= 10; depth++) {
+      const next = [];
+      for (const pos2 of frontier) {
+        const path = seen.get(key(pos2));
+        for (const base of central) {
+          if (path.length && path[path.length - 1].replace(/['2]$/, "") === base) continue;
+          for (const suffix of ["", "'", "2"]) {
+            const m = MOVES3[base + suffix];
+            const np = pos2.map((p) => m.slab.includes(p[m.axis]) ? rot4(p, m.axis, m.turns) : p);
+            const k = key(np);
+            if (k === boxKey) return [...path, base + suffix];
+            if (seen.has(k)) continue;
+            seen.set(k, [...path, base + suffix]);
+            next.push(np);
+          }
+        }
+      }
+      frontier = next;
+    }
+    return null;
+  }
+  var outsideCount = (state) => decode(state).filter((pc) => !BOX.has(pc.p.join(","))).length;
   var TOWER = {
     N: 224,
     tower: true,
@@ -6840,22 +7349,38 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     label: "2×2×4",
     S: 8,
     SIZE,
+    STATE_SIZE,
+    stateSize: STATE_SIZE,
     FACELETS: FACELETS2,
     FACE_START,
     FACE_SHAPE,
     MODEL_INDEX,
     MOVES: MOVES3,
+    BASE_NAMES: BASE_NAMES2,
     ROTATIONS: ROTATIONS2,
+    PIECES,
+    ORIENTS,
     faceletAt,
     faceletAtView,
     turnName,
     dragLayers,
     halfOnly,
+    dragMove,
     solvedState: solvedState3,
     apply: apply2,
     applyAll: applyAll3,
     equal: equal2,
     isSolved: isSolved3,
+    isInShape,
+    isLegal,
+    movePieces,
+    decode,
+    encode,
+    facelets,
+    fromFacelets,
+    shapeKey,
+    outsideCount,
+    shapeRestore,
     parseAlg: parseAlg2,
     invertMove: invertMove2,
     invert: invert2,
@@ -6863,6 +7388,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     countMoves,
     randomScramble: randomScramble2,
     randomState: randomState2,
+    randomFacelets,
     validate: validate2,
     describe,
     toModel,
@@ -7247,7 +7773,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         else building = true;
       }
       for (const g of cubies2) {
-        const c = g.userData.c;
+        const c = g.userData.pos || g.userData.c;
+        if (g.userData.quat) g.quaternion.copy(g.userData.quat);
         if (building) {
           const delay = g.userData.stagger || 0;
           const lt = clamp((prog - delay) / Math.max(0.25, 1 - delay), 0, 1);
@@ -7269,6 +7796,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       dims = puz.dims || [puz.N, puz.N, puz.N];
       N = Math.max(...dims);
       H2 = dims.map((d) => (d - 1) / 2);
+      if (puz.tower) return buildTower(animateIntro);
       cubies2 = [];
       tiles = new Array(P4.SIZE);
       const tScale = currentFinish === "stickerless" ? 1.085 : 1;
@@ -7309,6 +7837,92 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       }
       if (width > 1) resize();
       rebuildSliceBand();
+    }
+    let towerTiles = [];
+    function buildTower(animateIntro = false) {
+      cubies2 = [];
+      tiles = new Array(P4.SIZE);
+      towerTiles = [];
+      const tScale = currentFinish === "stickerless" ? 1.085 : 1;
+      for (const piece of P4.PIECES) {
+        const c = piece.home.map((v) => v / 2);
+        const g = new T4.Group();
+        g.position.set(...c);
+        g.userData.c = c;
+        g.userData.pos = [...c];
+        g.userData.coord = [...piece.home];
+        g.userData.pieceId = piece.id;
+        g.userData.quat = new T4.Quaternion();
+        g.userData.stagger = Math.min(0.32, Math.hypot(c[0], c[1], c[2]) * 0.09);
+        const body = new T4.Mesh(bodyGeo, bodyMat);
+        body.userData.pieceId = piece.id;
+        g.add(body);
+        const list = [];
+        for (const st of piece.stickers) {
+          const tile = new T4.Mesh(tileGeo, tileMats[st.color]);
+          tile.position.set(st.n[0], st.n[1], st.n[2]).multiplyScalar(BODY / 2);
+          tile.quaternion.setFromUnitVectors(zAxis, new T4.Vector3(st.n[0], st.n[1], st.n[2]));
+          tile.scale.set(tScale, tScale, 1);
+          tile.userData.pieceId = piece.id;
+          const face = NORMALS7.findIndex((n) => n[0] === st.n[0] && n[1] === st.n[1] && n[2] === st.n[2]);
+          const facelet = P4.faceletAtView(c, face);
+          tiles[facelet] = tile;
+          list.push({ tile, facelet, color: st.color });
+          g.add(tile);
+        }
+        towerTiles[piece.id] = list;
+        root.add(g);
+        cubies2.push(g);
+      }
+      hitBox.geometry.dispose();
+      hitBox.geometry = new T4.BoxGeometry(...dims);
+      hitBox.updateMatrixWorld();
+      shadow.scale.setScalar(N / 3);
+      shadow.position.y = -2.3 * (N / 3);
+      stageRing.scale.setScalar(N / 3);
+      stageRing.position.y = -2.32 * (N / 3);
+      shownF = P4.solvedState();
+      shownMask = new Uint8Array(P4.STATE_SIZE);
+      if (animateIntro && !prefersReducedMotion()) buildAnim = { t0: performance.now(), dur: 440 };
+      else {
+        buildAnim = null;
+        positionCubies(performance.now());
+      }
+      if (width > 1) resize();
+      rebuildSliceBand();
+    }
+    function paintTower(f, mask) {
+      shownF = f;
+      shownMask = mask;
+      if (f.length === P4.SIZE) {
+        for (const g of cubies2) {
+          g.userData.pos = [...g.userData.c];
+          g.userData.coord = g.userData.c.map((v) => Math.round(v * 2));
+          g.userData.quat.identity();
+          g.position.set(...g.userData.pos);
+          g.quaternion.identity();
+        }
+        for (const list of towerTiles) for (const { tile, facelet } of list) {
+          tile.material = f[facelet] > 5 ? blankMat : tileMats[f[facelet]];
+        }
+        return;
+      }
+      const pieces = P4.decode(f);
+      for (const pc of pieces) {
+        const g = cubies2[pc.id];
+        if (!g) continue;
+        g.userData.pos = pc.p.map((v) => v / 2);
+        g.userData.coord = [...pc.p];
+        const basis = new T4.Matrix4().makeBasis(
+          new T4.Vector3(...pc.o[0]),
+          new T4.Vector3(...pc.o[1]),
+          new T4.Vector3(...pc.o[2])
+        );
+        g.userData.quat.setFromRotationMatrix(basis);
+        g.position.set(...g.userData.pos);
+        g.quaternion.copy(g.userData.quat);
+        for (const { tile, color } of towerTiles[pc.id]) tile.material = tileMats[color];
+      }
     }
     const shadowCanvas = document.createElement("canvas");
     shadowCanvas.width = shadowCanvas.height = 256;
@@ -7657,6 +8271,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     const raycaster = new T4.Raycaster(), ndc = new T4.Vector2();
     let shownF = null, shownMask = null;
     function paint(f, mask) {
+      if (P4 && P4.tower) return paintTower(f, mask);
       if (f.length !== tiles.length) return;
       shownF = f;
       shownMask = mask;
@@ -7961,7 +8576,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     }
     function setHint(move, badgeText = null) {
       const nextBadge = badgeText != null ? String(badgeText) : null;
-      const nextKey = move ? `${move.name}|${move.axis}|${move.layers.join(",")}|${move.turns}|${nextBadge || ""}` : "";
+      const nextKey = move ? `${move.name}|${move.axis}|${move.layers.join(",")}|${move.turns}|${nextBadge || ""}|${P4 && P4.tower && shownF && shownF.length === P4.STATE_SIZE && !P4.isInShape(shownF) ? "out" : "in"}` : "";
       if (nextKey === hintKey) return;
       hintKey = nextKey;
       hintMove = move || null;
@@ -7972,7 +8587,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         const e = 0.044, liftOf = (v) => H2[v[0] ? 0 : v[1] ? 1 : 2] + 0.585;
         const SW = 0.155, HW = 0.45, HL = 0.37;
         const badgeLabel = nextBadge || (Math.abs(move.turns) === 2 ? "2" : null);
-        if (move.isRotation) {
+        if (move.isRotation || P4.tower && shownF && shownF.length === P4.STATE_SIZE && !P4.isInShape(shownF)) {
           const faceIdx = move.axis === 0 ? 1 : move.axis === 1 ? 0 : 2;
           const { n, up: up2, right: right2 } = faceFrame(faceIdx), V = (v) => new T4.Vector3(...v);
           const nV = V(n), upV = V(up2), rV = V(right2);
@@ -8141,6 +8756,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     function grab(axis, layers2) {
       for (const c of cubies2) if (layers2.includes(c.userData.c[axis])) pivot.add(c);
     }
+    function grabMove(move) {
+      if (P4 && P4.tower && shownF && shownF.length === P4.STATE_SIZE) {
+        const ids = new Set(P4.movePieces(shownF, move.name));
+        for (const c of cubies2) if (ids.has(c.userData.pieceId)) pivot.add(c);
+      } else grab(move.axis, move.layers);
+    }
     function release() {
       while (pivot.children.length) root.add(pivot.children[0]);
       pivot.quaternion.identity();
@@ -8161,7 +8782,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const hurry = queue.length > 1 ? Math.max(0.3, 2.2 / (queue.length + 1)) : 1;
       const span = Math.abs(it.move.turns) === 2 ? 1.42 : 1;
       const dur = Math.max(1, it.duration * hurry * span);
-      grab(it.move.axis, it.move.layers);
+      grabMove(it.move);
       const useMagnetic = !prefersReducedMotion() && dur >= 105 && queue.length === 0;
       anim = { kind: "move", it, axis: it.move.axis, from: 0, to: it.move.turns * HALF_PI, t0: performance.now(), dur, ease: useMagnetic ? easeMagnetic : easeInOut };
       hooks2.onMoveStart && hooks2.onMoveStart(it.move);
@@ -8224,13 +8845,14 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     }
     function nudge(move) {
       if (anim || queue.length || drag) return;
-      grab(move.axis, move.layers);
+      grabMove(move);
       anim = { kind: "nudge", axis: move.axis, amp: Math.sign(move.turns) * 0.32, t0: performance.now(), dur: 880 };
       invalidate();
     }
     let mode = "turn", drag = null;
     const pointers = /* @__PURE__ */ new Map();
     function pick(e) {
+      if (P4 && P4.tower) return pickTower(e);
       const rect = canvas.getBoundingClientRect();
       ndc.set((e.clientX - rect.left) / rect.width * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
       raycaster.setFromCamera(ndc, camera);
@@ -8242,11 +8864,48 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const face = n[1] === 1 ? 0 : n[0] === 1 ? 1 : n[2] === 1 ? 2 : n[1] === -1 ? 3 : n[0] === -1 ? 4 : 5;
       return { n, na, c, point: hit.point.clone(), facelet: P4.faceletAtView(c, face) };
     }
+    function pickTower(e) {
+      const rect = canvas.getBoundingClientRect();
+      ndc.set((e.clientX - rect.left) / rect.width * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+      const hit = raycaster.intersectObjects(cubies2, true)[0];
+      if (!hit) return null;
+      let g = hit.object;
+      while (g && g.userData.pieceId == null) g = g.parent;
+      if (!g) return null;
+      const piece = cubies2.find((c2) => c2.userData.pieceId === g.userData.pieceId);
+      if (!piece) return null;
+      const nrm = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+      const n = [Math.round(nrm.x), Math.round(nrm.y), Math.round(nrm.z)];
+      const na = n[0] ? 0 : n[1] ? 1 : 2;
+      const face = n[1] === 1 ? 0 : n[0] === 1 ? 1 : n[2] === 1 ? 2 : n[1] === -1 ? 3 : n[0] === -1 ? 4 : 5;
+      const c = [...piece.userData.pos];
+      return {
+        n,
+        na,
+        c,
+        point: hit.point.clone(),
+        pieceId: piece.userData.pieceId,
+        coord: [...piece.userData.coord],
+        facelet: P4.faceletAtView(c, face)
+      };
+    }
     const toScreen = (v) => {
       const p = v.clone().project(camera);
       return [(p.x * 0.5 + 0.5) * width, (-p.y * 0.5 + 0.5) * height];
     };
-    function beginTurn(g, dx, dy) {
+    function pointerAngle(e, axis) {
+      const rect = canvas.getBoundingClientRect();
+      ndc.set((e.clientX - rect.left) / rect.width * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+      const plane2 = new T4.Plane(axisVec[axis], 0);
+      const pt = new T4.Vector3();
+      if (!raycaster.ray.intersectPlane(plane2, pt)) return null;
+      const u = axisVec[(axis + 1) % 3], v = axisVec[(axis + 2) % 3];
+      if (Math.hypot(pt.dot(u), pt.dot(v)) < 0.25) return null;
+      return Math.atan2(pt.dot(v), pt.dot(u));
+    }
+    function beginTurn(g, dx, dy, e) {
       const cand = [0, 1, 2].filter((k) => k !== g.hit.na).map((k) => {
         const a = toScreen(g.hit.point), b = toScreen(g.hit.point.clone().addScaledVector(axisVec[k], 0.5));
         const sx = b[0] - a[0], sy = b[1] - a[1], len = Math.hypot(sx, sy) || 1;
@@ -8256,15 +8915,22 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const axis = 3 - g.hit.na - t.k;
       const nV = new T4.Vector3(...g.hit.n), sign = Math.sign(nV.cross(axisVec[t.k]).getComponent(axis)) || 1;
       const layer = g.hit.c[axis];
-      grab(axis, P4.dragLayers ? P4.dragLayers(axis, layer) : [layer]);
-      drag = { type: "turn", axis, layer, sign, t, x0: g.x0, y0: g.y0, angle: 0 };
+      let base = null, coord = null;
+      if (P4.tower && shownF && shownF.length === P4.STATE_SIZE && g.hit.coord) {
+        coord = g.hit.coord[axis];
+        const name = P4.dragMove(shownF, axis, coord, 1) || P4.dragMove(shownF, axis, coord, -1);
+        base = name ? name.replace(/['2]$/, "") : null;
+        if (base) grabMove(P4.MOVES[base]);
+      } else {
+        grab(axis, P4.dragLayers ? P4.dragLayers(axis, layer) : [layer]);
+      }
+      drag = { type: "turn", axis, layer, sign, t, x0: g.x0, y0: g.y0, angle: 0, base, coord, lastA: e ? pointerAngle(e, axis) : null };
     }
     function endTurn() {
       const d = drag;
       drag = null;
       const mag = Math.abs(d.angle);
-      const half = P4.halfOnly && P4.halfOnly(d.axis);
-      const q = mag < (half ? 0.6 : 0.3) ? 0 : Math.sign(d.angle) * (half ? 2 : Math.max(1, Math.min(2, Math.round(mag / HALF_PI))));
+      const q = mag < 0.3 ? 0 : Math.sign(d.angle) * Math.max(1, Math.min(2, Math.round(mag / HALF_PI)));
       const to = q * HALF_PI;
       anim = {
         kind: "settle",
@@ -8275,7 +8941,11 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         dur: 70 + 150 * Math.min(1, Math.abs(to - d.angle) / HALF_PI),
         ease: easeOut,
         done: () => {
-          if (q !== 0 && hooks2.onUserTurn) hooks2.onUserTurn(P4.turnName(d.axis, d.layer, q));
+          if (q === 0 || !hooks2.onUserTurn) return;
+          if (P4.tower && d.coord != null && shownF && shownF.length === P4.STATE_SIZE) {
+            const name = P4.dragMove(shownF, d.axis, d.coord, q);
+            if (name) hooks2.onUserTurn(name);
+          } else hooks2.onUserTurn(P4.turnName(d.axis, d.layer, q));
         }
       };
       invalidate();
@@ -8353,11 +9023,21 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
         if (Math.hypot(dx, dy) < 7) return;
         if (drag.type === "tap") drag = { type: "orbit", x: e.clientX, y: e.clientY };
-        else beginTurn(drag, dx, dy);
+        else beginTurn(drag, dx, dy, e);
       }
       if (drag.type === "turn") {
-        const along = (e.clientX - drag.x0) * drag.t.ux + (e.clientY - drag.y0) * drag.t.uy;
-        drag.angle = clamp(drag.sign * along / drag.t.pxPerUnit / 1.25, -Math.PI, Math.PI);
+        const a = P4.tower ? pointerAngle(e, drag.axis) : null;
+        if (a != null && drag.lastA != null) {
+          let da = a - drag.lastA;
+          while (da > Math.PI) da -= 2 * Math.PI;
+          while (da < -Math.PI) da += 2 * Math.PI;
+          drag.angle = clamp(drag.angle + da, -Math.PI, Math.PI);
+          drag.lastA = a;
+        } else {
+          if (a != null) drag.lastA = a;
+          const along = (e.clientX - drag.x0) * drag.t.ux + (e.clientY - drag.y0) * drag.t.uy;
+          drag.angle = clamp(drag.sign * along / drag.t.pxPerUnit, -Math.PI, Math.PI);
+        }
         pivot.quaternion.setFromAxisAngle(axisVec[drag.axis], drag.angle);
         invalidate();
       } else if (drag.type === "orbit") {
@@ -8870,7 +9550,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   ];
   var ITEMS = /* @__PURE__ */ new Map();
   var byCat = { beginner: [], f2l: [], oll: [], pll: [], twolook: [], patterns: [] };
-  var add2 = (cat, item) => {
+  var add = (cat, item) => {
     item.cat = cat;
     item.algs = [item.alg, ...item.alts || []];
     item.moves = parseAlg(item.alg).moves;
@@ -8879,22 +9559,22 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return item;
   };
   for (const [id, name, alg, focus, note] of BEGINNER_DATA) {
-    add2("beginner", { id, name, group: "Building blocks", alg, focus, goal: "exact", diagram: "iso", kind: "case", note });
+    add("beginner", { id, name, group: "Building blocks", alg, focus, goal: "exact", diagram: "iso", kind: "case", note });
   }
   for (const [num, group, alg, ...alts] of F2L_DATA) {
-    add2("f2l", { id: "F2L-" + num, name: "F2L " + num, group, alg, alts, focus: "f2l", goal: "f2l", diagram: "iso", kind: "case" });
+    add("f2l", { id: "F2L-" + num, name: "F2L " + num, group, alg, alts, focus: "f2l", goal: "f2l", diagram: "iso", kind: "case" });
   }
   for (const [num, nick, group, alg, ...alts] of OLL_DATA) {
-    add2("oll", { id: "OLL-" + num, name: `OLL ${num}`, nick, group, alg, alts, focus: "oll", goal: "top", diagram: "oll", kind: "case" });
+    add("oll", { id: "OLL-" + num, name: `OLL ${num}`, nick, group, alg, alts, focus: "oll", goal: "top", diagram: "oll", kind: "case" });
   }
   for (const [id, name, group, alg, ...alts] of PLL_DATA) {
-    add2("pll", { id: "PLL-" + id, name, group, alg, alts, focus: "all", goal: "solved", diagram: "pll", kind: "case" });
+    add("pll", { id: "PLL-" + id, name, group, alg, alts, focus: "all", goal: "solved", diagram: "pll", kind: "case" });
   }
   for (const [id, name, alg, note] of TWO_LOOK_EDGES) {
-    add2("twolook", { id, name, group: "Step 1 · top cross", alg, focus: "eo", goal: "edges", diagram: "eo", kind: "case", note });
+    add("twolook", { id, name, group: "Step 1 · top cross", alg, focus: "eo", goal: "edges", diagram: "eo", kind: "case", note });
   }
   for (const [id, name, alg] of PATTERN_DATA) {
-    add2("patterns", { id, name, group: "From solved", alg, focus: "all", goal: "exact", diagram: "iso", kind: "pattern" });
+    add("patterns", { id, name, group: "From solved", alg, focus: "all", goal: "exact", diagram: "iso", kind: "pattern" });
   }
   function groupsIn(cat) {
     let list = byCat[cat].map((it) => ({ it, group: it.group }));
@@ -9422,14 +10102,14 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   var COLOR_NAMES3 = ["white", "red", "green", "yellow", "orange", "blue"];
   function solveCFOP(f, { crossColor = 0, twoLook = false } = {}) {
     const stages = [];
-    const add3 = (id, label, mv, extra = {}) => {
+    const add2 = (id, label, mv, extra = {}) => {
       if (mv.length) stages.push({ id, label, moves: mv, ...extra });
     };
     let g = Uint8Array.from(f);
     if (!normalize(g)) throw new Error("unsolvable: centres");
     const rot6 = [[], ["x"], ["x'"], ["x2"], ["z"], ["z'"]].find((r) => applyAll(g, r)[31] === crossColor);
     if (!rot6) throw new Error("unknown cross colour");
-    add3("orient", `Turn the cube so ${COLOR_NAMES3[crossColor]} is on the bottom`, rot6, { note: "A whole-cube rotation, not a turn." });
+    add2("orient", `Turn the cube so ${COLOR_NAMES3[crossColor]} is on the bottom`, rot6, { note: "A whole-cube rotation, not a turn." });
     g = applyAll(g, rot6);
     let fn = normalize(g);
     const run = (mv) => {
@@ -9437,7 +10117,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       fn = applyAll(fn, mv);
     };
     const cross3 = solveCross(fn);
-    add3("cross", "Cross", cross3, { note: `Four ${COLOR_NAMES3[crossColor]} edges around the bottom centre, each matching its side.` });
+    add2("cross", "Cross", cross3, { note: `Four ${COLOR_NAMES3[crossColor]} edges around the bottom centre, each matching its side.` });
     run(cross3);
     let pairNo = 0;
     for (; ; ) {
@@ -9451,7 +10131,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       }
       if (!best) throw new Error("F2L search failed");
       pairNo++;
-      add3("f2l", `Pair ${pairNo} · ${best.s.name} slot`, best.path, { note: "Bring the corner and its edge together on top, then drop them in." });
+      add2("f2l", `Pair ${pairNo} · ${best.s.name} slot`, best.path, { note: "Bring the corner and its edge together on top, then drop them in." });
       run(best.path);
     }
     const step = (id, title, algs, goal, allowPost, note) => {
@@ -9462,7 +10142,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         if (allowPost && solvedAnyAUF(g)) return;
         throw new Error("no " + id + " case matched");
       }
-      add3(id, `${title} · ${hit.alg.label}`, hit.moves, { ref: hit.alg.ref, note });
+      add2(id, `${title} · ${hit.alg.label}`, hit.moves, { ref: hit.alg.ref, note });
       g = applyAll(g, hit.moves);
     };
     if (twoLook) {
@@ -9479,7 +10159,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     if (!isSolved(g)) {
       const auf = AUF.find((a) => isSolved(applyAll(g, a)));
       if (!auf) throw new Error("last layer not solved");
-      add3("auf", "Align the top layer", auf);
+      add2("auf", "Align the top layer", auf);
       g = applyAll(g, auf);
     }
     return { stages, moves: stages.flatMap((s) => s.moves) };
@@ -9698,13 +10378,13 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     }
     if (!best) throw new Error("unknown colour");
     const stages = [];
-    const add3 = (id, label, moves2, extra = {}) => {
+    const add2 = (id, label, moves2, extra = {}) => {
       if (moves2.length) stages.push({ id, label, moves: moves2, ...extra });
     };
     const name = COLOR_NAMES[crossColor];
-    add3("orient", `Turn the cube so a ${name} corner is at the back, bottom left`, best.r.moves, { note: "A whole-cube rotation, not a turn." });
+    add2("orient", `Turn the cube so a ${name} corner is at the back, bottom left`, best.r.moves, { note: "A whole-cube rotation, not a turn." });
     let fn = best.fn;
-    add3("layer", `First layer · ${name}`, best.fl, { note: `Four ${name} stickers on the bottom, each corner matching its neighbours.` });
+    add2("layer", `First layer · ${name}`, best.fl, { note: `Four ${name} stickers on the bottom, each corner matching its neighbours.` });
     fn = P2.applyAll(fn, best.fl);
     if (!topOriented(fn)) {
       let hit = null;
@@ -9713,7 +10393,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         if (topOriented(P2.applyAll(fn, mv)) && (!hit || mv.length < hit.mv.length)) hit = { alg, mv };
       }
       if (!hit) throw new Error("no top-face case matched");
-      add3("oll", `Top face · ${hit.alg.label}`, hit.mv, { ref: hit.alg.ref, note: "Turn every top corner so its top colour faces up." });
+      add2("oll", `Top face · ${hit.alg.label}`, hit.mv, { ref: hit.alg.ref, note: "Turn every top corner so its top colour faces up." });
       fn = P2.applyAll(fn, hit.mv);
     }
     if (!solvedUpToAUF(fn)) {
@@ -9723,12 +10403,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         if (solvedUpToAUF(P2.applyAll(fn, mv)) && (!hit || mv.length < hit.mv.length)) hit = { alg, mv };
       }
       if (!hit) throw new Error("no last-layer case matched");
-      add3("pll", `Top corners · ${hit.alg.label}`, hit.mv, { ref: hit.alg.ref, note: hit.alg.note });
+      add2("pll", `Top corners · ${hit.alg.label}`, hit.mv, { ref: hit.alg.ref, note: hit.alg.note });
       fn = P2.applyAll(fn, hit.mv);
     }
     const auf = AUF2.find((a) => P2.equal(P2.applyAll(fn, a), SOLVED));
     if (!auf) throw new Error("last layer not solved");
-    add3("auf", "Align the top layer", auf);
+    add2("auf", "Align the top layer", auf);
     return stages;
   }
   function solve2(f, { method = "fewest", crossColor = 0 } = {}) {
@@ -11436,9 +12116,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       out = next;
     }
   }
-  function reduction(P4, facelets) {
+  function reduction(P4, facelets2) {
     const n = P4.N;
-    const res = guideBig({ n, facelets: () => Array.from(facelets, (v) => LETTERS[v]) });
+    const res = guideBig({ n, facelets: () => Array.from(facelets2, (v) => LETTERS[v]) });
     if (!res.ok) return null;
     const { fold } = toolsFor(P4);
     const turned = [], stages = [];
@@ -11475,9 +12155,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       return m ? slices(m[1].toUpperCase(), m[2] || "") : [t];
     });
   }
-  function finish2(P4, facelets, red) {
+  function finish2(P4, facelets2, red) {
     const n = P4.N;
-    let f = facelets;
+    let f = facelets2;
     const stages = red.stages.slice();
     for (const s of stages) f = P4.applyAll(f, s.moves);
     for (let guard = 0; guard < 2; guard++) {
@@ -11494,10 +12174,10 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       stages.push({ id: "solution", label: "Finish as a 3×3", moves: solve(normalize(f3), { maxTime: 300 }) });
     }
     const moves2 = stages.flatMap((s) => s.moves);
-    if (!P4.isSolved(P4.applyAll(facelets, moves2))) return null;
+    if (!P4.isSolved(P4.applyAll(facelets2, moves2))) return null;
     return { stages, moves: moves2 };
   }
-  function solveBig(n, facelets, { searchMs = 2500 } = {}) {
+  function solveBig(n, facelets2, { searchMs = 2500 } = {}) {
     const P4 = puzzle(n);
     const kicks = Object.keys(P4.MOVES).filter((m) => !isRotation(m));
     const tries = [];
@@ -11506,7 +12186,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     const random = () => (seed = seed * 48271 % 2147483647) / 2147483647;
     for (let i = 0; i < 2e3 && (i < 3 || Date.now() < deadline); i++) {
       const kick = i ? Array.from({ length: 1 + i % 3 }, () => kicks[random() * kicks.length | 0]) : [];
-      const red = reduction(P4, P4.applyAll(facelets, kick));
+      const red = reduction(P4, P4.applyAll(facelets2, kick));
       if (!red) continue;
       if (kick.length) red.stages.unshift({ id: "setup", label: "Opening turns", moves: kick });
       tries.push({ ...red, length: red.length + kick.length });
@@ -11518,7 +12198,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     tries.sort((a, b) => a.length - b.length);
     let best = null;
     for (const red of tries.slice(0, 4)) {
-      const out = finish2(P4, Uint8Array.from(facelets), red);
+      const out = finish2(P4, Uint8Array.from(facelets2), red);
       if (out && (!best || out.moves.length < best.moves.length)) best = out;
     }
     if (!best) return { ok: false, error: "The solver could not finish this state." };
@@ -11554,7 +12234,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     const k = pieces.length;
     let size = 1;
     for (let i = 0; i < k; i++) size *= 8 - i;
-    const encode = (where) => {
+    const encode2 = (where) => {
       let code2 = 0, used = 0;
       for (let i = 0; i < k; i++) {
         const p = where[pieces[i]];
@@ -11573,7 +12253,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     pieces.forEach((pc) => {
       home[pc] = pc;
     });
-    const start2 = encode(home);
+    const start2 = encode2(home);
     const queue = [{ where: home, code: start2 }], seen = new Uint8Array(size);
     seen[start2] = 1;
     for (let h = 0; h < queue.length; h++) {
@@ -11581,7 +12261,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       DEST[group].forEach((d, mi) => {
         const next = [];
         for (const pc of pieces) next[pc] = d[where[pc]];
-        const c = encode(next);
+        const c = encode2(next);
         trans[code2 * NAMES2.length + mi] = c;
         if (!seen[c]) {
           seen[c] = 1;
@@ -11589,7 +12269,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         }
       });
     }
-    return { size, encode, trans, start: start2 };
+    return { size, encode: encode2, trans, start: start2 };
   }
   function makeTable(a, b) {
     const n = NAMES2.length, dist2 = new Uint8Array(a.size * b.size).fill(255);
@@ -11678,25 +12358,25 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   var NAMES3 = ["F", "F'", "F2", "B", "B'", "B2", "Fw", "Fw'", "Fw2", "Bw", "Bw'", "Bw2", "R2", "L2", "U2", "D2"];
   var inverseName = (m) => m.endsWith("2") ? m : m.endsWith("'") ? m.slice(0, -1) : m + "'";
   var inverseSeq = (seq) => seq.slice().reverse().map(inverseName);
-  var PIECES = [];
+  var PIECES2 = [];
   var PIECE_OF_STICKER2 = new Array(STICKERS.length);
   STICKERS.forEach((s, i) => {
     const key = s.p.join(",");
-    let idx = PIECES.findIndex((p) => p.key === key);
+    let idx = PIECES2.findIndex((p) => p.key === key);
     if (idx < 0) {
-      idx = PIECES.length;
-      PIECES.push({ key, p: s.p, stickers: [] });
+      idx = PIECES2.length;
+      PIECES2.push({ key, p: s.p, stickers: [] });
     }
-    PIECES[idx].stickers.push(i);
+    PIECES2[idx].stickers.push(i);
     PIECE_OF_STICKER2[i] = idx;
   });
-  var END_POSITIONS = PIECES.map((p, i) => i).filter((i) => Math.abs(PIECES[i].p[2]) === 3);
-  var MID_POSITIONS = PIECES.map((p, i) => i).filter((i) => Math.abs(PIECES[i].p[2]) === 1);
+  var END_POSITIONS = PIECES2.map((p, i) => i).filter((i) => Math.abs(PIECES2[i].p[2]) === 3);
+  var MID_POSITIONS = PIECES2.map((p, i) => i).filter((i) => Math.abs(PIECES2[i].p[2]) === 1);
   function piecePermOfSeq(seq) {
-    let perm = PIECES.map((_, i) => i);
+    let perm = PIECES2.map((_, i) => i);
     for (const m of seq) {
       const map = MOVES2[m];
-      perm = perm.map((pos2) => PIECE_OF_STICKER2[map[PIECES[pos2].stickers[0]]]);
+      perm = perm.map((pos2) => PIECE_OF_STICKER2[map[PIECES2[pos2].stickers[0]]]);
     }
     return perm;
   }
@@ -11716,7 +12396,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   ];
   function generatorsFor(algs, group) {
     const groupIndex = new Map(group.map((pos2, i) => [pos2, i]));
-    const other = PIECES.map((_, i) => i).filter((i) => !groupIndex.has(i));
+    const other = PIECES2.map((_, i) => i).filter((i) => !groupIndex.has(i));
     const best = /* @__PURE__ */ new Map();
     for (const alg of algs) {
       const perm = piecePermOfSeq(alg);
@@ -11757,8 +12437,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return [...best.values()];
   }
   function buildTable(generators) {
-    const encode = (at) => at.reduce((code2, piece, i) => code2 | piece << 3 * i, 0);
-    const startCode = encode([0, 1, 2, 3, 4, 5, 6, 7]);
+    const encode2 = (at) => at.reduce((code2, piece, i) => code2 | piece << 3 * i, 0);
+    const startCode = encode2([0, 1, 2, 3, 4, 5, 6, 7]);
     const parent = /* @__PURE__ */ new Map([[startCode, null]]);
     const queue = [startCode];
     for (let head = 0; head < queue.length; head++) {
@@ -11773,7 +12453,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         }
       }
     }
-    return { generators, parent, encode };
+    return { generators, parent, encode: encode2 };
   }
   var tables2 = null;
   function getTables() {
@@ -11786,11 +12466,11 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return tables2;
   }
   var COLOUR_AXIS_SIGN = [[1, 1], [0, 1], [2, 1], [1, -1], [0, -1], [2, -1]];
-  var PIECE_BY_HOME = new Map(PIECES.map((p, i) => [`${Math.sign(p.p[0])},${Math.sign(p.p[1])},${Math.sign(p.p[2])},${Math.abs(p.p[2])}`, i]));
+  var PIECE_BY_HOME = new Map(PIECES2.map((p, i) => [`${Math.sign(p.p[0])},${Math.sign(p.p[1])},${Math.sign(p.p[2])},${Math.abs(p.p[2])}`, i]));
   function pieceAtPosition(state) {
-    const at = new Array(PIECES.length);
-    for (let pos2 = 0; pos2 < PIECES.length; pos2++) {
-      const piece = PIECES[pos2];
+    const at = new Array(PIECES2.length);
+    for (let pos2 = 0; pos2 < PIECES2.length; pos2++) {
+      const piece = PIECES2[pos2];
       const isEnd3 = Math.abs(piece.p[2]) === 3;
       const homeSign = [0, 0, 0];
       let swapped = false;
@@ -11810,7 +12490,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       if (found === void 0) throw new Error("invalid cuboid state: unknown piece at position " + pos2);
       at[pos2] = found;
     }
-    if (new Set(at).size !== PIECES.length) throw new Error("invalid cuboid state: pieces are duplicated or missing");
+    if (new Set(at).size !== PIECES2.length) throw new Error("invalid cuboid state: pieces are duplicated or missing");
     return at;
   }
   function parityOf2(at, group) {
@@ -11890,16 +12570,38 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   }
 
   // src/solver-api.js
-  function solveTower(f, t0) {
-    if (TOWER.isSolved(f)) return { ok: true, stages: [], moves: [], ms: 0 };
-    const model = TOWER.toModel(f);
-    if (model.error) return { ok: false, error: model.error };
+  function solveTower(input, t0) {
+    let state = input;
+    if (input.length === TOWER.SIZE) {
+      state = TOWER.fromFacelets(input);
+      if (!state) return { ok: false, error: "This position is impossible on a real tower. Check the painting (two squares are probably swapped)." };
+    }
+    if (TOWER.isSolved(state)) return { ok: true, stages: [], moves: [], ms: 0 };
     try {
-      const res = solveCuboidShort(model.state, 15e3);
+      const stages = [];
+      let current = state;
+      if (!TOWER.isInShape(current)) {
+        const restore = TOWER.shapeRestore(current);
+        if (!restore) throw new Error("could not restore the tower shape");
+        stages.push({ id: "shape", label: "Back to tower shape", moves: restore });
+        current = TOWER.applyAll(current, restore);
+      }
+      const f = TOWER.facelets(current);
+      if (!f) throw new Error("tower is in shape but its bars are not built");
+      const model = TOWER.toModel(f);
+      if (model.error) return { ok: false, error: model.error };
+      const res = stages.length ? { moves: solveCuboid(model.state), optimal: false } : solveCuboidShort(model.state, 15e3);
       const moves2 = TOWER.parseAlg(res.moves.map(heldName).join(" ")).moves;
-      if (moves2.length !== res.moves.length || !TOWER.isSolved(TOWER.applyAll(f, moves2))) throw new Error("tower check failed");
-      const label = res.optimal ? "Shortest route found" : "Route found";
-      return { ok: true, stages: [{ id: "solution", label, moves: moves2 }], moves: moves2, ms: performance.now() - t0 };
+      if (moves2.length !== res.moves.length) throw new Error("tower check failed");
+      stages.push({ id: "solution", label: res.optimal ? "Shortest route found" : "Route found", moves: moves2 });
+      const all = stages.flatMap((st) => st.moves);
+      let check = state;
+      for (const n of all) {
+        if (!TOWER.isLegal(check, n)) throw new Error("tower check failed: " + n + " is locked there");
+        check = TOWER.apply(check, n);
+      }
+      if (!TOWER.isSolved(check)) throw new Error("tower check failed");
+      return { ok: true, stages, moves: all, ms: performance.now() - t0 };
     } catch (_) {
       return { ok: false, error: "This position is impossible on a real tower. Check the painting (two squares are probably swapped)." };
     }
@@ -11917,9 +12619,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     const kinds = analyze(n).problems.map((p) => p.kind);
     return kinds.includes("flip") ? "flip" : kinds.includes("parity") ? "parity" : kinds[0] || null;
   }
-  function solveCube(facelets, opts = {}) {
-    const f = Uint8Array.from(facelets);
-    if (f.length === TOWER.SIZE) return solveTower(f, performance.now());
+  function solveCube(facelets2, opts = {}) {
+    const f = Uint8Array.from(facelets2);
+    if (opts.size === TOWER.N || f.length === TOWER.STATE_SIZE || f.length === TOWER.SIZE) return solveTower(f, performance.now());
     const N = f.length === 24 ? 2 : f.length === 96 ? 4 : f.length === 150 ? 5 : f.length === 216 ? 6 : 3;
     const P4 = puzzle(N);
     const t0 = performance.now();
@@ -12828,7 +13530,16 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "The four sides have only two pairs of opposite colors.": "בארבעת הצדדים יש רק שני זוגות של צבעים נגדיים.",
     "This side color already has all of its {n} stickers. Erase one first.": "כל {n} המשבצות של צבע הצד הזה כבר צבועות. מחקו אחת קודם.",
     "Some piece appears twice or does not exist. Check the painting.": "יש חלק שמופיע פעמיים או שלא קיים. בדקו את הצביעה.",
-    "All {n} stickers of this color are already used. Erase one first.": "כל {n} המדבקות בצבע הזה כבר בשימוש. מחקו אחת קודם."
+    "All {n} stickers of this color are already used. Erase one first.": "כל {n} המדבקות בצבע הזה כבר בשימוש. מחקו אחת קודם.",
+    Sides: "צדדים",
+    "Upper inner layer": "השכבה הפנימית העליונה",
+    "Lower inner layer": "השכבה הפנימית התחתונה",
+    "That layer is locked while the tower is out of shape. Turn a central layer first.": "השכבה הזאת נעולה כשהמגדל מחוץ לצורה. סובבו קודם שכבה מרכזית.",
+    "Restores the tower shape first, then solves it. The first time takes a few seconds.": "קודם מחזיר את המגדל לצורה, ואז פותר אותו. בפעם הראשונה זה לוקח כמה שניות.",
+    "Back to tower shape": "חזרה לצורת מגדל",
+    "Shape-shift": "שינוי צורה",
+    "That scramble shape-shifts the tower, so it is loaded in Play instead of the painting screen.": "הערבוב הזה משנה את צורת המגדל, אז הוא נטען במסך המשחק במקום במסך הצביעה.",
+    "That painting is not a real tower position.": "הצביעה הזאת היא לא מצב אמיתי של המגדל."
   };
 
   // src/lang/ar.json
@@ -13621,7 +14332,16 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "The four sides have only two pairs of opposite colors.": "للجوانب الأربعة زوجان فقط من الألوان المتقابلة.",
     "This side color already has all of its {n} stickers. Erase one first.": "كل ملصقات لون الجانب هذا ({n}) مستخدمة. امسح واحدًا أولًا.",
     "Some piece appears twice or does not exist. Check the painting.": "توجد قطعة مكررة أو غير موجودة. تحقق من التلوين.",
-    "All {n} stickers of this color are already used. Erase one first.": "كل ملصقات هذا اللون ({n}) مستخدمة. امسح واحدًا أولًا."
+    "All {n} stickers of this color are already used. Erase one first.": "كل ملصقات هذا اللون ({n}) مستخدمة. امسح واحدًا أولًا.",
+    Sides: "الجوانب",
+    "Upper inner layer": "الطبقة الداخلية العلوية",
+    "Lower inner layer": "الطبقة الداخلية السفلية",
+    "That layer is locked while the tower is out of shape. Turn a central layer first.": "هذه الطبقة مقفلة بينما البرج خارج شكله. أدر طبقة مركزية أولًا.",
+    "Restores the tower shape first, then solves it. The first time takes a few seconds.": "يعيد شكل البرج أولًا ثم يحله. في المرة الأولى يستغرق بضع ثوانٍ.",
+    "Back to tower shape": "العودة إلى شكل البرج",
+    "Shape-shift": "تغيير الشكل",
+    "That scramble shape-shifts the tower, so it is loaded in Play instead of the painting screen.": "هذا الخلط يغيّر شكل البرج، لذا يُحمَّل في اللعب بدل شاشة التلوين.",
+    "That painting is not a real tower position.": "هذا التلوين ليس وضعًا حقيقيًا للبرج."
   };
 
   // src/lang/es.json
@@ -14414,7 +15134,16 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "The four sides have only two pairs of opposite colors.": "Los cuatro lados solo tienen dos parejas de colores opuestos.",
     "This side color already has all of its {n} stickers. Erase one first.": "Este color de lado ya tiene sus {n} pegatinas. Borra una primero.",
     "Some piece appears twice or does not exist. Check the painting.": "Hay una pieza repetida o que no existe. Revisa la pintura.",
-    "All {n} stickers of this color are already used. Erase one first.": "Las {n} pegatinas de este color ya están usadas. Borra una primero."
+    "All {n} stickers of this color are already used. Erase one first.": "Las {n} pegatinas de este color ya están usadas. Borra una primero.",
+    Sides: "Lados",
+    "Upper inner layer": "Capa interna superior",
+    "Lower inner layer": "Capa interna inferior",
+    "That layer is locked while the tower is out of shape. Turn a central layer first.": "Esa capa está bloqueada mientras la torre está fuera de forma. Gira primero una capa central.",
+    "Restores the tower shape first, then solves it. The first time takes a few seconds.": "Primero restaura la forma de la torre y luego la resuelve. La primera vez tarda unos segundos.",
+    "Back to tower shape": "Volver a la forma de torre",
+    "Shape-shift": "Cambio de forma",
+    "That scramble shape-shifts the tower, so it is loaded in Play instead of the painting screen.": "Esa mezcla deforma la torre, así que se carga en Jugar en vez de la pantalla de pintura.",
+    "That painting is not a real tower position.": "Esa pintura no es una posición real de la torre."
   };
 
   // src/lang/fr.json
@@ -15207,7 +15936,16 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "The four sides have only two pairs of opposite colors.": "Les quatre côtés n'ont que deux paires de couleurs opposées.",
     "This side color already has all of its {n} stickers. Erase one first.": "Cette couleur de côté a déjà ses {n} cases. Effacez-en une d'abord.",
     "Some piece appears twice or does not exist. Check the painting.": "Une pièce apparaît deux fois ou n'existe pas. Vérifiez le coloriage.",
-    "All {n} stickers of this color are already used. Erase one first.": "Les {n} cases de cette couleur sont déjà utilisées. Effacez-en une d'abord."
+    "All {n} stickers of this color are already used. Erase one first.": "Les {n} cases de cette couleur sont déjà utilisées. Effacez-en une d'abord.",
+    Sides: "Côtés",
+    "Upper inner layer": "Couche interne supérieure",
+    "Lower inner layer": "Couche interne inférieure",
+    "That layer is locked while the tower is out of shape. Turn a central layer first.": "Cette couche est bloquée tant que la tour est déformée. Tournez d'abord une couche centrale.",
+    "Restores the tower shape first, then solves it. The first time takes a few seconds.": "Restaure d'abord la forme de la tour, puis la résout. La première fois prend quelques secondes.",
+    "Back to tower shape": "Retour à la forme de tour",
+    "Shape-shift": "Déformation",
+    "That scramble shape-shifts the tower, so it is loaded in Play instead of the painting screen.": "Ce mélange déforme la tour, il est donc chargé dans Jouer plutôt que dans l'écran de peinture.",
+    "That painting is not a real tower position.": "Cette peinture n'est pas une vraie position de la tour."
   };
 
   // src/lang/de.json
@@ -16000,7 +16738,16 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "The four sides have only two pairs of opposite colors.": "Die vier Seiten haben nur zwei Paare von Gegenfarben.",
     "This side color already has all of its {n} stickers. Erase one first.": "Diese Seitenfarbe hat schon alle {n} Felder. Erst eines löschen.",
     "Some piece appears twice or does not exist. Check the painting.": "Ein Teil kommt doppelt vor oder existiert nicht. Bitte prüfen.",
-    "All {n} stickers of this color are already used. Erase one first.": "Alle {n} Felder dieser Farbe sind belegt. Erst eines löschen."
+    "All {n} stickers of this color are already used. Erase one first.": "Alle {n} Felder dieser Farbe sind belegt. Erst eines löschen.",
+    Sides: "Seiten",
+    "Upper inner layer": "Obere innere Schicht",
+    "Lower inner layer": "Untere innere Schicht",
+    "That layer is locked while the tower is out of shape. Turn a central layer first.": "Diese Schicht ist gesperrt, solange der Turm verformt ist. Drehe zuerst eine zentrale Schicht.",
+    "Restores the tower shape first, then solves it. The first time takes a few seconds.": "Stellt zuerst die Turmform wieder her und löst ihn dann. Beim ersten Mal dauert es ein paar Sekunden.",
+    "Back to tower shape": "Zurück zur Turmform",
+    "Shape-shift": "Formwechsel",
+    "That scramble shape-shifts the tower, so it is loaded in Play instead of the painting screen.": "Diese Mischung verformt den Turm, daher wird sie in Spielen statt im Malbildschirm geladen.",
+    "That painting is not a real tower position.": "Diese Bemalung ist keine echte Turmposition."
   };
 
   // src/i18n.js
@@ -16172,9 +16919,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   var topCornersPositioned = (f) => {
     if (!topEdgesMatched(f)) return false;
     return [0, 1, 2, 3].every((ci) => {
-      const facelets = CORNER_FACELETS[ci];
-      const have = new Set(facelets.map((fi2) => f[fi2]));
-      const want = new Set(facelets.map((fi2) => f[(fi2 / 9 | 0) * 9 + 4]));
+      const facelets2 = CORNER_FACELETS[ci];
+      const have = new Set(facelets2.map((fi2) => f[fi2]));
+      const want = new Set(facelets2.map((fi2) => f[(fi2 / 9 | 0) * 9 + 4]));
       return have.size === 3 && [...want].every((c) => have.has(c));
     });
   };
@@ -16625,7 +17372,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   var sizeName = (n) => n === TOWER_N ? TOWER.label : `${n}×${n}`;
   var P32 = puzzle2(3);
   var SIZES = [2, 3, 4, 5, 6, TOWER_N];
-  var zeros = (P4) => new Uint8Array(P4.SIZE);
+  var zeros = (P4) => new Uint8Array(P4.stateSize || P4.SIZE);
   var SPEEDS = [900, 720, 560, 440, 340, 260, 200, 150, 110, 80];
   var settings = Object.assign({
     speed: 340,
@@ -16705,7 +17452,13 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     if (!mains.has(n)) {
       const P4 = puzzle2(n), c = mkCtx(P4);
       const f = saved || store.get(cubeKey(n), null);
-      if (Array.isArray(f) && f.length === P4.SIZE && P4.validate(Uint8Array.from(f)).ok) {
+      if (Array.isArray(f) && P4.tower && f.length === P4.SIZE) {
+        const state = P4.fromFacelets(Uint8Array.from(f));
+        if (state) {
+          c.f = state;
+          c.solved = P4.isSolved(c.f);
+        }
+      } else if (Array.isArray(f) && f.length === (P4.stateSize || P4.SIZE) && P4.validate(Uint8Array.from(f)).ok) {
         c.f = Uint8Array.from(f);
         c.solved = P4.isSolved(c.f);
       }
@@ -16926,6 +17679,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       miniSvg = $("minimap").firstElementChild;
     }
     if (tab === "setup" && draft) paintNet(miniSvg, draft, null);
+    else if (ctx.P.tower) paintNet(miniSvg, ctx.P.facelets(ctx.f) || new Uint8Array(ctx.P.SIZE).fill(6), null);
     else paintNet(miniSvg, ctx.f, ctx.mask);
   }
   function updatePill() {
@@ -17102,7 +17856,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     for (const n of names) {
       const m = P4.MOVES[n];
       c.f = P4.apply(c.f, m);
-      c.mask = P4.apply(c.mask, m);
+      if (!P4.tower) c.mask = P4.apply(c.mask, m);
       if (source === "user" || source === "player") {
         c.history.push(n);
         c.redo.length = 0;
@@ -17193,8 +17947,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     toast(info.timed ? `Solved in ${fmtTime(info.ms)} with ${plural(info.turns, "turn")}` : "Solved", 3600);
   }
   function userMove(name) {
-    if (ctx.P.tower && !ctx.P.MOVES[name]) name = name.replace("'", "") + "2";
-    if (tab !== "setup" && ctx.P.MOVES[name]) execute([name], { source: "user" });
+    if (tab === "setup" || !ctx.P.MOVES[name]) return;
+    if (ctx.P.tower && !ctx.P.isLegal(ctx.f, name)) {
+      toast("That layer is locked while the tower is out of shape. Turn a central layer first.");
+      return;
+    }
+    execute([name], { source: "user" });
   }
   function undo() {
     const c = ctx;
@@ -17242,7 +18000,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const P4 = c.P;
       for (const n of moves2) {
         this.states.push(P4.apply(this.states[this.states.length - 1], n));
-        this.masks.push(P4.apply(this.masks[this.masks.length - 1], n));
+        this.masks.push(P4.tower ? zeros(P4) : P4.apply(this.masks[this.masks.length - 1], n));
       }
       this.index = 0;
       this.playing = false;
@@ -17466,7 +18224,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     4: [["Faces", "U D L R F B"], ["Wide", "Uw Dw Lw Rw Fw Bw"], ["Inner", "2U 2D 2L 2R 2F 2B"], ["Slices", "M E S"], ["Rotate", "x y z"]],
     5: [["Faces", "U D L R F B"], ["Wide", "Uw Dw Lw Rw Fw Bw"], ["Inner", "2U 2D 2L 2R 2F 2B"], ["Deep", "3Uw 3Dw 3Lw 3Rw 3Fw 3Bw"], ["Slices", "M E S"], ["Rotate", "x y z"]],
     6: [["Faces", "U D L R F B"], ["Wide", "Uw Dw Lw Rw Fw Bw"], ["Inner", "2U 2D 2L 2R 2F 2B"], ["Deep", "3Uw 3Dw 3Lw 3Rw 3Fw 3Bw"], ["Slices", "M E S"], ["Rotate", "x y z"]],
-    [TOWER_N]: [["Ends", "U D"], ["Two layers", "Uw Dw"], ["Sides (half turns)", "R2 L2 F2 B2"]]
+    [TOWER_N]: [["Ends", "U D"], ["Inner", "2U 2D"], ["Two layers", "Uw Dw"], ["Sides", "R L F B"], ["Rotate", "y x2 z2"]]
   };
   var QUICK_SEQS = {
     2: [["Sexy", "R U R' U'"], ["Sune", "R U R' U R U2 R'"], ["T-Perm", "R U R' U' R' F R2 U' R' U' R U R' F'"]],
@@ -17474,7 +18232,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     4: [["Sexy", "R U R' U'"], ["Checker", "R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2"], ["PLL Parity", "2R2 U2 2R2 Uw2 2R2 Uw2"]],
     5: [["Sexy", "R U R' U'"], ["Checker", "R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2"]],
     6: [["Sexy", "R U R' U'"], ["Checker", "R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2"]],
-    [TOWER_N]: [["Checker", "R2 F2 U2 D2 R2 F2"]]
+    [TOWER_N]: [["Checker", "R2 F2 U2 D2 R2 F2"], ["Shape-shift", "R Uw F' Dw"], ["Sexy", "R Uw R' Uw'"]]
   };
   function renderPad() {
     const P4 = main.P, pad = $("pad");
@@ -17559,6 +18317,17 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         err.hidden = false;
         return;
       }
+      if (main.P.tower) {
+        let state = main.f;
+        for (const n of p.moves) {
+          if (!main.P.isLegal(state, n)) {
+            err.textContent = `${n} is locked there: extra layers only turn while the tower is in shape.`;
+            err.hidden = false;
+            return;
+          }
+          state = main.P.apply(state, n);
+        }
+      }
       err.hidden = true;
       if (p.moves.length) execute(p.moves, { source: "user", duration: Math.min(settings.speed, 260) });
     });
@@ -17588,7 +18357,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     },
     5: { fewest: "Reduction: solve the centres, pair up the edges, then finish it like a 3×3. It takes a few hundred turns." },
     6: { fewest: "Reduction: solve the centres, pair up the edges, then finish it like a 3×3. It takes a few hundred turns." },
-    [TOWER_N]: { fewest: "Searches for the shortest route on the 2×2×4. The first time takes a few seconds." }
+    [TOWER_N]: { fewest: "Restores the tower shape first, then solves it. The first time takes a few seconds." }
   };
   var STAGE_COLORS = ["#4b68ff", "#10b15a", "#ff8412", "#e2223a", "#8b5cf6", "#06b6d4", "#eab308", "#ec4899"];
   var methodOf = () => main.P.N >= 5 ? "fewest" : main.P.N === 2 ? settings.method2 === "layers" ? "layers" : "fewest" : settings.method === "layers" ? "fewest" : settings.method;
@@ -17612,7 +18381,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     solveUI.status = "working";
     renderSolve();
     const snapshot = main.f, run = ++solveRun;
-    const res = await solver.solve(main.f, { method: methodOf(), crossColor: settings.cross });
+    const res = await solver.solve(main.f, { method: methodOf(), crossColor: settings.cross, size: main.P.N });
     if (run !== solveRun) return;
     if (main.f !== snapshot) {
       if (solveUI.status === "working") {
@@ -18055,6 +18824,10 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     renderSetup();
     display();
   }
+  function draftFromMain() {
+    if (!main.P.tower) return Uint8Array.from(main.f);
+    return main.P.facelets(main.f) || main.P.facelets(main.P.solvedState());
+  }
   function paintAt(i) {
     if (tab !== "setup" || !draft || i < 0 || i >= draft.length) return;
     if (main.P.isFixedCentre(i)) {
@@ -18108,8 +18881,16 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   }
   function commitDraft() {
     scrambleText = "";
-    setCube(main, draft, null, "set");
+    if (main.P.tower) {
+      const state = main.P.fromFacelets(draft);
+      if (!state) {
+        toast("That painting is not a real tower position.");
+        return false;
+      }
+      setCube(main, state, null, "set");
+    } else setCube(main, draft, null, "set");
     draftDirty = false;
+    return true;
   }
   function validCentres3(arr) {
     const centres = [0, 1, 2, 3, 4, 5].map((k) => arr[k * 9 + 4]);
@@ -18137,6 +18918,10 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     });
     $("edBlank").onclick = () => setDraft(draft.map((c, i) => main.P.isFixedCentre(i) ? c : 6));
     $("edSolved").onclick = () => {
+      if (main.P.tower) {
+        setDraft(main.P.facelets(main.P.solvedState()));
+        return;
+      }
       if (main.P.N !== 3) {
         setDraft(main.P.solvedState());
         return;
@@ -18145,6 +18930,10 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       setDraft(centres ? P32.solvedState().map((c) => centres[c]) : P32.solvedState());
     };
     $("edRandom").onclick = () => {
+      if (main.P.tower) {
+        setDraft(main.P.randomFacelets());
+        return;
+      }
       if (main.P.N !== 3) {
         setDraft(main.P.randomState());
         return;
@@ -18152,16 +18941,18 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const r = randomState(), centres = validCentres3(draft);
       setDraft(centres ? r.map((c) => centres[c]) : r);
     };
-    $("edRevert").onclick = () => setDraft(main.f, false);
+    $("edRevert").onclick = () => setDraft(draftFromMain(), false);
     $("edSolve").onclick = () => {
-      commitDraft();
-      setTab("solve");
-      runSolve();
+      if (commitDraft()) {
+        setTab("solve");
+        runSolve();
+      }
     };
     $("edUse").onclick = () => {
-      commitDraft();
-      setTab("play");
-      toast("Position loaded");
+      if (commitDraft()) {
+        setTab("play");
+        toast("Position loaded");
+      }
     };
     $("edScrForm").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -18172,6 +18963,25 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         return;
       }
       err.hidden = true;
+      if (main.P.tower) {
+        let state = main.P.solvedState();
+        for (const n of p.moves) {
+          if (!main.P.isLegal(state, n)) {
+            err.textContent = `${n} is locked there: extra layers only turn while the tower is in shape.`;
+            err.hidden = false;
+            return;
+          }
+          state = main.P.apply(state, n);
+        }
+        const f = main.P.facelets(state);
+        if (f) setDraft(f);
+        else {
+          setCube(main, state, null, "set");
+          setTab("play");
+          toast("That scramble shape-shifts the tower, so it is loaded in Play instead of the painting screen.");
+        }
+        return;
+      }
       setDraft(main.P.applyAll(main.P.solvedState(), p.moves));
     });
     for (const [, name, alg] of PATTERN_DATA) {
@@ -18531,8 +19341,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     view.setMode(name === "setup" ? "paint" : "turn");
     ctx = name === "learn" && learn.open ? practice : name === "guide" ? guideCube : main;
     if (name === "setup") {
-      if (!draftDirty || !draft || draft.length !== main.f.length) {
-        draft = Uint8Array.from(main.f);
+      if (!draftDirty || !draft || draft.length !== (main.P.tower ? main.P.SIZE : main.f.length)) {
+        draft = draftFromMain();
         draftDirty = false;
       }
       renderSetup();
@@ -18576,7 +19386,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     syncShapeTabs();
     if (main.P.tower && (tab === "guide" || tab === "learn")) setTab("play");
     if (tab === "setup") {
-      draft = Uint8Array.from(main.f);
+      draft = draftFromMain();
       renderSetup();
     }
     if (tab === "solve") renderSolve();
@@ -18758,7 +19568,10 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         return;
       }
       if (tab === "setup" || k.length !== 1) return;
-      if ("udlrfb".includes(low)) {
+      if (main.P.tower && (low === "j" || low === "k")) {
+        e.preventDefault();
+        userMove((low === "j" ? "2U" : "2D") + (e.shiftKey ? "'" : ""));
+      } else if ("udlrfb".includes(low)) {
         e.preventDefault();
         userMove(low.toUpperCase() + (e.shiftKey ? "'" : ""));
       } else if ("mes".includes(low)) {
@@ -19354,7 +20167,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"
   ];
   async function loadThree() {
-    const add3 = (src) => new Promise((res) => {
+    const add2 = (src) => new Promise((res) => {
       const s = document.createElement("script");
       s.src = src;
       s.onload = () => res(!!window.THREE);
@@ -19362,7 +20175,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       document.head.append(s);
     });
     if (window.THREE) return true;
-    for (const src of THREE_FALLBACKS) if (await add3(src)) return true;
+    for (const src of THREE_FALLBACKS) if (await add2(src)) return true;
     return false;
   }
   var hooks = {
@@ -19418,7 +20231,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     saved = saved || {};
     const size = SIZES.includes(saved.size) ? saved.size : saved.f && saved.f.length === 54 ? 3 : settings.size;
     settings.size = size;
-    main = mainFor(size, saved.f && saved.f.length === puzzle2(size).SIZE ? saved.f : null);
+    main = mainFor(size, saved.f && (saved.f.length === puzzle2(size).SIZE || saved.f.length === puzzle2(size).stateSize) ? saved.f : null);
     ctx = main;
     const ok = await loadThree();
     try {

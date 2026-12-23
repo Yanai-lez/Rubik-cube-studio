@@ -787,5 +787,14 @@
  "The four sides have only two pairs of opposite colors.": "Les quatre côtés n'ont que deux paires de couleurs opposées.",
  "This side color already has all of its {n} stickers. Erase one first.": "Cette couleur de côté a déjà ses {n} cases. Effacez-en une d'abord.",
  "Some piece appears twice or does not exist. Check the painting.": "Une pièce apparaît deux fois ou n'existe pas. Vérifiez le coloriage.",
- "All {n} stickers of this color are already used. Erase one first.": "Les {n} cases de cette couleur sont déjà utilisées. Effacez-en une d'abord."
+ "All {n} stickers of this color are already used. Erase one first.": "Les {n} cases de cette couleur sont déjà utilisées. Effacez-en une d'abord.",
+ "Sides": "Côtés",
+ "Upper inner layer": "Couche interne supérieure",
+ "Lower inner layer": "Couche interne inférieure",
+ "That layer is locked while the tower is out of shape. Turn a central layer first.": "Cette couche est bloquée tant que la tour est déformée. Tournez d'abord une couche centrale.",
+ "Restores the tower shape first, then solves it. The first time takes a few seconds.": "Restaure d'abord la forme de la tour, puis la résout. La première fois prend quelques secondes.",
+ "Back to tower shape": "Retour à la forme de tour",
+ "Shape-shift": "Déformation",
+ "That scramble shape-shifts the tower, so it is loaded in Play instead of the painting screen.": "Ce mélange déforme la tour, il est donc chargé dans Jouer plutôt que dans l'écran de peinture.",
+ "That painting is not a real tower position.": "Cette peinture n'est pas une vraie position de la tour."
 }

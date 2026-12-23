@@ -79,7 +79,7 @@ const puzzle = (n) => (n === TOWER_N ? TOWER : cube(n));
 const sizeName = (n) => (n === TOWER_N ? TOWER.label : `${n}×${n}`);
 const P3 = puzzle(3);
 const SIZES = [2, 3, 4, 5, 6, TOWER_N];
-const zeros = (P) => new Uint8Array(P.SIZE);
+const zeros = (P) => new Uint8Array(P.stateSize || P.SIZE);
 
 // ---------- settings ----------
 const SPEEDS = [900, 720, 560, 440, 340, 260, 200, 150, 110, 80];
@@ -132,7 +132,13 @@ function mainFor(n, saved) {
   if (!mains.has(n)) {
     const P = puzzle(n), c = mkCtx(P);
     const f = saved || store.get(cubeKey(n), null);
-    if (Array.isArray(f) && f.length === P.SIZE && P.validate(Uint8Array.from(f)).ok) { c.f = Uint8Array.from(f); c.solved = P.isSolved(c.f); }
+    if (Array.isArray(f) && P.tower && f.length === P.SIZE) {
+      // a tower saved by the old half-turn model: 40 facelets
+      const state = P.fromFacelets(Uint8Array.from(f));
+      if (state) { c.f = state; c.solved = P.isSolved(c.f); }
+    } else if (Array.isArray(f) && f.length === (P.stateSize || P.SIZE) && P.validate(Uint8Array.from(f)).ok) {
+      c.f = Uint8Array.from(f); c.solved = P.isSolved(c.f);
+    }
     mains.set(n, c);
   }
   return mains.get(n);
@@ -310,7 +316,9 @@ function refreshMini() {
   if (!miniSvg) return;
   const want = tab === 'setup' && draft ? main.P.N : ctx.P.N;
   if (+miniSvg.dataset.n !== want) { $('minimap').innerHTML = netSVG({ n: want }); miniSvg = $('minimap').firstElementChild; }
-  if (tab === 'setup' && draft) paintNet(miniSvg, draft, null); else paintNet(miniSvg, ctx.f, ctx.mask);
+  if (tab === 'setup' && draft) paintNet(miniSvg, draft, null);
+  else if (ctx.P.tower) paintNet(miniSvg, ctx.P.facelets(ctx.f) || new Uint8Array(ctx.P.SIZE).fill(6), null);
+  else paintNet(miniSvg, ctx.f, ctx.mask);
 }
 function updatePill() {
   const p = $('stagePill');
@@ -457,7 +465,7 @@ function execute(names, { source = 'user', duration, visual = true } = {}) {
   let last = Promise.resolve();
   for (const n of names) {
     const m = P.MOVES[n];
-    c.f = P.apply(c.f, m); c.mask = P.apply(c.mask, m);
+    c.f = P.apply(c.f, m); if (!P.tower) c.mask = P.apply(c.mask, m);
     if (source === 'user' || source === 'player') { c.history.push(n); c.redo.length = 0; if (c.history.length > 4000) c.history.shift(); }
     if (visual) last = view.enqueue(m, c.f, c.mask, duration ?? (source === 'player' ? settings.speed : 165));
     else { view.setState(c.f, c.mask); showMove(m); }
@@ -520,9 +528,12 @@ function celebrate(info) {
   toast(info.timed ? `Solved in ${fmtTime(info.ms)} with ${plural(info.turns, 'turn')}` : 'Solved', 3600);
 }
 function userMove(name) {
-  // on the tower a side only turns half way, so "R" means R2
-  if (ctx.P.tower && !ctx.P.MOVES[name]) name = name.replace("'", '') + '2';
-  if (tab !== 'setup' && ctx.P.MOVES[name]) execute([name], { source: 'user' });
+  if (tab === 'setup' || !ctx.P.MOVES[name]) return;
+  if (ctx.P.tower && !ctx.P.isLegal(ctx.f, name)) {
+    toast('That layer is locked while the tower is out of shape. Turn a central layer first.');
+    return;
+  }
+  execute([name], { source: 'user' });
 }
 function undo() {
   const c = ctx; if (tab === 'setup' || !c.history.length) return;
@@ -553,7 +564,10 @@ class Player {
     this.c = c; this.moves = moves; this.onChange = onChange || (() => {}); this.allowLoop = allowLoop;
     this.states = [c.f]; this.masks = [c.mask];
     const P = c.P;
-    for (const n of moves) { this.states.push(P.apply(this.states[this.states.length - 1], n)); this.masks.push(P.apply(this.masks[this.masks.length - 1], n)); }
+    for (const n of moves) {
+      this.states.push(P.apply(this.states[this.states.length - 1], n));
+      this.masks.push(P.tower ? zeros(P) : P.apply(this.masks[this.masks.length - 1], n));
+    }
     this.index = 0; this.playing = false; this.offPath = false; this.half = false; this.halfInfo = null; this.token = 0;
   }
   get length() { return this.moves.length; }
@@ -729,7 +743,7 @@ const PAD_GROUPS = {
   4: [['Faces', 'U D L R F B'], ['Wide', 'Uw Dw Lw Rw Fw Bw'], ['Inner', '2U 2D 2L 2R 2F 2B'], ['Slices', 'M E S'], ['Rotate', 'x y z']],
   5: [['Faces', 'U D L R F B'], ['Wide', 'Uw Dw Lw Rw Fw Bw'], ['Inner', '2U 2D 2L 2R 2F 2B'], ['Deep', '3Uw 3Dw 3Lw 3Rw 3Fw 3Bw'], ['Slices', 'M E S'], ['Rotate', 'x y z']],
   6: [['Faces', 'U D L R F B'], ['Wide', 'Uw Dw Lw Rw Fw Bw'], ['Inner', '2U 2D 2L 2R 2F 2B'], ['Deep', '3Uw 3Dw 3Lw 3Rw 3Fw 3Bw'], ['Slices', 'M E S'], ['Rotate', 'x y z']],
-  [TOWER_N]: [['Ends', 'U D'], ['Two layers', 'Uw Dw'], ['Sides (half turns)', 'R2 L2 F2 B2']],
+  [TOWER_N]: [['Ends', 'U D'], ['Inner', '2U 2D'], ['Two layers', 'Uw Dw'], ['Sides', 'R L F B'], ['Rotate', 'y x2 z2']],
 };
 const QUICK_SEQS = {
   2: [['Sexy', "R U R' U'"], ['Sune', "R U R' U R U2 R'"], ['T-Perm', "R U R' U' R' F R2 U' R' U' R U R' F'"]],
@@ -737,7 +751,7 @@ const QUICK_SEQS = {
   4: [['Sexy', "R U R' U'"], ['Checker', 'R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2'], ['PLL Parity', '2R2 U2 2R2 Uw2 2R2 Uw2']],
   5: [['Sexy', "R U R' U'"], ['Checker', 'R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2']],
   6: [['Sexy', "R U R' U'"], ['Checker', 'R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2']],
-  [TOWER_N]: [['Checker', 'R2 F2 U2 D2 R2 F2']],
+  [TOWER_N]: [['Checker', 'R2 F2 U2 D2 R2 F2'], ['Shape-shift', "R Uw F' Dw"], ['Sexy', "R Uw R' Uw'"]],
 };
 function renderPad() {
   const P = main.P, pad = $('pad');
@@ -803,6 +817,16 @@ function initPlay() {
     e.preventDefault();
     const p = main.P.parseAlg($('algInput').value), err = $('algError');
     if (p.error) { err.textContent = p.error; err.hidden = false; return; }
+    if (main.P.tower) {
+      let state = main.f;
+      for (const n of p.moves) {
+        if (!main.P.isLegal(state, n)) {
+          err.textContent = `${n} is locked there: extra layers only turn while the tower is in shape.`;
+          err.hidden = false; return;
+        }
+        state = main.P.apply(state, n);
+      }
+    }
     err.hidden = true;
     if (p.moves.length) execute(p.moves, { source: 'user', duration: Math.min(settings.speed, 260) });
   });
@@ -834,7 +858,7 @@ const METHOD_NOTES = {
   },
   5: { fewest: 'Reduction: solve the centres, pair up the edges, then finish it like a 3\u00d73. It takes a few hundred turns.' },
   6: { fewest: 'Reduction: solve the centres, pair up the edges, then finish it like a 3\u00d73. It takes a few hundred turns.' },
-  [TOWER_N]: { fewest: 'Searches for the shortest route on the 2×2×4. The first time takes a few seconds.' },
+  [TOWER_N]: { fewest: 'Restores the tower shape first, then solves it. The first time takes a few seconds.' },
 };
 const STAGE_COLORS = ['#4b68ff', '#10b15a', '#ff8412', '#e2223a', '#8b5cf6', '#06b6d4', '#eab308', '#ec4899'];
 const methodOf = () => (main.P.N >= 5 ? 'fewest' : main.P.N === 2 ? (settings.method2 === 'layers' ? 'layers' : 'fewest') : settings.method === 'layers' ? 'fewest' : settings.method);
@@ -851,7 +875,7 @@ async function runSolve() {
   if (solveP) solveP.pause();
   solveP = null; solveUI.status = 'working'; renderSolve();
   const snapshot = main.f, run = ++solveRun;
-  const res = await solver.solve(main.f, { method: methodOf(), crossColor: settings.cross });
+  const res = await solver.solve(main.f, { method: methodOf(), crossColor: settings.cross, size: main.P.N });
   if (run !== solveRun) return;
   if (main.f !== snapshot) {
     if (solveUI.status === 'working') { solveUI.status = 'idle'; if (tab === 'solve') renderSolve(); }
@@ -1193,6 +1217,11 @@ function initGuide() {
 const PALETTE = [0, 3, 2, 5, 1, 4, 6];
 let editSvg = null;
 function setDraft(f, dirty = true) { draft = Uint8Array.from(f); draftDirty = dirty; renderSetup(); display(); }
+/** The painting draft for the current cube: facelets, so a shape-shifted tower starts solved. */
+function draftFromMain() {
+  if (!main.P.tower) return Uint8Array.from(main.f);
+  return main.P.facelets(main.f) || main.P.facelets(main.P.solvedState());
+}
 function paintAt(i) {
   if (tab !== 'setup' || !draft || i < 0 || i >= draft.length) return;
   if (main.P.isFixedCentre(i)) { toast('Centres are fixed. They decide which colour each face becomes.'); return; }
@@ -1235,8 +1264,13 @@ function renderSetup() {
 }
 function commitDraft() {
   scrambleText = '';
-  setCube(main, draft, null, 'set');
+  if (main.P.tower) {
+    const state = main.P.fromFacelets(draft);
+    if (!state) { toast('That painting is not a real tower position.'); return false; }
+    setCube(main, state, null, 'set');
+  } else setCube(main, draft, null, 'set');
   draftDirty = false;
+  return true;
 }
 function validCentres3(arr) {
   const centres = [0, 1, 2, 3, 4, 5].map((k) => arr[k * 9 + 4]);
@@ -1254,23 +1288,36 @@ function initSetup() {
   window.addEventListener('pointerup', () => { painting = false; });
   $('edBlank').onclick = () => setDraft(draft.map((c, i) => (main.P.isFixedCentre(i) ? c : 6)));
   $('edSolved').onclick = () => {
+    if (main.P.tower) { setDraft(main.P.facelets(main.P.solvedState())); return; }
     if (main.P.N !== 3) { setDraft(main.P.solvedState()); return; }
     const centres = validCentres3(draft);
     setDraft(centres ? P3.solvedState().map((c) => centres[c]) : P3.solvedState());
   };
   $('edRandom').onclick = () => {
+    if (main.P.tower) { setDraft(main.P.randomFacelets()); return; }
     if (main.P.N !== 3) { setDraft(main.P.randomState()); return; }
     const r = randomState(), centres = validCentres3(draft);
     setDraft(centres ? r.map((c) => centres[c]) : r);
   };
-  $('edRevert').onclick = () => setDraft(main.f, false);
-  $('edSolve').onclick = () => { commitDraft(); setTab('solve'); runSolve(); };
-  $('edUse').onclick = () => { commitDraft(); setTab('play'); toast('Position loaded'); };
+  $('edRevert').onclick = () => setDraft(draftFromMain(), false);
+  $('edSolve').onclick = () => { if (commitDraft()) { setTab('solve'); runSolve(); } };
+  $('edUse').onclick = () => { if (commitDraft()) { setTab('play'); toast('Position loaded'); } };
   $('edScrForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const p = main.P.parseAlg($('edScrInput').value), err = $('edScrError');
     if (p.error) { err.textContent = p.error; err.hidden = false; return; }
     err.hidden = true;
+    if (main.P.tower) {
+      let state = main.P.solvedState();
+      for (const n of p.moves) {
+        if (!main.P.isLegal(state, n)) { err.textContent = `${n} is locked there: extra layers only turn while the tower is in shape.`; err.hidden = false; return; }
+        state = main.P.apply(state, n);
+      }
+      const f = main.P.facelets(state);
+      if (f) setDraft(f);
+      else { setCube(main, state, null, 'set'); setTab('play'); toast('That scramble shape-shifts the tower, so it is loaded in Play instead of the painting screen.'); }
+      return;
+    }
     setDraft(main.P.applyAll(main.P.solvedState(), p.moves));
   });
   for (const [, name, alg] of PATTERN_DATA) {
@@ -1518,7 +1565,7 @@ function setTab(name) {
   for (const p of ['play', 'solve', 'guide', 'setup', 'learn']) $('pane-' + p).hidden = p !== name;
   view.setMode(name === 'setup' ? 'paint' : 'turn');
   ctx = name === 'learn' && learn.open ? practice : name === 'guide' ? guideCube : main;
-  if (name === 'setup') { if (!draftDirty || !draft || draft.length !== main.f.length) { draft = Uint8Array.from(main.f); draftDirty = false; } renderSetup(); }
+  if (name === 'setup') { if (!draftDirty || !draft || draft.length !== (main.P.tower ? main.P.SIZE : main.f.length)) { draft = draftFromMain(); draftDirty = false; } renderSetup(); }
   if (name === 'solve') renderSolve();
   if (name === 'guide') { if (!guideP) loadGuideStep(); else renderGuide(); }
   if (name === 'learn') renderLearn();
@@ -1541,7 +1588,7 @@ function setSize(n) {
   draft = null; draftDirty = false;
   renderPad(); renderSizeSeg(); renderStats(); syncShapeTabs();
   if (main.P.tower && (tab === 'guide' || tab === 'learn')) setTab('play');
-  if (tab === 'setup') { draft = Uint8Array.from(main.f); renderSetup(); }
+  if (tab === 'setup') { draft = draftFromMain(); renderSetup(); }
   if (tab === 'solve') renderSolve();
   if (tab === 'guide') renderGuide();
   if (tab === 'learn') renderLearn();
@@ -1672,7 +1719,8 @@ function initChrome() {
     if (k === 'ArrowRight' && p) { e.preventDefault(); p.pause(); p.step(1); return; }
     if (k === 'ArrowLeft' && p) { e.preventDefault(); p.pause(); p.step(-1); return; }
     if (tab === 'setup' || k.length !== 1) return;
-    if ('udlrfb'.includes(low)) { e.preventDefault(); userMove(low.toUpperCase() + (e.shiftKey ? "'" : '')); }
+    if (main.P.tower && (low === 'j' || low === 'k')) { e.preventDefault(); userMove((low === 'j' ? '2U' : '2D') + (e.shiftKey ? "'" : '')); }
+    else if ('udlrfb'.includes(low)) { e.preventDefault(); userMove(low.toUpperCase() + (e.shiftKey ? "'" : '')); }
     else if ('mes'.includes(low)) { e.preventDefault(); userMove(low.toUpperCase() + (e.shiftKey ? "'" : '')); }
     else if ('xyz'.includes(low)) { e.preventDefault(); userMove(low + (e.shiftKey ? "'" : '')); }
   });
@@ -2095,7 +2143,7 @@ async function start(saved) {
   saved = saved || {};
   const size = SIZES.includes(saved.size) ? saved.size : saved.f && saved.f.length === 54 ? 3 : settings.size;
   settings.size = size;
-  main = mainFor(size, saved.f && saved.f.length === puzzle(size).SIZE ? saved.f : null);
+  main = mainFor(size, saved.f && (saved.f.length === puzzle(size).SIZE || saved.f.length === puzzle(size).stateSize) ? saved.f : null);
   ctx = main;
   const ok = await loadThree();
   try { if (!ok) throw new Error('three.js did not load'); view = createView($('gl'), hooks); }
