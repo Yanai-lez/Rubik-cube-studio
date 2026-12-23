@@ -776,3 +776,20 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   .stage-top { background: linear-gradient(180deg, var(--stage-2) 0%, color-mix(in srgb, var(--stage-2) 85%, transparent) 62%, transparent 100%); padding-bottom: 22px; }
   .stage-mid, .brand-actions { pointer-events: auto; }
 }
+
+/* link to the 2×2×4 screen, beside the cube sizes; the row wraps instead of leaving the screen */
+.size-seg { flex-wrap: wrap; justify-content: center; }
+.size-seg .size-link { display: inline-flex; align-items: center; padding: 0 9px; border-radius: 999px; color: inherit; text-decoration: none; font: inherit; font-weight: 600; white-space: nowrap; }
+@media (max-width: 860px) { .size-seg { max-width: 100%; } .size-seg button, .size-seg .size-link { min-height: 40px; min-width: 40px; padding: 0 7px; } }
+
+/* Phones: two compact header rows (brand, then sizes), camera and state share the next one, and the
+   cube gets the space between the header and the toolbar. The big size label repeats the size buttons. */
+@media (max-width: 860px) and (orientation: portrait) {
+  #app { grid-template-rows: minmax(470px, 60%) minmax(0, 1fr); }
+  .stage-mid { display: contents; }
+  .size-seg { order: 1; flex: 1 0 100%; flex-wrap: nowrap; justify-content: space-between; }
+  .stage-top .cam-switch { order: 2; }
+  .stage-top .pill { order: 3; margin-inline-start: auto; }
+  .stage-bottom .readout { display: none; }
+  .stage-bottom { justify-content: center; }
+}

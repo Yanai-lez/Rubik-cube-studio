@@ -57,6 +57,12 @@ function moveMap(axis, slab, turns) {
 }
 
 const zEnd = (z) => [pos(z, 4)];
+/** The same moves as geometry, for animation: axis, slab (doubled coordinates) and quarter turns. */
+export const MOVE_GEOM = {};
+for (const [base, axis, slab, q] of [['F', 2, [3], 3], ['B', 2, [-3], 1], ['Fw', 2, [3, 1], 3], ['Bw', 2, [-3, -1], 1]]) {
+  MOVE_GEOM[base] = { axis, slab, turns: q }; MOVE_GEOM[base + '2'] = { axis, slab, turns: 2 }; MOVE_GEOM[base + "'"] = { axis, slab, turns: 4 - q };
+}
+for (const [name, axis, side] of [['R2', 0, 1], ['L2', 0, -1], ['U2', 1, 1], ['D2', 1, -1]]) MOVE_GEOM[name] = { axis, slab: [side], turns: 2 };
 export const MOVES = {
   F: moveMap(2, zEnd(3), 3), F2: moveMap(2, zEnd(3), 2), "F'": moveMap(2, zEnd(3), 1),
   B: moveMap(2, zEnd(0), 1), B2: moveMap(2, zEnd(0), 2), "B'": moveMap(2, zEnd(0), 3),
