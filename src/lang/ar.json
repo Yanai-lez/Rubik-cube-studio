@@ -796,5 +796,7 @@
  "Back to tower shape": "العودة إلى شكل البرج",
  "Shape-shift": "تغيير الشكل",
  "That scramble shape-shifts the tower, so it is loaded in Play instead of the painting screen.": "هذا الخلط يغيّر شكل البرج، لذا يُحمَّل في اللعب بدل شاشة التلوين.",
- "That painting is not a real tower position.": "هذا التلوين ليس وضعًا حقيقيًا للبرج."
+ "That painting is not a real tower position.": "هذا التلوين ليس وضعًا حقيقيًا للبرج.",
+ "First bring your tower back to its normal rectangular shape. Then copy it: pick a color, then click stickers on the 3D model or on the map. Hold it standing, any side to the front.": "أعد برجك أولًا إلى شكله المستطيل العادي. ثم انسخه: اختر لونًا واضغط على الملصقات في المجسم أو الخريطة. أمسكه واقفًا وأي جانب إلى الأمام.",
+ "That layer is locked there: extra layers only turn while the tower is in shape.": "هذه الطبقة مقفلة هناك: الطبقات الخارجية تدور فقط عندما يكون البرج في شكله العادي."
 }
