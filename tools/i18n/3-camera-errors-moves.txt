@@ -145,3 +145,5 @@ unknown colour¦צבע לא מזוהה¦لون غير معروف¦color desconoc
 unknown cross colour¦צבע צלב לא מזוהה¦لون صليب غير معروف¦color de cruz desconocido¦couleur de croix inconnue¦unbekannte Kreuzfarbe
 This state can’t be solved: {0}¦אי אפשר לפתור את המצב הזה: {0}¦لا يمكن حل هذه الوضعية: {0}¦Esta posición no tiene solución: {0}¦Position impossible à résoudre : {0}¦Diese Stellung ist nicht lösbar: {0}
 Unfolded cube map. Click a sticker to paint it.¦פריסת הקובייה. לחצו על מדבקה כדי לצבוע.¦خريطة المكعب. اضغط على ملصق لتلوينه.¦Desarrollo del cubo. Pulsa una pegatina para pintarla.¦Patron du cube. Cliquez sur un sticker pour le colorier.¦Würfelnetz. Sticker anklicken zum Färben.
+Use front camera¦השתמשו במצלמה הקדמית¦استخدم الكاميرا الأمامية¦Usar la cámara frontal¦Utiliser la caméra avant¦Frontkamera verwenden
+Use back camera¦השתמשו במצלמה האחורית¦استخدم الكاميرا الخلفية¦Usar la cámara trasera¦Utiliser la caméra arrière¦Rückkamera verwenden

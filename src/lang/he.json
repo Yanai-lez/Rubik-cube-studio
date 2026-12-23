@@ -444,6 +444,8 @@
  "unknown cross colour": "צבע צלב לא מזוהה",
  "This state can’t be solved: {0}": "אי אפשר לפתור את המצב הזה: {0}",
  "Unfolded cube map. Click a sticker to paint it.": "פריסת הקובייה. לחצו על מדבקה כדי לצבוע.",
+ "Use front camera": "השתמשו במצלמה הקדמית",
+ "Use back camera": "השתמשו במצלמה האחורית",
  "Shortest route found": "נמצאה הדרך הקצרה ביותר",
  "Found with Kociemba’s two-phase search. God’s number is 20: no position needs more.": "נמצא בחיפוש הדו־שלבי של קוצ'ימבה. „מספר האל” הוא 20: אין מצב שדורש יותר.",
  "Finish as a 3×3": "סיום כמו 3×3",

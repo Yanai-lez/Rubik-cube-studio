@@ -634,7 +634,8 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 .cam.follow { top: 64px; left: 18px; width: 248px; }
 .cam.scan { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(800px, calc(100% - 32px)); max-height: calc(100% - 32px); grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; padding: 12px; gap: 16px; overflow: auto; }
 .cam-feed { position: relative; overflow: hidden; border-radius: 12px; background: #050608; aspect-ratio: var(--ar, 4 / 3); }
-.cam-feed video, .cam-feed canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.cam-feed video, .cam-feed canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cam-feed.mirror video, .cam-feed.mirror canvas { transform: scaleX(-1); }
 .cam-body { display: grid; gap: 8px; min-width: 0; align-content: start; }
 .cam.scan .cam-body { padding: 4px 4px 2px 0; gap: 10px; }
 .cam-head { display: flex; align-items: center; gap: 8px; font-size: 13px; }

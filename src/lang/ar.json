@@ -444,6 +444,8 @@
  "unknown cross colour": "لون صليب غير معروف",
  "This state can’t be solved: {0}": "لا يمكن حل هذه الوضعية: {0}",
  "Unfolded cube map. Click a sticker to paint it.": "خريطة المكعب. اضغط على ملصق لتلوينه.",
+ "Use front camera": "استخدم الكاميرا الأمامية",
+ "Use back camera": "استخدم الكاميرا الخلفية",
  "Shortest route found": "وُجد أقصر طريق",
  "Found with Kociemba’s two-phase search. God’s number is 20: no position needs more.": "وُجد ببحث كوسيمبا ذي المرحلتين. «رقم الإله» 20: لا وضعية تحتاج أكثر.",
  "Finish as a 3×3": "الإنهاء مثل 3×3",

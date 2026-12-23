@@ -12,12 +12,18 @@ export function createCamera(video) {
     get ready() { return !!stream && video.readyState >= 2 && video.videoWidth > 0; },
     get size() { return { w: video.videoWidth, h: video.videoHeight }; },
     /** Ask for the camera. Rejects with the browser's error (NotAllowedError, NotFoundError, …). */
-    async start() {
+    async start(facing = 'environment') {
       if (stream) return;
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         const e = new Error('no camera API'); e.name = window.isSecureContext === false ? 'InsecureContext' : 'NotSupported'; throw e;
       }
-      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+      let s;
+      try {
+        s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+      } catch (e) {
+        if (!e || (e.name !== 'OverconstrainedError' && e.name !== 'NotFoundError')) throw e;
+        s = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+      }
       stream = s;
       video.srcObject = s;
       video.muted = true; video.playsInline = true;

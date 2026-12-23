@@ -444,6 +444,8 @@
  "unknown cross colour": "couleur de croix inconnue",
  "This state can’t be solved: {0}": "Position impossible à résoudre : {0}",
  "Unfolded cube map. Click a sticker to paint it.": "Patron du cube. Cliquez sur un sticker pour le colorier.",
+ "Use front camera": "Utiliser la caméra avant",
+ "Use back camera": "Utiliser la caméra arrière",
  "Shortest route found": "Chemin le plus court trouvé",
  "Found with Kociemba’s two-phase search. God’s number is 20: no position needs more.": "Trouvé avec la recherche en deux phases de Kociemba. Le nombre de Dieu est 20.",
  "Finish as a 3×3": "Finir comme un 3×3",
