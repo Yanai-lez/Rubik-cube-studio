@@ -1746,6 +1746,7 @@ const cam = (() => {
     status: 'look', say: '', synced: false, lostAt: 0,
     trail: [],
     applying: false,
+    facing: store.get('camFacing', 'environment'),
   };
   const allowFor = (N) => (N === TOWER_N ? 1 : N >= 4 ? 2 : N === 3 ? 1 : 0);
   /** Columns and rows of one side: square for cubes; the tower's sides are 2 wide and 4 high. */
@@ -1769,7 +1770,7 @@ const cam = (() => {
     st.mode = 'starting'; st.error = ''; render(true);
     try {
       if (!camera) camera = createCamera($('camVideo'));
-      await camera.start();
+      await camera.start(st.facing);
     } catch (e) {
       if (st.mode === 'off') return false;
       st.mode = 'error'; st.error = errText(e); $('camSwitch').checked = false; render(true);
@@ -1789,6 +1790,18 @@ const cam = (() => {
     st.mode = 'off'; st.scan = null; st.note = ''; st.error = '';
     $('camSwitch').checked = false;
     refreshHint(); render(true);
+  }
+  async function flipCamera() {
+    const next = st.facing === 'environment' ? 'user' : 'environment';
+    if (camera) camera.stop();
+    try {
+      await camera.start(next);
+      st.facing = next; store.set('camFacing', next);
+    } catch (e) {
+      try { await camera.start(st.facing); } catch (_) { /* keep the error below */ }
+      if (!camera.on) { st.mode = 'error'; st.error = errText(e); $('camSwitch').checked = false; }
+    }
+    render(true);
   }
   function loop(t) {
     raf = requestAnimationFrame(loop);
@@ -2067,13 +2080,15 @@ const cam = (() => {
         el('figure', {}, mini(st.seen && st.seen.length === S ? st.seen : new Array(S).fill(null), cols), el('figcaption', {}, 'Camera')),
       ];
     }
-    const key = [st.mode, title, say, more, dot, scanning ? sc.step + ':' + (sc.live || []).map((c) => (c.sure >= 0.3 ? c.c : -1)).join('') : '', st.seen ? st.seen.join('') : '', main.f.join('')].join('|');
+    if (camera && camera.on && st.mode !== 'error' && st.mode !== 'starting') actions.push(btn(st.facing === 'environment' ? 'Use front camera' : 'Use back camera', flipCamera, 'sm quiet'));
+    const key = [st.mode, st.facing, title, say, more, dot, scanning ? sc.step + ':' + (sc.live || []).map((c) => (c.sure >= 0.3 ? c.c : -1)).join('') : '', st.seen ? st.seen.join('') : '', main.f.join('')].join('|');
     if (!force && key === sig) return;
     sig = key;
     box.hidden = !show;
     box.className = 'cam ' + (scanning ? 'scan' : 'follow');
     box.dataset.status = st.mode === 'follow' ? st.status : '';
     $('camFeed').hidden = !(camera && camera.on) || st.mode === 'error';
+    $('camFeed').classList.toggle('mirror', st.facing === 'user');
     $('camTitle').textContent = title;
     $('camSay').innerHTML = say; // one node per sentence, so each is translated on its own
     $('camMore').replaceChildren(...more.split(/(?<=\.) /).map((t) => el('span', {}, t + ' ')));

@@ -444,6 +444,8 @@
  "unknown cross colour": "unbekannte Kreuzfarbe",
  "This state can’t be solved: {0}": "Diese Stellung ist nicht lösbar: {0}",
  "Unfolded cube map. Click a sticker to paint it.": "Würfelnetz. Sticker anklicken zum Färben.",
+ "Use front camera": "Frontkamera verwenden",
+ "Use back camera": "Rückkamera verwenden",
  "Shortest route found": "Kürzester Weg gefunden",
  "Found with Kociemba’s two-phase search. God’s number is 20: no position needs more.": "Mit Kociembas Zwei-Phasen-Suche gefunden. Gottes Zahl ist 20.",
  "Finish as a 3×3": "Als 3×3 beenden",

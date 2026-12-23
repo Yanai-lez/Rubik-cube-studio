@@ -652,7 +652,8 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 .cam.follow { top: 64px; left: 18px; width: 248px; }
 .cam.scan { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(800px, calc(100% - 32px)); max-height: calc(100% - 32px); grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; padding: 12px; gap: 16px; overflow: auto; }
 .cam-feed { position: relative; overflow: hidden; border-radius: 12px; background: #050608; aspect-ratio: var(--ar, 4 / 3); }
-.cam-feed video, .cam-feed canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.cam-feed video, .cam-feed canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cam-feed.mirror video, .cam-feed.mirror canvas { transform: scaleX(-1); }
 .cam-body { display: grid; gap: 8px; min-width: 0; align-content: start; }
 .cam.scan .cam-body { padding: 4px 4px 2px 0; gap: 10px; }
 .cam-head { display: flex; align-items: center; gap: 8px; font-size: 13px; }
@@ -12673,14 +12674,20 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         return { w: video.videoWidth, h: video.videoHeight };
       },
       /** Ask for the camera. Rejects with the browser's error (NotAllowedError, NotFoundError, …). */
-      async start() {
+      async start(facing = "environment") {
         if (stream) return;
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
           const e = new Error("no camera API");
           e.name = window.isSecureContext === false ? "InsecureContext" : "NotSupported";
           throw e;
         }
-        const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+        let s;
+        try {
+          s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+        } catch (e) {
+          if (!e || e.name !== "OverconstrainedError" && e.name !== "NotFoundError") throw e;
+          s = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+        }
         stream = s;
         video.srcObject = s;
         video.muted = true;
@@ -13188,6 +13195,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "unknown cross colour": "צבע צלב לא מזוהה",
     "This state can’t be solved: {0}": "אי אפשר לפתור את המצב הזה: {0}",
     "Unfolded cube map. Click a sticker to paint it.": "פריסת הקובייה. לחצו על מדבקה כדי לצבוע.",
+    "Use front camera": "השתמשו במצלמה הקדמית",
+    "Use back camera": "השתמשו במצלמה האחורית",
     "Shortest route found": "נמצאה הדרך הקצרה ביותר",
     "Found with Kociemba’s two-phase search. God’s number is 20: no position needs more.": "נמצא בחיפוש הדו־שלבי של קוצ'ימבה. „מספר האל” הוא 20: אין מצב שדורש יותר.",
     "Finish as a 3×3": "סיום כמו 3×3",
@@ -13992,6 +14001,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "unknown cross colour": "لون صليب غير معروف",
     "This state can’t be solved: {0}": "لا يمكن حل هذه الوضعية: {0}",
     "Unfolded cube map. Click a sticker to paint it.": "خريطة المكعب. اضغط على ملصق لتلوينه.",
+    "Use front camera": "استخدم الكاميرا الأمامية",
+    "Use back camera": "استخدم الكاميرا الخلفية",
     "Shortest route found": "وُجد أقصر طريق",
     "Found with Kociemba’s two-phase search. God’s number is 20: no position needs more.": "وُجد ببحث كوسيمبا ذي المرحلتين. «رقم الإله» 20: لا وضعية تحتاج أكثر.",
     "Finish as a 3×3": "الإنهاء مثل 3×3",
@@ -14796,6 +14807,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "unknown cross colour": "color de cruz desconocido",
     "This state can’t be solved: {0}": "Esta posición no tiene solución: {0}",
     "Unfolded cube map. Click a sticker to paint it.": "Desarrollo del cubo. Pulsa una pegatina para pintarla.",
+    "Use front camera": "Usar la cámara frontal",
+    "Use back camera": "Usar la cámara trasera",
     "Shortest route found": "Ruta más corta hallada",
     "Found with Kociemba’s two-phase search. God’s number is 20: no position needs more.": "Hallada con la búsqueda en dos fases de Kociemba. El número de Dios es 20.",
     "Finish as a 3×3": "Terminar como un 3×3",
@@ -15600,6 +15613,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "unknown cross colour": "couleur de croix inconnue",
     "This state can’t be solved: {0}": "Position impossible à résoudre : {0}",
     "Unfolded cube map. Click a sticker to paint it.": "Patron du cube. Cliquez sur un sticker pour le colorier.",
+    "Use front camera": "Utiliser la caméra avant",
+    "Use back camera": "Utiliser la caméra arrière",
     "Shortest route found": "Chemin le plus court trouvé",
     "Found with Kociemba’s two-phase search. God’s number is 20: no position needs more.": "Trouvé avec la recherche en deux phases de Kociemba. Le nombre de Dieu est 20.",
     "Finish as a 3×3": "Finir comme un 3×3",
@@ -16404,6 +16419,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "unknown cross colour": "unbekannte Kreuzfarbe",
     "This state can’t be solved: {0}": "Diese Stellung ist nicht lösbar: {0}",
     "Unfolded cube map. Click a sticker to paint it.": "Würfelnetz. Sticker anklicken zum Färben.",
+    "Use front camera": "Frontkamera verwenden",
+    "Use back camera": "Rückkamera verwenden",
     "Shortest route found": "Kürzester Weg gefunden",
     "Found with Kociemba’s two-phase search. God’s number is 20: no position needs more.": "Mit Kociembas Zwei-Phasen-Suche gefunden. Gottes Zahl ist 20.",
     "Finish as a 3×3": "Als 3×3 beenden",
@@ -19617,7 +19634,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       synced: false,
       lostAt: 0,
       trail: [],
-      applying: false
+      applying: false,
+      facing: store.get("camFacing", "environment")
     };
     const allowFor = (N) => N === TOWER_N ? 1 : N >= 4 ? 2 : N === 3 ? 1 : 0;
     const shapeOf = (N, face = 2) => N === TOWER_N ? TOWER.FACE_SHAPE[face] : { cols: N, rows: N };
@@ -19648,7 +19666,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       render(true);
       try {
         if (!camera) camera = createCamera($("camVideo"));
-        await camera.start();
+        await camera.start(st.facing);
       } catch (e) {
         if (st.mode === "off") return false;
         st.mode = "error";
@@ -19679,6 +19697,26 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       st.error = "";
       $("camSwitch").checked = false;
       refreshHint();
+      render(true);
+    }
+    async function flipCamera() {
+      const next = st.facing === "environment" ? "user" : "environment";
+      if (camera) camera.stop();
+      try {
+        await camera.start(next);
+        st.facing = next;
+        store.set("camFacing", next);
+      } catch (e) {
+        try {
+          await camera.start(st.facing);
+        } catch (_) {
+        }
+        if (!camera.on) {
+          st.mode = "error";
+          st.error = errText(e);
+          $("camSwitch").checked = false;
+        }
+      }
       render(true);
     }
     function loop(t) {
@@ -20103,13 +20141,15 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
           el("figure", {}, mini(st.seen && st.seen.length === S ? st.seen : new Array(S).fill(null), cols), el("figcaption", {}, "Camera"))
         ];
       }
-      const key = [st.mode, title, say, more, dot4, scanning ? sc.step + ":" + (sc.live || []).map((c) => c.sure >= 0.3 ? c.c : -1).join("") : "", st.seen ? st.seen.join("") : "", main.f.join("")].join("|");
+      if (camera && camera.on && st.mode !== "error" && st.mode !== "starting") actions.push(btn(st.facing === "environment" ? "Use front camera" : "Use back camera", flipCamera, "sm quiet"));
+      const key = [st.mode, st.facing, title, say, more, dot4, scanning ? sc.step + ":" + (sc.live || []).map((c) => c.sure >= 0.3 ? c.c : -1).join("") : "", st.seen ? st.seen.join("") : "", main.f.join("")].join("|");
       if (!force && key === sig) return;
       sig = key;
       box2.hidden = !show;
       box2.className = "cam " + (scanning ? "scan" : "follow");
       box2.dataset.status = st.mode === "follow" ? st.status : "";
       $("camFeed").hidden = !(camera && camera.on) || st.mode === "error";
+      $("camFeed").classList.toggle("mirror", st.facing === "user");
       $("camTitle").textContent = title;
       $("camSay").innerHTML = say;
       $("camMore").replaceChildren(...more.split(/(?<=\.) /).map((t) => el("span", {}, t + " ")));
