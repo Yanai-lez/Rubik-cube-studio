@@ -5106,7 +5106,6 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return { ok: !error, messages: error ? [error] : [], counts, blanks };
   }
   function autoFix(f) {
-    if (validate2(f).ok) return Uint8Array.from(f);
     const perms2 = [];
     const gen = (a, l) => {
       if (l === a.length) {
@@ -5122,7 +5121,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     gen([0, 1, 2, 3, 4, 5], 0);
     for (const p of perms2) {
       const g = Uint8Array.from(f, (c) => c > 5 ? c : p[c]);
-      if (validate2(g).ok) return g;
+      if (validate2(g).ok && pieceList(toModel(g).state || []) === pieceList(solvedState2())) return g;
     }
     return null;
   }
@@ -7377,7 +7376,6 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return { ok: !error, messages: error ? [error] : [], counts, blanks };
   }
   function autoFix(f) {
-    if (validate2(f).ok) return Uint8Array.from(f);
     const perms2 = [];
     const gen = (a, l) => {
       if (l === a.length) {
@@ -7393,7 +7391,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     gen([0, 1, 2, 3, 4, 5], 0);
     for (const p of perms2) {
       const g = Uint8Array.from(f, (c) => c > 5 ? c : p[c]);
-      if (validate2(g).ok) return g;
+      if (validate2(g).ok && pieceList(toModel(g).state || []) === pieceList(solvedState2())) return g;
     }
     return null;
   }
