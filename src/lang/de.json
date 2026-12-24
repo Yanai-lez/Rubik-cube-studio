@@ -809,6 +809,8 @@
  "Turn the whole cube to your right, so the side that was on your left now faces the camera.": "Drehe den ganzen Würfel nach rechts, sodass die Seite, die links war, jetzt zur Kamera zeigt.",
  "Keep the same side on top. Do not turn a layer, turn the whole cube.": "Behalte dieselbe Seite oben. Drehe keine Ebene, drehe den ganzen Würfel.",
  "Turn the whole cube to your left, so the side that was on your left now faces the camera.": "Drehe den ganzen Würfel nach links, sodass die Seite, die links war, jetzt zur Kamera zeigt.",
+ "Short solution": "Kurze Lösung",
+ "Restores the tower shape first, then takes the shortest route inside the box shape. About 15 turns in all. The first time takes a few seconds.": "Stellt zuerst die Turmform wieder her und nimmt dann den kürzesten Weg in der Kastenform. Insgesamt etwa 15 Züge. Beim ersten Mal dauert es ein paar Sekunden.",
  "Pyramorphix": "Pyramorphix",
  "Copy your Pyramorphix: first turn it back into a pyramid shape. Then pick a colour and click stickers on the 3D model or on the map, holding it with one corner pointing up and one face to the front.": "Kopiere deinen Pyramorphix: Bringe ihn zuerst wieder in Pyramidenform. Wähle dann eine Farbe und klicke auf Aufkleber im 3D-Modell oder auf der Karte, mit einer Ecke nach oben und einer Fläche nach vorne.",
  "That painting is not a real Pyramorphix position.": "Diese Bemalung ist keine echte Pyramorphix-Position.",

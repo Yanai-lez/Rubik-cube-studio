@@ -809,6 +809,8 @@
  "Turn the whole cube to your right, so the side that was on your left now faces the camera.": "أدر المكعب كله إلى يمينك، بحيث يواجه الجانب الذي كان على يسارك الكاميرا الآن.",
  "Keep the same side on top. Do not turn a layer, turn the whole cube.": "حافظ على نفس الجانب في الأعلى. لا تدير طبقة، أدر المكعب كله.",
  "Turn the whole cube to your left, so the side that was on your left now faces the camera.": "أدر المكعب كله إلى يسارك، بحيث يواجه الجانب الذي كان على يسارك الكاميرا الآن.",
+ "Short solution": "حل قصير",
+ "Restores the tower shape first, then takes the shortest route inside the box shape. About 15 turns in all. The first time takes a few seconds.": "يعيد شكل البرج أولًا، ثم يسلك أقصر طريق داخل شكل الصندوق. نحو 15 حركة في المجموع. في المرة الأولى يستغرق بضع ثوانٍ.",
  "Pyramorphix": "بيرامورفيكس",
  "Copy your Pyramorphix: first turn it back into a pyramid shape. Then pick a colour and click stickers on the 3D model or on the map, holding it with one corner pointing up and one face to the front.": "انسخ البيرامورفيكس الخاص بك: أعده أولًا إلى شكل الهرم. ثم اختر لونًا وانقر على الملصقات في النموذج ثلاثي الأبعاد أو على الخريطة، ممسكًا به بزاوية واحدة لأعلى ووجه واحد للأمام.",
  "That painting is not a real Pyramorphix position.": "هذا التلوين ليس وضعًا حقيقيًا للبيرامورفيكس.",

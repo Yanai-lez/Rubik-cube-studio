@@ -907,7 +907,7 @@ const METHODS = {
   4: [['fewest', 'Fewest moves'], ['cfop', 'CFOP'], ['beginner', 'Beginner']],
   5: [['fewest', 'Fewest moves']],
   6: [['fewest', 'Fewest moves']],
-  [TOWER_N]: [['fewest', 'Fewest moves']],
+  [TOWER_N]: [['fewest', 'Short solution']],
   [DUO_N]: [['fewest', 'Fewest moves']],
   [PYR_N]: [['fewest', 'Fewest moves']],
 };
@@ -928,7 +928,7 @@ const METHOD_NOTES = {
   },
   5: { fewest: 'Reduction: solve the centres, pair up the edges, then finish it like a 3\u00d73. It takes a few hundred turns.' },
   6: { fewest: 'Reduction: solve the centres, pair up the edges, then finish it like a 3\u00d73. It takes a few hundred turns.' },
-  [TOWER_N]: { fewest: 'Restores the tower shape first, then solves it. The first time takes a few seconds.' },
+  [TOWER_N]: { fewest: 'Restores the tower shape first, then takes the shortest route inside the box shape. About 15 turns in all. The first time takes a few seconds.' },
   [DUO_N]: { fewest: 'The shortest possible route. The Pyramorphix has 136,080 positions, and no position needs more than 9 turns.' },
   [PYR_N]: { fewest: 'The shortest possible route. The Pyraminx has 933,120 positions (tips aside), and no position needs more than 11 layer turns, plus twisting the tips into place.' },
 };

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { MOVE_GEOM, MOVES, STICKERS } from '../src/cuboid.js';
 import { GRID, normalize, solvedState, applyAll, isSolved } from '../src/tower-state.js';
 import { solveCuboid } from '../src/solve-cuboid.js';
+import { TOWER } from '../src/tower-puzzle.js';
+import { solveCube, warm } from '../src/solver-api.js';
 
 const names = Object.keys(MOVE_GEOM);
 const scramble = (s) => applyAll(s, Array.from({ length: 40 }, () => names[(Math.random() * names.length) | 0]));
@@ -41,4 +43,19 @@ test('tower: rejects an impossible painting with a message', () => {
   const s = solvedState();
   s[0] = -1;
   assert.ok(normalize(s).error);
+});
+
+test('tower: shape-shifted scrambles get a short solution, not the ~80-turn layered one', () => {
+  warm(TOWER.N);
+  let seed = 7;
+  const rng = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  for (let i = 0; i < 10; i++) {
+    const state = TOWER.applyAll(TOWER.solvedState(), TOWER.randomScramble(25, rng));
+    const out = solveCube(state, { size: TOWER.N });
+    assert.ok(out.ok, out.error);
+    assert.ok(out.moves.length <= 25, `solution ${out.moves.length} turns (scramble ${i})`);
+    let check = state;
+    for (const n of out.moves) { assert.ok(TOWER.isLegal(check, n), n); check = TOWER.apply(check, n); }
+    assert.ok(TOWER.isSolved(check));
+  }
 });
