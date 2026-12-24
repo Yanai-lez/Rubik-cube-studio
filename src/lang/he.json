@@ -880,5 +880,7 @@
  "Turn the whole back layer a third of a turn clockwise, looking straight at that corner. The glowing pieces move; the rest stays still.": "סובב את כל השכבה האחורית שליש סיבוב עם כיוון השעון, במבט ישר אל אותה פינה. החלקים הזוהרים זזים; השאר נשאר במקום.",
  "Twist only the small back tip a third of a turn clockwise, looking straight at that corner. Only the glowing tip moves.": "סובב רק את הקצה הקטן האחורי שליש סיבוב עם כיוון השעון, במבט ישר אל אותה פינה. רק הקצה הזוהר זז.",
  "Turn the whole back layer a third of a turn counter-clockwise, looking straight at that corner. The glowing pieces move; the rest stays still.": "סובב את כל השכבה האחורית שליש סיבוב נגד כיוון השעון, במבט ישר אל אותה פינה. החלקים הזוהרים זזים; השאר נשאר במקום.",
- "Twist only the small back tip a third of a turn counter-clockwise, looking straight at that corner. Only the glowing tip moves.": "סובב רק את הקצה הקטן האחורי שליש סיבוב נגד כיוון השעון, במבט ישר אל אותה פינה. רק הקצה הזוהר זז."
+ "Twist only the small back tip a third of a turn counter-clockwise, looking straight at that corner. Only the glowing tip moves.": "סובב רק את הקצה הקטן האחורי שליש סיבוב נגד כיוון השעון, במבט ישר אל אותה פינה. רק הקצה הזוהר זז.",
+ "Keys turn that corner layer. Hold Shift for counter-clockwise.": "המקשים מסובבים את שכבת הפינה. עם Shift נגד השעון.",
+ "Alt twists only the little tip; add Shift for counter-clockwise.": "עם Alt מסובבים רק את הקצה הקטן; הוסיפו Shift לנגד השעון."
 }

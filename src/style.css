@@ -449,7 +449,9 @@ details.help dt { font: 500 12px var(--font-mono); font-stretch: 85%; color: var
 details.help dd { margin: 0; }
 
 /* ---------- Solve & Algorithm chips ---------- */
-.mvs { display: flex; flex-wrap: wrap; gap: 5px; }
+.mvs { display: flex; flex-wrap: wrap; gap: 5px; direction: ltr; unicode-bidi: isolate; }
+/* Move notation is always read left-to-right, even in Hebrew/Arabic RTL. */
+.tape, .scramble code, .quick-seqs, .alg-row code { direction: ltr; unicode-bidi: isolate; }
 span.mv { display: inline-flex; align-items: center; justify-content: center; cursor: default; }
 .mv {
   min-width: 30px; height: 28px; padding: 0 7px; border-radius: 8px; border: 1px solid transparent;
@@ -769,7 +771,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 html[dir="rtl"] .stage { direction: ltr; }
 html[dir="rtl"] :is(.caption, .pill, .toast, .cam-body, .rot-action, .style-pop, .nogl, .brand-actions, .cam-switch) { direction: rtl; }
 /* Cube notation, move pads, playback controls and nets read left to right in every language. */
-html[dir="rtl"] :is(.pad, .transport, .net-wrap, .minimap, .tape, .scramble code, .timer, .mono, #algInput, #edScrInput, code) { direction: ltr; unicode-bidi: isolate; }
+html[dir="rtl"] :is(.pad, .transport, .net-wrap, .minimap, .tape, .mvs, .scramble code, .timer, .mono, #algInput, #edScrInput, code) { direction: ltr; unicode-bidi: isolate; }
 html[dir="rtl"] :is(.pane) { text-align: right; }
 /* The solver's next-step line is a sentence, not notation: it follows the page
    direction, while the move name and the 1 / 6 counter stay isolated LTR.
