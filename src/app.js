@@ -343,8 +343,8 @@ function updatePill() {
   }
 }
 function display() {
-  if (view.setScheme) view.setScheme(ctx.P.tower ? ctx.scheme : null);
-  if (tab === 'setup' && draft) { view.setPuzzle(main.P); view.setState(draft, zeros(main.P)); } else { view.setPuzzle(ctx.P); view.setState(ctx.f, ctx.mask); }
+  if (tab === 'setup' && draft) { view.setPuzzle(main.P); if (view.setScheme) view.setScheme(main.P.tower ? main.scheme : null); view.setState(draft, zeros(main.P)); }
+  else { view.setPuzzle(ctx.P); if (view.setScheme) view.setScheme(ctx.P.tower ? ctx.scheme : null); view.setState(ctx.f, ctx.mask); }
   refreshMini(); updatePill(); refreshHint();
 }
 
@@ -473,6 +473,7 @@ function updateHud() {
 /** Apply turns to the active cube. source: user | player | scramble | undo | redo. Resolves when the animation ends. */
 function execute(names, { source = 'user', duration, visual = true } = {}) {
   const c = ctx, P = c.P;
+  if (view.setScheme) view.setScheme(P.tower ? c.scheme : null); // solver/play 3D in the user's scheme
   if (c === main) cam.beforeChange(c.f, names);
   let last = Promise.resolve();
   for (const n of names) {
@@ -489,7 +490,7 @@ function execute(names, { source = 'user', duration, visual = true } = {}) {
 function setCube(c, f, mask, source = 'set') {
   if (c === main) { if (source === 'set') cam.onSet(); else cam.beforeChange(c.f, null); }
   c.f = Uint8Array.from(f); c.mask = Uint8Array.from(mask || zeros(c.P)); c.history = []; c.redo = [];
-  if (c === ctx && tab !== 'setup') { if (view.setScheme) view.setScheme(c.P.tower ? c.scheme : null); view.setPuzzle(c.P); view.setState(c.f, c.mask); }
+  if (c === ctx && tab !== 'setup') { view.setPuzzle(c.P); if (view.setScheme) view.setScheme(c.P.tower ? c.scheme : null); view.setState(c.f, c.mask); }
   afterChange(c, source);
 }
 function afterChange(c, source) {
@@ -1328,13 +1329,13 @@ function initSetup() {
   window.addEventListener('pointerup', () => { painting = false; });
   $('edBlank').onclick = () => setDraft(draft.map((c, i) => (main.P.isFixedCentre(i) ? c : 6)));
   $('edSolved').onclick = () => {
-    if (main.P.tower) { setDraft(main.P.facelets(main.P.solvedState())); return; }
+    if (main.P.tower) { setDraft(throughScheme(main.P.facelets(main.P.solvedState()), main.scheme)); return; }
     if (main.P.N !== 3) { setDraft(main.P.solvedState()); return; }
     const centres = validCentres3(draft);
     setDraft(centres ? P3.solvedState().map((c) => centres[c]) : P3.solvedState());
   };
   $('edRandom').onclick = () => {
-    if (main.P.tower) { setDraft(main.P.randomFacelets()); return; }
+    if (main.P.tower) { setDraft(throughScheme(main.P.randomFacelets(), main.scheme)); return; }
     if (main.P.N !== 3) { setDraft(main.P.randomState()); return; }
     const r = randomState(), centres = validCentres3(draft);
     setDraft(centres ? r.map((c) => centres[c]) : r);
@@ -1354,7 +1355,7 @@ function initSetup() {
         state = main.P.apply(state, n);
       }
       const f = main.P.facelets(state);
-      if (f) setDraft(f);
+      if (f) setDraft(throughScheme(f, main.scheme));
       else { setCube(main, state, null, 'set'); setTab('play'); toast('That scramble shape-shifts the tower, so it is loaded in Play instead of the painting screen.'); }
       return;
     }

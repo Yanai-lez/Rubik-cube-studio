@@ -102,3 +102,34 @@ test('painting commit keeps the user scheme on the tower too', async () => {
     assert.deepEqual([...throughScheme(P.facelets(st), schemeOf(P, g, st))], [...g]);
   }
 });
+
+test('solved painting: net and solver 3D identical, F second row green not orange', async () => {
+  const { schemeOf, throughScheme, towerTileColour } = await import('../src/scheme.js');
+  // Live-reproduced: painting load solved U white, L orange, F green, R red,
+  // B blue, D yellow; switching to Solve showed F second row orange in 3D
+  // while the net stayed solved. Colour indices: white0 red1 green2 yellow3 orange4 blue5.
+  const faceColour = [0, 1, 2, 3, 4, 5]; // U R F D L B
+  const draft = new Uint8Array(P.SIZE);
+  P.FACELETS.forEach((fl, i) => { draft[i] = faceColour[fl.face]; });
+  const perms = [[0,1,2,3,4,5],[0,4,2,5,1,3],[5,3,1,2,4,0],[3,0,4,5,2,1],[2,1,5,3,4,0]];
+  for (const perm of perms) {
+    const g = Uint8Array.from(draft, (c) => perm[c]); // solved in this scheme
+    const st = P.fromFacelets(g);
+    assert.ok(st, `perm ${perm} state`);
+    const scheme = schemeOf(P, g, st);
+    // net in play/solve = painting exactly
+    assert.deepEqual([...throughScheme(P.facelets(st), scheme)], [...g], `perm ${perm} net`);
+    // 3D tile colour at every slot = net colour at that slot
+    const fl = P.facelets(st);
+    for (const pc of P.decode(st)) for (const stkr of pc.stickers) {
+      const shown = scheme[towerTileColour(P, pc, stkr, fl)];
+      const n = [0,1,2].map((i) => stkr.n[0]*pc.o[0][i] + stkr.n[1]*pc.o[1][i] + stkr.n[2]*pc.o[2][i]);
+      const slot = P.FACELETS.findIndex((x) => x.face === [ [0,1,0],[1,0,0],[0,0,1],[0,-1,0],[-1,0,0],[0,0,-1] ].findIndex((m) => m.join() === n.join()) && x.p.join() === pc.p.join());
+      assert.equal(shown, g[slot], `perm ${perm} piece ${pc.id} slot ${slot}`);
+    }
+    if (perm.join() === '0,1,2,3,4,5') {
+      const fSecondRow = P.FACELETS.map((x, i) => [x, i]).filter(([x]) => x.face === 2 && x.r === 1).map(([, i]) => g[i]);
+      assert.deepEqual(fSecondRow, [2, 2], 'F second row green, not orange');
+    }
+  }
+});
