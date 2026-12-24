@@ -140,12 +140,13 @@ button, summary, label { -webkit-tap-highlight-color: transparent; }
 
 .size-seg {
   display: flex; gap: 2px; padding: 3px; border-radius: 999px;
+  max-width: 100%; overflow-x: auto; scrollbar-width: none;
   background: var(--surface-glass); border: 1px solid var(--line);
   backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
   box-shadow: 0 2px 10px rgba(15, 20, 30, .06);
 }
 .size-seg button {
-  height: 28px; padding: 0 11px; border: 0; border-radius: 999px; background: transparent;
+  flex: none; height: 28px; padding: 0 11px; border: 0; border-radius: 999px; background: transparent;
   font: 600 12px/1 var(--font-mono); font-stretch: 85%; color: var(--ink-2); cursor: pointer;
   transition: background-color .18s, color .18s, transform .1s;
 }
@@ -890,3 +891,5 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
 /* Cube nets keep their face order left-to-right in every language. */
 #editNet, .net, svg.net { direction: ltr; }
 
+
+.size-seg::-webkit-scrollbar { display: none; }

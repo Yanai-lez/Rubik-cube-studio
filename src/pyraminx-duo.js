@@ -716,12 +716,13 @@ function decode(state) {
 }
 
 export const DUO = {
-  N: 220, tower: true, duo: true, kind: 'pyramorphix', label: 'Pyramorphix',
+  N: 220, tower: true, duo: true, tetra: true, kind: 'pyramorphix', label: 'Pyramorphix',
   S: 4, SIZE, STATE_SIZE, stateSize: STATE_SIZE, STATE_COUNT, GOD_NUMBER,
   FACES, FACE_COLOURS, FACELETS, FACE_START, FACE_SHAPE, CENTRES, CORNERS, CORNER_FACELETS,
   VERTEX_POS, PIECE_SOLIDS, FACELET_POLYGONS, PIECE_STICKERS, SLOT_CUBE,
   MOVES, BASE_NAMES, ROTATIONS, PIECES,
   cornerSlot, centreSlot, decode, dragSnap, dragCandidates,
+  dragName: (base, q) => base + (Math.abs(q) === 2 ? '2' : q < 0 ? "'" : ''),
   dragMove, dragLayers, halfOnly, turnName,
   solvedState, apply, applyAll, equal, isSolved, isInShape, isLegal, movePieces,
   facelets, netFacelets, fromFacelets, shapeKey, outsideCount, shapeRestore,

@@ -10,6 +10,7 @@ const NET_ORIGIN = [[3, 0], [6, 3], [3, 3], [3, 6], [0, 3], [9, 3]];
 export function netSVG({ n = 3, label = 'Unfolded cube map' } = {}) {
   if (n === 224) return towerNet(label);
   if (n === 220) return duoNet(label);
+  if (n === 221) return pyraminxNet(label);
   const c = 30 / n, g = 3 / n, rx = (1.8 * 3) / n;
   let s = `<svg class="net" data-n="${n}" viewBox="-1 -1 ${12 * 10 + 2 + 3} ${9 * 10 + 2 + 2}" role="img" aria-label="${label}">`;
   for (let k = 0; k < 6; k++) {
@@ -54,6 +55,31 @@ function duoNet(label) {
       const c = [0, 1].map((a) => poly.reduce((t, q) => t + q[a], 0) / poly.length);
       const pts = poly.map(([x, y]) => `${(c[0] + (x - c[0]) * 0.94).toFixed(2)},${(c[1] + (y - c[1]) * 0.94).toFixed(2)}`).join(' ');
       s += `<polygon class="s6" data-i="${f * 4 + k}" points="${pts}"/>`;
+    });
+    s += `<text class="duo-net-label" x="${ox + 1}" y="${oy + 8}">${name}</text>`;
+  });
+  return s + '</svg>';
+}
+// The Pyraminx: same 2x2 grid of faces, each divided into 9 small triangles
+// (tips at the corners, axial triangles inside them, edge triangles along
+// the sides) in the model's facelet order.
+function pyraminxNet(label) {
+  const faces = ['F', 'R', 'L', 'D'];
+  let s = `<svg class="net duo-net" data-n="221" viewBox="-1 -1 88 80" role="img" aria-label="${label}">`;
+  faces.forEach((name, f) => {
+    const ox = (f % 2) * 44, oy = ((f / 2) | 0) * 40;
+    const v = [[ox + 20, oy + 2], [ox + 2, oy + 36], [ox + 38, oy + 36]];
+    const fc = [0, 1].map((a) => (v[0][a] + v[1][a] + v[2][a]) / 3);
+    const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    const polys = [
+      ...v.map((q, k) => [q, lerp(q, v[(k + 1) % 3], 1 / 3), lerp(q, v[(k + 2) % 3], 1 / 3)]),
+      ...v.map((q, k) => [lerp(q, v[(k + 1) % 3], 1 / 3), lerp(q, v[(k + 2) % 3], 1 / 3), fc]),
+      ...v.map((q, k) => [lerp(q, v[(k + 1) % 3], 1 / 3), lerp(q, v[(k + 1) % 3], 2 / 3), fc]),
+    ];
+    polys.forEach((poly, k) => {
+      const c = [0, 1].map((a) => poly.reduce((t, q) => t + q[a], 0) / poly.length);
+      const pts = poly.map(([x, y]) => `${(c[0] + (x - c[0]) * 0.92).toFixed(2)},${(c[1] + (y - c[1]) * 0.92).toFixed(2)}`).join(' ');
+      s += `<polygon class="s6" data-i="${f * 9 + k}" points="${pts}"/>`;
     });
     s += `<text class="duo-net-label" x="${ox + 1}" y="${oy + 8}">${name}</text>`;
   });

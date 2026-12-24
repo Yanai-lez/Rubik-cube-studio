@@ -75,13 +75,13 @@ export function repairPersisted(P, saved, scheme) {
   // otherwise silently substitute identity and draw a different puzzle.
   if (P.ORIENTS && state.some((_, i) => i % 4 === 3 && state[i] >= P.ORIENTS.length)) return reset();
   const f = P.facelets(state);
-  if (!P.duo && P.isInShape(state) && !f) return reset(); // in shape but stickers face inward: unreachable (Morphix dual shape legitimately has no facelets)
+  if (!P.tetra && P.isInShape(state) && !f) return reset(); // in shape but stickers face inward: unreachable (Morphix dual shape legitimately has no facelets)
   const uniform = !!f && uniformFacelets(P, throughScheme(f, sch));
   if (P.isSolved(state) !== uniform && (P.isSolved(state) || f)) return reset();
   // Pyramorphix validate() accepts any well-formed piece bytes, including
   // unreachable twists that load out of shape with no solution. A real
   // position always solves; anything else is a corrupt save.
-  if (P.duo && !P.solve(state)) return reset();
+  if (P.tetra && !P.solve(state)) return reset();
   return { state, scheme: sch, repaired: false };
 }
 
