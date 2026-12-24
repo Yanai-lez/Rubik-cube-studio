@@ -383,7 +383,7 @@ export function createView(canvas, hooks = {}) {
   // vertex, centre = pyramid to the central triangle), and the tiles are the
   // 4-triangle tiling of each face: big corner triangles + inverted central triangle,
   // covering the face with only a thin black border, like the real puzzle.
-  const DUO_SCALE = 2.05;
+  const DUO_SCALE = 2.3;
   function roundedTriShape(pts, r, PathClass = T.Shape) {
     const s = new PathClass();
     for (let i = 0; i < pts.length; i++) {
@@ -1336,6 +1336,7 @@ export function createView(canvas, hooks = {}) {
 
   // ---- camera ----
   const HOME = { theta: 0.66, phi: 1.12, zoom: 1 };
+  const home = () => (P && P.duo ? { theta: 0.35, phi: 1.22, zoom: 1 } : HOME); // Duo: apex up, front face to camera
   const orbit = { ...HOME, vTheta: 0, vPhi: 0, base: 12, tween: null };
   let autoOrbit = false;
   let width = 1, height = 1;
@@ -1350,7 +1351,7 @@ export function createView(canvas, hooks = {}) {
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     const vHalf = (camera.fov * Math.PI) / 360, hHalf = Math.atan(Math.tan(vHalf) * camera.aspect);
-    orbit.base = (3.45 * (N / 3)) / Math.sin(Math.min(vHalf, hHalf));
+    orbit.base = ((P && P.duo ? 3.0 : 3.45) * (N / 3)) / Math.sin(Math.min(vHalf, hHalf));
     camera.updateProjectionMatrix();
     invalidate();
   }
@@ -1363,7 +1364,7 @@ export function createView(canvas, hooks = {}) {
   const moveAxisVec = (move) => (move.axisVector ? new T.Vector3(...move.axisVector).normalize() : axisVec[move.axis]);
   const moveAngle = (move) => (move.angle != null ? move.angle : move.turns * HALF_PI);
   function grabMove(move) {
-    if (P && P.tower && shownF && shownF.length === P.STATE_SIZE) {
+    if (P && (P.tower || P.duo) && shownF && shownF.length === P.STATE_SIZE) {
       const ids = new Set(P.movePieces(shownF, move.name));
       for (const c of cubies) if (ids.has(c.userData.pieceId)) pivot.add(c);
     } else grab(move.axis, move.layers);
@@ -1378,7 +1379,8 @@ export function createView(canvas, hooks = {}) {
     const it = queue.shift();
     const hurry = queue.length > 1 ? Math.max(0.3, 2.2 / (queue.length + 1)) : 1;
     const span = it.move.axisVector ? 1.3 : Math.abs(it.move.turns) === 2 ? 1.42 : 1;
-    const dur = Math.max(1, it.duration * hurry * span);
+    let dur = Math.max(1, it.duration * hurry * span);
+    if (P && P.duo && queue.length === 0) dur = Math.max(dur, 650); // big 120° turn, shape break must read
     grabMove(it.move);
     const useMagnetic = !prefersReducedMotion() && dur >= 105 && queue.length === 0;
     anim = { kind: 'move', it, axis: it.move.axis, axisVec: moveAxisVec(it.move), from: 0, to: moveAngle(it.move), t0: performance.now(), dur, ease: useMagnetic ? easeMagnetic : easeInOut };
@@ -1561,7 +1563,7 @@ export function createView(canvas, hooks = {}) {
       const to = q * step;
       anim = {
         kind: 'settle', axisVec: d.axisVec, from: d.angle, to, t0: performance.now(),
-        dur: 70 + 150 * Math.min(1, Math.abs(to - d.angle) / step), ease: easeOut,
+        dur: 120 + 380 * Math.min(1, Math.abs(to - d.angle) / step), ease: easeOut,
         done: () => { if (q && hooks.onUserTurn) hooks.onUserTurn(q > 0 ? d.base + "'" : d.base); },
       };
       invalidate();
@@ -1691,8 +1693,9 @@ export function createView(canvas, hooks = {}) {
     invalidate();
   }
   function resetCamera() {
-    const turns = Math.round((orbit.theta - HOME.theta) / (2 * Math.PI));
-    tweenCamera({ theta: HOME.theta + turns * 2 * Math.PI, phi: HOME.phi, zoom: HOME.zoom });
+    const h = home();
+    const turns = Math.round((orbit.theta - h.theta) / (2 * Math.PI));
+    tweenCamera({ theta: h.theta + turns * 2 * Math.PI, phi: h.phi, zoom: h.zoom });
   }
   /** Swing round to the three hidden faces, or back. */
   function flipCamera() { tweenCamera({ theta: orbit.theta + Math.PI, phi: Math.PI - orbit.phi, zoom: orbit.zoom }, 700); }
