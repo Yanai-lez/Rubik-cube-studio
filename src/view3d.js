@@ -227,7 +227,7 @@ export function createView(canvas, hooks = {}) {
   let explodeTarget = 0, explodeCur = 0;
   let buildAnim = null; // { t0, dur }
   function positionCubies(now) {
-    const spread = 1 + explodeCur * 0.36;
+    const spread = 1 + explodeCur * (P && P.duo ? 0.1 : 0.36); // Duo pieces are big; a cube-sized spread explodes it into a star
     let building = false;
     let prog = 1;
     if (buildAnim) {
@@ -379,10 +379,11 @@ export function createView(canvas, hooks = {}) {
   // A turn is a Skewb-like deep cut: the plane through the centre perpendicular to the
   // corner axis splits the tetrahedron and one side (the corner + the 3 centres around
   // it, via movePieces) rotates about that axis, so the shape visibly breaks mid-turn.
-  // Piece bodies are the model's PIECE_SOLIDS sign regions (corner = an 8-vertex wedge
-  // reaching the centre, centre = a tetrahedron to the centre), and the tiles are their
-  // face traces: a small central triangle per centre, a quadrilateral per corner.
-  const DUO_SCALE = 1.82;
+  // Piece bodies are the model's PIECE_SOLIDS (corner = small tetrahedron at the
+  // vertex, centre = pyramid to the central triangle), and the tiles are the
+  // 4-triangle tiling of each face: big corner triangles + inverted central triangle,
+  // covering the face with only a thin black border, like the real puzzle.
+  const DUO_SCALE = 2.05;
   function roundedTriShape(pts, r, PathClass = T.Shape) {
     const s = new PathClass();
     for (let i = 0; i < pts.length; i++) {
@@ -433,7 +434,7 @@ export function createView(canvas, hooks = {}) {
       g.userData.stagger = Math.min(0.32, centre.length() * 0.09);
       // Slight shrink towards the piece centre so the deep-cut faces read as a seam and
       // the rotating side clears the stationary side mid-turn.
-      const shrunk = verts.map((q) => q.clone().sub(centre).multiplyScalar(0.97));
+      const shrunk = verts.map((q) => q.clone().sub(centre).multiplyScalar(0.99));
       const tris = [];
       for (const f of solid.faces) for (let k = 1; k + 1 < f.polygon.length; k++) tris.push([f.polygon[0], f.polygon[k], f.polygon[k + 1]]);
       const body = new T.Mesh(solidGeometry(shrunk, tris, new T.Vector3()), bodyMat);
@@ -446,10 +447,10 @@ export function createView(canvas, hooks = {}) {
         const u = poly[1].clone().sub(poly[0]).normalize();
         const w = new T.Vector3().crossVectors(n, u); // u x w = n
         const pts2 = poly.map((q) => {
-          const d = q.clone().sub(centroid).multiplyScalar(0.9); // sticker gap
+          const d = q.clone().sub(centroid).multiplyScalar(0.94); // thin sticker border only
           return [d.dot(u), d.dot(w)];
         });
-        const geo = new T.ExtrudeGeometry(roundedTriShape(pts2, 0.07),
+        const geo = new T.ExtrudeGeometry(roundedTriShape(pts2, 0.035),
           { depth: 0.022, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.013, bevelSegments: 3, curveSegments: 6 });
         geo.translate(0, 0, 0.004);
         const uv = geo.attributes.uv, gp = geo.attributes.position;

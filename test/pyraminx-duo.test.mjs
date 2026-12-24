@@ -217,50 +217,48 @@ test('whole-puzzle rotations are the 12 tetrahedron orientations', () => {
   assert.equal(seen.size, 12, 'each orientation puts the colours somewhere different');
 });
 
-test('deep-cut solids: a turn rotates the 4 pieces on one side of the cut plane', () => {
+test('solid tetrahedron: 4-triangle tiling covers every face, turn lands exactly', () => {
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  // volume by the divergence theorem over outward-wound faces
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const area = (poly) => {
+    const [a, b, c] = poly;
+    return Math.hypot(...cross(b.map((v, i) => v - a[i]), c.map((v, i) => v - a[i]))) / 2;
+  };
   const volume = (solid) => {
     let v = 0;
     for (const f of solid.faces) {
       const [a, ...rest] = f.polygon.map((i) => solid.vertices[i]);
-      for (let k = 0; k + 1 < rest.length; k++) {
-        const b = rest[k], c = rest[k + 1];
-        v += dot(a, [b[1] * c[2] - b[2] * c[1], b[2] * c[0] - b[0] * c[2], b[0] * c[1] - b[1] * c[0]]) / 6;
-      }
+      for (let k = 0; k + 1 < rest.length; k++) v += dot(a, cross(rest[k], rest[k + 1])) / 6;
     }
     return v;
   };
-  // corner pieces are 8-vertex wedges, centres are tetrahedra reaching the centre
+  // every piece is a tetrahedron; corner pieces sit at vertices, centres reach centre
   for (const piece of P.PIECES) {
     const solid = P.PIECE_SOLIDS[piece.id];
-    assert.equal(solid.vertices.length, piece.kind === 'corner' ? 8 : 4, `piece ${piece.id}`);
+    assert.equal(solid.vertices.length, 4, `piece ${piece.id}`);
     assert.ok(volume(solid) > 0, 'faces wound outward');
-    assert.ok(solid.vertices.some((v) => Math.hypot(...v) < 1e-9), 'every piece reaches the centre');
+    if (piece.kind === 'centre') assert.ok(solid.vertices.some((v) => Math.hypot(...v) < 1e-9));
   }
-  const total = P.PIECE_SOLIDS.reduce((t, s) => t + volume(s), 0);
-  // stickers: centre triangles, corner quadrilaterals
-  assert.deepEqual(P.FACELET_POLYGONS.map((p) => p.length),
-    [4, 4, 4, 3, 4, 4, 4, 3, 4, 4, 4, 3, 4, 4, 4, 3]);
+  // stickers: 16 triangles, 4 per face, together exactly the face area (no gaps,
+  // no overlaps): the union of the pieces' outer faces is the tetrahedron surface
+  assert.deepEqual(P.FACELET_POLYGONS.map((p) => p.length), Array(16).fill(3));
+  for (let f = 0; f < 4; f++) {
+    const faceVerts = P.FACELETS.slice(f * 4, f * 4 + 3).map((fl) => fl.p);
+    const covered = P.FACELET_POLYGONS.slice(f * 4, f * 4 + 4).reduce((t, poly) => t + area(poly), 0);
+    assert.ok(Math.abs(covered - area(faceVerts)) < 1e-9, `face ${f} fully tiled`);
+    for (const poly of P.FACELET_POLYGONS.slice(f * 4, f * 4 + 4)) {
+      assert.ok(Math.abs(area(poly) - area(faceVerts) / 4) < 1e-9, 'each sticker is a quarter of the face');
+    }
+  }
 
   for (const base of P.BASE_NAMES) {
     const axis = P.VERTEX_POS[base];
     const moving = P.movePieces(P.solvedState(), base);
     assert.equal(moving.length, 4);
-    // the moving pieces are exactly the + side of the cut plane (4 of the 8 pieces;
-    // a tetrahedron is not centrally symmetric, so that side is not half the volume)
-    let halfVolume = 0;
     for (const piece of P.PIECES) {
-      const sign = P.pieceSigns(piece)[base];
-      assert.equal(moving.includes(piece.id), sign > 0, `${base}: piece ${piece.id} side`);
-      for (const v of P.PIECE_SOLIDS[piece.id].vertices) {
-        assert.ok(sign * dot(v, axis) >= -1e-9, `${base}: piece ${piece.id} vertex on its side`);
-      }
-      if (sign > 0) halfVolume += volume(P.PIECE_SOLIDS[piece.id]);
+      assert.equal(moving.includes(piece.id), P.pieceSigns(piece)[base] > 0, `${base}: piece ${piece.id} side`);
     }
-    assert.ok(halfVolume > 0 && halfVolume < total, `${base}: rotating side has volume`);
-
-    // mid-turn (60 degrees) the rotating half leaves the tetrahedron: shape changes
+    // mid-turn (60 degrees) the rotating group leaves the tetrahedron shape
     const move = P.MOVES[base];
     let outside = 0;
     for (const id of moving) {
@@ -272,25 +270,18 @@ test('deep-cut solids: a turn rotates the 4 pieces on one side of the cut plane'
       }
     }
     assert.ok(outside > 0, `${base}: mid-turn shape is not a tetrahedron`);
-
-    // after the full third-turn each moving solid lands exactly on a piece solid:
-    // the corner on itself, the centres cycled, matching the facelet permutation
+    // after the full third-turn each moving solid lands exactly on a piece solid and
+    // each moving sticker exactly on its destination slot
     const keyOfVerts = (verts) => verts.map((v) => v.map((x) => (+x.toFixed(6)).toFixed(6)).join(',')).sort().join('|');
     const solidKeys = P.PIECE_SOLIDS.map((s) => keyOfVerts(s.vertices));
     for (const id of moving) {
       const rotated = P.PIECE_SOLIDS[id].vertices.map((v) => P.rotateAbout(v, axis, move.angle));
       assert.ok(solidKeys.includes(keyOfVerts(rotated)), `${base}: piece ${id} lands on a piece`);
-    }
-    for (const slot of P.PIECES[moving[0]].slots) {
-      const rotated = P.FACELET_POLYGONS[slot].map((v) => P.rotateAbout(v, axis, move.angle));
-      assert.equal(keyOfVerts(rotated), keyOfVerts(P.FACELET_POLYGONS[move.dest[slot]]),
-        `${base}: corner sticker ${slot} lands on slot ${move.dest[slot]}`);
-    }
-    for (const id of moving.slice(1)) {
-      const slot = P.PIECES[id].slots[0];
-      const rotated = P.FACELET_POLYGONS[slot].map((v) => P.rotateAbout(v, axis, move.angle));
-      assert.equal(keyOfVerts(rotated), keyOfVerts(P.FACELET_POLYGONS[move.dest[slot]]),
-        `${base}: centre sticker ${slot} lands on slot ${move.dest[slot]}`);
+      for (const slot of P.PIECES[id].slots) {
+        const rot = P.FACELET_POLYGONS[slot].map((v) => P.rotateAbout(v, axis, move.angle));
+        assert.equal(keyOfVerts(rot), keyOfVerts(P.FACELET_POLYGONS[move.dest[slot]]),
+          `${base}: sticker ${slot} lands on slot ${move.dest[slot]}`);
+      }
     }
   }
 });
