@@ -173,7 +173,7 @@ export function createView(canvas, hooks = {}) {
       bodyMat.color.setHex(0x0b0c10);
       bodyMat.roughness = 0.38; bodyMat.metalness = 0.02; bodyMat.clearcoat = 0.26; bodyMat.clearcoatRoughness = 0.34; bodyMat.envMapIntensity = 1.0;
       tileMats.forEach((m, i) => {
-        m.map = null; m.color.set(STICKER_HEX[i]); m.emissive.setHex(0x000000); m.emissiveIntensity = 0;
+        m.map = null; m.color.set(STICKER_HEX[i]); m.emissive.set(STICKER_HEX[i]); m.emissiveIntensity = 0.06;
         m.roughness = 0.36; m.metalness = 0; m.clearcoat = 0.42; m.clearcoatRoughness = 0.26;
         m.envMapIntensity = 0.88; m.specularIntensity = 0.55; m.needsUpdate = true;
       });
@@ -181,7 +181,7 @@ export function createView(canvas, hooks = {}) {
       bodyMat.color.setHex(0x080a0f);
       bodyMat.roughness = 0.16; bodyMat.metalness = 0.06; bodyMat.clearcoat = 0.95; bodyMat.clearcoatRoughness = 0.1; bodyMat.envMapIntensity = 1.1;
       tileMats.forEach((m, i) => {
-        m.map = null; m.color.set(STICKER_HEX[i]); m.emissive.setHex(0x000000); m.emissiveIntensity = 0;
+        m.map = null; m.color.set(STICKER_HEX[i]); m.emissive.set(STICKER_HEX[i]); m.emissiveIntensity = 0.06;
         m.roughness = 0.2; m.metalness = 0; m.clearcoat = 0.88; m.clearcoatRoughness = 0.14;
         m.envMapIntensity = 0.92; m.specularIntensity = 0.7; m.needsUpdate = true;
       });
@@ -189,7 +189,7 @@ export function createView(canvas, hooks = {}) {
       bodyMat.color.setHex(0xe2e6f0);
       bodyMat.roughness = 0.28; bodyMat.metalness = 0; bodyMat.clearcoat = 0.52; bodyMat.clearcoatRoughness = 0.22; bodyMat.envMapIntensity = 0.72;
       tileMats.forEach((m, i) => {
-        m.map = null; m.color.set(STICKER_HEX[i]); m.emissive.setHex(0x000000); m.emissiveIntensity = 0;
+        m.map = null; m.color.set(STICKER_HEX[i]); m.emissive.set(STICKER_HEX[i]); m.emissiveIntensity = 0.06;
         m.roughness = 0.26; m.metalness = 0; m.clearcoat = 0.62; m.clearcoatRoughness = 0.2;
         m.envMapIntensity = 0.88; m.specularIntensity = 0.6; m.needsUpdate = true;
       });
@@ -389,8 +389,9 @@ export function createView(canvas, hooks = {}) {
   // Duo tiles get their own saturated materials: the shared studio finish washes
   // the big flat triangles out to pastel under the softbox environment.
   const duoTileMats = STICKER_HEX.map((hex) => new T.MeshPhysicalMaterial({
-    color: hex, roughness: 0.42, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.4,
-    envMapIntensity: 0.22, specularIntensity: 0.35,
+    color: hex, emissive: hex, emissiveIntensity: 0.16,
+    roughness: 0.42, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.4,
+    envMapIntensity: 0.85, specularIntensity: 0.35,
   }));
   // No translucent shell over the moving half: it washed every visible face
   // pale cyan, including the still half behind it. Instead the moving half's
@@ -400,28 +401,28 @@ export function createView(canvas, hooks = {}) {
     color: hex,
     emissive: hex, emissiveIntensity: 0.38,
     roughness: 0.35, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.4,
-    envMapIntensity: 0.22, specularIntensity: 0.35,
+    envMapIntensity: 0.85, specularIntensity: 0.35,
   }));
   const duoTileMatsDim = STICKER_HEX.map((hex) => new T.MeshPhysicalMaterial({
-    color: new T.Color(hex).multiplyScalar(0.45),
-    roughness: 0.65, metalness: 0, envMapIntensity: 0.12, specularIntensity: 0.2,
+    color: new T.Color(hex).multiplyScalar(0.62),
+    roughness: 0.65, metalness: 0, envMapIntensity: 0.5, specularIntensity: 0.2,
   }));
   /** Apply a studio finish to the Pyramorphix tile materials (normal, glowing
-   *  moving half, dimmed still half), keeping envMapIntensity low so the big
-   *  flat triangles stay saturated instead of washing pastel. */
+   *  moving half, dimmed still half), with a touch of own-colour emissive so big flat faces angled
+   *  away from the key light stay saturated bright, not olive/navy. */
   function styleDuoMats(id) {
     const conf = {
-      matte:       { hex: STICKER_HEX, rough: 0.42, metal: 0,    clear: 0.25, clearRough: 0.4,  env: 0.22, spec: 0.35, glow: 0 },
-      glossy:      { hex: STICKER_HEX, rough: 0.12, metal: 0,    clear: 0.95, clearRough: 0.1,  env: 0.5,  spec: 0.85, glow: 0 },
-      stickerless: { hex: STICKER_HEX, rough: 0.26, metal: 0,    clear: 0.62, clearRough: 0.2,  env: 0.3,  spec: 0.6,  glow: 0 },
-      carbon:      { hex: STICKER_HEX, rough: 0.32, metal: 0.16, clear: 0.56, clearRough: 0.2,  env: 0.35, spec: 0.62, glow: 0, carbon: true },
-      cyber:       { hex: CYBER_HEX,   rough: 0.22, metal: 0.24, clear: 0.82, clearRough: 0.16, env: 0.4,  spec: 0.68, glow: 0.18 },
+      matte:       { hex: STICKER_HEX, rough: 0.42, metal: 0,    clear: 0.25, clearRough: 0.4,  env: 0.85, spec: 0.35, glow: 0.16 },
+      glossy:      { hex: STICKER_HEX, rough: 0.12, metal: 0,    clear: 0.95, clearRough: 0.1,  env: 0.95, spec: 0.85, glow: 0.14 },
+      stickerless: { hex: STICKER_HEX, rough: 0.26, metal: 0,    clear: 0.62, clearRough: 0.2,  env: 0.85, spec: 0.6,  glow: 0.16 },
+      carbon:      { hex: STICKER_HEX, rough: 0.32, metal: 0.16, clear: 0.56, clearRough: 0.2,  env: 0.8,  spec: 0.62, glow: 0.06, carbon: true },
+      cyber:       { hex: CYBER_HEX,   rough: 0.22, metal: 0.24, clear: 0.82, clearRough: 0.16, env: 0.85, spec: 0.68, glow: 0.24 },
     }[id] || null;
     if (!conf) return;
     const sets = [
       [duoTileMats, 1, conf.glow],
       [duoTileMatsGlow, 1, Math.max(0.38, conf.glow)],
-      [duoTileMatsDim, 0.45, 0],
+      [duoTileMatsDim, 0.62, 0.05],
     ];
     for (const [mats, dim, glow] of sets) mats.forEach((m, i) => {
       m.map = conf.carbon ? carbonTextures[i] : null;
