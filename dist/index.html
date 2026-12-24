@@ -5907,6 +5907,11 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   var shapeKey2 = (state) => isInShape2(state) ? "in-shape" : "out-of-shape";
   var isFixedCentre = () => false;
   var dragMove2 = () => null;
+  function dragCandidates(state, pieceId) {
+    const slot = isState(state) ? state.slice(0, 8).indexOf(pieceId) : pieceId;
+    const cube = SLOT_CUBE[slot < 0 ? pieceId : slot];
+    return ["R", "U", "F"].map((b, axis) => cube[axis] > 0 ? b : "LDB"[axis]);
+  }
   var dragLayers2 = (axis, layer) => [layer];
   var halfOnly2 = () => false;
   var turnName2 = () => null;
@@ -5966,6 +5971,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     centreSlot,
     decode: decode2,
     dragSnap,
+    dragCandidates,
     dragMove: dragMove2,
     dragLayers: dragLayers2,
     halfOnly: halfOnly2,
@@ -8925,6 +8931,11 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   var shapeKey2 = (state) => isInShape2(state) ? "in-shape" : "out-of-shape";
   var isFixedCentre = () => false;
   var dragMove2 = () => null;
+  function dragCandidates(state, pieceId) {
+    const slot = isState(state) ? state.slice(0, 8).indexOf(pieceId) : pieceId;
+    const cube = SLOT_CUBE[slot < 0 ? pieceId : slot];
+    return ["R", "U", "F"].map((b, axis) => cube[axis] > 0 ? b : "LDB"[axis]);
+  }
   var dragLayers2 = (axis, layer) => [layer];
   var halfOnly2 = () => false;
   var turnName2 = () => null;
@@ -8984,6 +8995,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     centreSlot,
     decode: decode2,
     dragSnap,
+    dragCandidates,
     dragMove: dragMove2,
     dragLayers: dragLayers2,
     halfOnly: halfOnly2,
@@ -10753,21 +10765,38 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       ndc.set((e.clientX - rect.left) / rect.width * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
       raycaster.setFromCamera(ndc, camera);
       root.updateMatrixWorld(true);
-      const hit = raycaster.intersectObjects(tiles.filter(Boolean), false)[0];
+      const hit = raycaster.intersectObjects(cubies2, true)[0];
       if (!hit) return null;
-      const facelet = hit.object.userData.facelet;
+      let obj = hit.object;
+      while (obj && obj.userData.pieceId == null) obj = obj.parent;
+      if (!obj) return null;
+      const pieceId = obj.userData.pieceId;
+      let tile = hit.object.userData.facelet != null ? hit.object : null;
+      if (!tile) {
+        let bestD = Infinity;
+        for (const t of tiles) {
+          if (!t || t.userData.pieceId !== pieceId) continue;
+          const wp = new T4.Vector3();
+          t.getWorldPosition(wp);
+          const d = wp.distanceToSquared(hit.point);
+          if (d < bestD) {
+            bestD = d;
+            tile = t;
+          }
+        }
+      }
       const nrm = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
       const quat = new T4.Quaternion();
-      hit.object.getWorldQuaternion(quat);
+      (tile || hit.object).getWorldQuaternion(quat);
       return {
-        facelet,
+        facelet: tile ? tile.userData.facelet : -1,
         point: hit.point.clone(),
         n: [nrm.x, nrm.y, nrm.z],
         c: [hit.point.x, hit.point.y, hit.point.z],
         na: -1,
-        pieceId: hit.object.userData.pieceId,
+        pieceId,
         quat,
-        hoverGeo: hit.object.userData.hoverGeo
+        hoverGeo: tile ? tile.userData.hoverGeo : null
       };
     }
     const toScreen = (v) => {
@@ -10799,16 +10828,14 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       return Math.atan2(pt.dot(v), pt.dot(u));
     }
     function beginDuoTurn(g, dx, dy, e) {
-      const slot = shownF && shownF.length === P4.STATE_SIZE ? shownF.indexOf(g.hit.pieceId) : g.hit.pieceId;
-      const cube = P4.SLOT_CUBE[slot < 0 ? g.hit.pieceId : slot];
-      const bases = ["R", "U", "F"].map((b, axis) => cube[axis] > 0 ? b : "LDB"[axis]);
+      const bases = P4.dragCandidates(shownF, g.hit.pieceId);
       let best = null;
       for (const base of bases) {
         const axisV = new T4.Vector3(...P4.MOVES[base].axisVector).normalize();
         const tangent = new T4.Vector3().crossVectors(axisV, g.hit.point);
         const a = toScreen(g.hit.point), b = toScreen(g.hit.point.clone().add(tangent));
         const sx = b[0] - a[0], sy = b[1] - a[1], len = Math.hypot(sx, sy) || 1;
-        const score = Math.abs((dx * sx + dy * sy) / len);
+        const score = Math.abs((dx * sx + dy * sy) / len) + Math.min(len, 400) * 1e-4;
         if (!best || score > best.score) best = { base, axisV, score, ux: sx / len, uy: sy / len, pxPerUnit: len };
       }
       grabMove(P4.MOVES[best.base]);
@@ -10962,7 +10989,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       }
       if (drag.type === "pending" || drag.type === "tap") {
         const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
-        if (Math.hypot(dx, dy) < 7) return;
+        if (Math.hypot(dx, dy) < (P4.duo && drag.type === "pending" ? 16 : 7)) return;
         if (drag.type === "tap") drag = { type: "orbit", x: e.clientX, y: e.clientY };
         else beginTurn(drag, dx, dy, e);
       }

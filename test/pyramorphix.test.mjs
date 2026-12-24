@@ -98,3 +98,37 @@ test('notation parses section moves with half and prime', () => {
   assert.equal(P.describe('R'), 'Right section, clockwise');
   assert.equal(P.describe("F'"), 'Front section, counter-clockwise');
 });
+
+test('every section turn is legal in every shape state; drag candidates carry the piece', () => {
+  // Yanai's out-of-shape state after one turn: a square face (two flat
+  // triangles) must rotate as one section, by drag and by move pad alike.
+  const states = [P.solvedState()];
+  for (const b of P.BASE_NAMES) states.push(P.apply(P.solvedState(), b));
+  const rng = mulberry32(11);
+  for (let i = 0; i < 30; i++) states.push(P.applyAll(P.solvedState(), P.randomScramble(9, rng)));
+  for (const st of states) {
+    for (const name of Object.keys(P.MOVES)) {
+      assert.ok(P.isLegal(st, name), `${name} legal`);
+      assert.equal(P.movePieces(st, name).length, 4, `${name} carries half`);
+      assert.ok(P.apply(st, name), `${name} applies`);
+    }
+    for (let piece = 0; piece < 8; piece++) {
+      const cands = P.dragCandidates(st, piece);
+      assert.equal(cands.length, 3);
+      assert.equal(new Set(cands.map((b) => P.MOVES[b].axis)).size, 3, 'one per axis');
+      for (const b of cands) assert.ok(P.movePieces(st, b).includes(piece), `${b} carries piece ${piece}`);
+    }
+  }
+  // The square-face section: after R, the two flat pieces sharing a square
+  // face are carried together by exactly one candidate section of each.
+  const st = P.apply(P.solvedState(), 'R');
+  assert.equal(P.isInShape(st), false);
+  for (const base of P.BASE_NAMES) {
+    const carried = P.movePieces(st, base);
+    assert.equal(carried.filter((id) => id >= 4).length, 2, `${base} carries two flats (square face)`);
+  }
+  assert.deepEqual(P.dragSnap(-Math.PI / 2), { q: 1, to: -Math.PI / 2 });
+  assert.deepEqual(P.dragSnap(Math.PI / 2), { q: -1, to: Math.PI / 2 });
+  assert.deepEqual(P.dragSnap(Math.PI), { q: -2, to: Math.PI });
+  assert.equal(P.dragSnap(0.1).q, 0);
+});

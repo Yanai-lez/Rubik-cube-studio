@@ -632,6 +632,15 @@ const ROTATIONS = [];
 const shapeKey = (state) => (isInShape(state) ? 'in-shape' : 'out-of-shape');
 const isFixedCentre = () => false;
 const dragMove = () => null;
+/** The three section bases carrying a piece in this state (one per axis).
+ *  In every shape state — including out-of-shape, where a square face of two
+ *  flat triangles should rotate as one section — these are exactly the
+ *  sections a drag on that piece can turn. */
+function dragCandidates(state, pieceId) {
+  const slot = isState(state) ? state.slice(0, 8).indexOf(pieceId) : pieceId;
+  const cube = SLOT_CUBE[slot < 0 ? pieceId : slot];
+  return ['R', 'U', 'F'].map((b, axis) => (cube[axis] > 0 ? b : 'LDB'[axis]));
+}
 const dragLayers = (axis, layer) => [layer];
 const halfOnly = () => false;
 const turnName = () => null;
@@ -674,7 +683,7 @@ export const DUO = {
   FACES, FACE_COLOURS, FACELETS, FACE_START, FACE_SHAPE, CENTRES, CORNERS, CORNER_FACELETS,
   VERTEX_POS, PIECE_SOLIDS, FACELET_POLYGONS, PIECE_STICKERS, SLOT_CUBE,
   MOVES, BASE_NAMES, ROTATIONS, PIECES,
-  cornerSlot, centreSlot, decode, dragSnap,
+  cornerSlot, centreSlot, decode, dragSnap, dragCandidates,
   dragMove, dragLayers, halfOnly, turnName,
   solvedState, apply, applyAll, equal, isSolved, isInShape, isLegal, movePieces,
   facelets, fromFacelets, shapeKey, outsideCount, shapeRestore,

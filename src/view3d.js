@@ -1495,16 +1495,32 @@ export function createView(canvas, hooks = {}) {
     ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
     root.updateMatrixWorld(true);
-    const hit = raycaster.intersectObjects(tiles.filter(Boolean), false)[0];
+    // Pick piece bodies as well as tiles: out of shape, the square face's
+    // diagonal seam and black frame are body, and grabbing there must turn
+    // the section, not orbit the whole puzzle (Yanai's square-face photos).
+    const hit = raycaster.intersectObjects(cubies, true)[0];
     if (!hit) return null;
-    const facelet = hit.object.userData.facelet;
+    let obj = hit.object;
+    while (obj && obj.userData.pieceId == null) obj = obj.parent;
+    if (!obj) return null;
+    const pieceId = obj.userData.pieceId;
+    let tile = hit.object.userData.facelet != null ? hit.object : null;
+    if (!tile) { // body hit: nearest tile of this piece (for painting/hover)
+      let bestD = Infinity;
+      for (const t of tiles) {
+        if (!t || t.userData.pieceId !== pieceId) continue;
+        const wp = new T.Vector3(); t.getWorldPosition(wp);
+        const d = wp.distanceToSquared(hit.point);
+        if (d < bestD) { bestD = d; tile = t; }
+      }
+    }
     const nrm = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
     const quat = new T.Quaternion();
-    hit.object.getWorldQuaternion(quat);
+    (tile || hit.object).getWorldQuaternion(quat);
     return {
-      facelet, point: hit.point.clone(), n: [nrm.x, nrm.y, nrm.z],
+      facelet: tile ? tile.userData.facelet : -1, point: hit.point.clone(), n: [nrm.x, nrm.y, nrm.z],
       c: [hit.point.x, hit.point.y, hit.point.z], na: -1,
-      pieceId: hit.object.userData.pieceId, quat, hoverGeo: hit.object.userData.hoverGeo,
+      pieceId, quat, hoverGeo: tile ? tile.userData.hoverGeo : null,
     };
   }
   const toScreen = (v) => { const p = v.clone().project(camera); return [(p.x * 0.5 + 0.5) * width, (-p.y * 0.5 + 0.5) * height]; };
@@ -1544,16 +1560,17 @@ export function createView(canvas, hooks = {}) {
    *  the grabbed piece (one per axis, the side its slot is on); the drag
    *  direction picks the one whose tangent best matches. */
   function beginDuoTurn(g, dx, dy, e) {
-    const slot = shownF && shownF.length === P.STATE_SIZE ? shownF.indexOf(g.hit.pieceId) : g.hit.pieceId;
-    const cube = P.SLOT_CUBE[slot < 0 ? g.hit.pieceId : slot];
-    const bases = ['R', 'U', 'F'].map((b, axis) => (cube[axis] > 0 ? b : 'LDB'[axis]));
+    const bases = P.dragCandidates(shownF, g.hit.pieceId);
     let best = null;
     for (const base of bases) {
       const axisV = new T.Vector3(...P.MOVES[base].axisVector).normalize();
       const tangent = new T.Vector3().crossVectors(axisV, g.hit.point);
       const a = toScreen(g.hit.point), b = toScreen(g.hit.point.clone().add(tangent));
       const sx = b[0] - a[0], sy = b[1] - a[1], len = Math.hypot(sx, sy) || 1;
-      const score = Math.abs((dx * sx + dy * sy) / len);
+      // Alignment first; tangent screen length breaks ties towards the
+      // section whose rotation actually moves the grabbed point most
+      // (the square-face section, whose axis faces the camera).
+      const score = Math.abs((dx * sx + dy * sy) / len) + Math.min(len, 400) * 1e-4;
       if (!best || score > best.score) best = { base, axisV, score, ux: sx / len, uy: sy / len, pxPerUnit: len };
     }
     grabMove(P.MOVES[best.base]);
@@ -1671,7 +1688,9 @@ export function createView(canvas, hooks = {}) {
     }
     if (drag.type === 'pending' || drag.type === 'tap') {
       const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
-      if (Math.hypot(dx, dy) < 7) return;
+      // Pyramorphix: wait for a clearer direction before choosing among the
+      // three candidate sections, so a square-face twist is not misread.
+      if (Math.hypot(dx, dy) < (P.duo && drag.type === 'pending' ? 16 : 7)) return;
       if (drag.type === 'tap') drag = { type: 'orbit', x: e.clientX, y: e.clientY };
       else beginTurn(drag, dx, dy, e);
     }
