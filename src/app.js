@@ -14,6 +14,7 @@ import { initLanguage } from './i18n.js';
 import { classifyCube, classifyTower, classifyDuo, SCAN_STEPS_DUO, faceGridDuo, DUO_SAMPLE_POINTS, DUO_GUIDE_TRIANGLE, readCells, rgbToLab, dist, PROTOS, SCAN_STEPS, faceGrid, frontColours, explain } from './vision.js';
 import { arrowsFor, partWayTurn } from './arrows.js';
 import { GUIDE_METHODS, GUIDE_METHOD_MAP, setupGuideStep, guideStepReached } from './guide.js';
+import { schemeOf, throughScheme } from './scheme.js';
 
 // ---------- small helpers ----------
 const $ = (id) => document.getElementById(id);
@@ -126,7 +127,7 @@ const solver = (() => {
 })();
 
 // ---------- state ----------
-const mkCtx = (P) => ({ P, f: P.solvedState(), mask: zeros(P), history: [], redo: [], solved: true, work: 0 });
+const mkCtx = (P) => ({ P, f: P.solvedState(), mask: zeros(P), history: [], redo: [], solved: true, work: 0, scheme: null });
 const cubeKey = (n) => (n === 3 ? 'cube' : 'cube' + n);
 const mains = new Map();
 /** The main cube of each size, kept while you switch, and restored from the last visit. */
@@ -141,6 +142,7 @@ function mainFor(n, saved) {
     } else if (Array.isArray(f) && f.length === (P.stateSize || P.SIZE) && P.validate(Uint8Array.from(f)).ok) {
       c.f = Uint8Array.from(f); c.solved = P.isSolved(c.f);
     }
+    if (P.tower) { const sch = store.get(cubeKey(n) + 'Scheme', null); if (Array.isArray(sch) && sch.length === 6 && new Set(sch).size === 6) c.scheme = sch; }
     mains.set(n, c);
   }
   return mains.get(n);
@@ -326,7 +328,7 @@ function refreshMini() {
   const want = tab === 'setup' && draft ? main.P.N : ctx.P.N;
   if (+miniSvg.dataset.n !== want) { $('minimap').innerHTML = netSVG({ n: want }); miniSvg = $('minimap').firstElementChild; }
   if (tab === 'setup' && draft) paintNet(miniSvg, draft, null);
-  else if (ctx.P.tower) paintNet(miniSvg, ctx.P.facelets(ctx.f) || new Uint8Array(ctx.P.SIZE).fill(6), null);
+  else if (ctx.P.tower) { const fl = ctx.P.facelets(ctx.f); paintNet(miniSvg, fl ? throughScheme(fl, ctx.scheme) : new Uint8Array(ctx.P.SIZE).fill(6), null); }
   else paintNet(miniSvg, ctx.f, ctx.mask);
 }
 function updatePill() {
@@ -341,6 +343,7 @@ function updatePill() {
   }
 }
 function display() {
+  if (view.setScheme) view.setScheme(ctx.P.tower ? ctx.scheme : null);
   if (tab === 'setup' && draft) { view.setPuzzle(main.P); view.setState(draft, zeros(main.P)); } else { view.setPuzzle(ctx.P); view.setState(ctx.f, ctx.mask); }
   refreshMini(); updatePill(); refreshHint();
 }
@@ -486,7 +489,7 @@ function execute(names, { source = 'user', duration, visual = true } = {}) {
 function setCube(c, f, mask, source = 'set') {
   if (c === main) { if (source === 'set') cam.onSet(); else cam.beforeChange(c.f, null); }
   c.f = Uint8Array.from(f); c.mask = Uint8Array.from(mask || zeros(c.P)); c.history = []; c.redo = [];
-  if (c === ctx && tab !== 'setup') { view.setPuzzle(c.P); view.setState(c.f, c.mask); }
+  if (c === ctx && tab !== 'setup') { if (view.setScheme) view.setScheme(c.P.tower ? c.scheme : null); view.setPuzzle(c.P); view.setState(c.f, c.mask); }
   afterChange(c, source);
 }
 function afterChange(c, source) {
@@ -565,7 +568,7 @@ function scramble() {
 function resetCube() { scrambleText = ''; setCube(main, main.P.solvedState(), null, 'set'); resetCaption(); }
 
 let persistTimer = 0;
-function persist() { clearTimeout(persistTimer); const c = main; persistTimer = setTimeout(() => store.set(cubeKey(c.P.N), Array.from(c.f)), 400); }
+function persist() { clearTimeout(persistTimer); const c = main; persistTimer = setTimeout(() => { store.set(cubeKey(c.P.N), Array.from(c.f)); if (c.P.tower) store.set(cubeKey(c.P.N) + 'Scheme', c.scheme); }, 400); }
 
 // ---------- sequence player: plays a move list, and follows along when you turn by hand ----------
 class Player {
@@ -757,13 +760,13 @@ const PAD_GROUPS = {
   [DUO_N]: [['Halves (one edge each)', 'R L U D F B']],
 };
 const QUICK_SEQS = {
-  2: [['Sexy', "R U R' U'"], ['Sune', "R U R' U R U2 R'"], ['T-Perm', "R U R' U' R' F R2 U' R' U' R U R' F'"]],
-  3: [['Sexy', "R U R' U'"], ['Sune', "R U R' U R U2 R'"], ['T-Perm', "R U R' U' R' F R2 U' R' U' R U R' F'"], ['Checker', 'M2 E2 S2'], ['Cube in Cube', "F L F U' R U F2 L2 U' L' B D' B' L2 U"]],
-  4: [['Sexy', "R U R' U'"], ['Checker', 'R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2'], ['PLL Parity', '2R2 U2 2R2 Uw2 2R2 Uw2']],
-  5: [['Sexy', "R U R' U'"], ['Checker', 'R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2']],
-  6: [['Sexy', "R U R' U'"], ['Checker', 'R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2']],
-  [TOWER_N]: [['Checker', 'R2 F2 U2 D2 R2 F2'], ['Shape-shift', "R Uw F' Dw"], ['Sexy', "R Uw R' Uw'"]],
-  [DUO_N]: [['Sexy', "R U R' U'"], ['Checker', 'R2 U2 F2']],
+  2: [['Side swap', "R U R' U'"], ['Sune', "R U R' U R U2 R'"], ['T-Perm', "R U R' U' R' F R2 U' R' U' R U R' F'"]],
+  3: [['Side swap', "R U R' U'"], ['Sune', "R U R' U R U2 R'"], ['T-Perm', "R U R' U' R' F R2 U' R' U' R U R' F'"], ['Checker', 'M2 E2 S2'], ['Cube in Cube', "F L F U' R U F2 L2 U' L' B D' B' L2 U"]],
+  4: [['Side swap', "R U R' U'"], ['Checker', 'R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2'], ['PLL Parity', '2R2 U2 2R2 Uw2 2R2 Uw2']],
+  5: [['Side swap', "R U R' U'"], ['Checker', 'R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2']],
+  6: [['Side swap', "R U R' U'"], ['Checker', 'R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2']],
+  [TOWER_N]: [['Checker', 'R2 F2 U2 D2 R2 F2'], ['Shape-shift', "R Uw F' Dw"], ['Side swap', "R Uw R' Uw'"]],
+  [DUO_N]: [['Side swap', "R U R' U'"], ['Checker', 'R2 U2 F2']],
 };
 function renderPad() {
   const P = main.P, pad = $('pad');
@@ -778,7 +781,7 @@ function renderPad() {
       if (P.duo) {
         // Preview before turning: glow the half + arrow + plain words.
         const show = () => { if (view.previewMove) view.previewMove(name()); showMove(P.MOVES[name()]); };
-        const hide = () => { if (view.previewMove) view.previewMove(null); };
+        const hide = () => { if (view.previewMove) view.previewMove(null); resetCaption(); };
         attrs.onmouseenter = show; attrs.onfocus = show; attrs.onpointerdown = show;
         attrs.onmouseleave = hide; attrs.onblur = hide;
       }
@@ -1251,7 +1254,8 @@ function setDraft(f, dirty = true) { draft = Uint8Array.from(f); draftDirty = di
 /** The painting draft for the current cube: facelets, so a shape-shifted tower starts solved. */
 function draftFromMain() {
   if (!main.P.tower) return Uint8Array.from(main.f);
-  return main.P.facelets(main.f) || main.P.facelets(main.P.solvedState());
+  const fl = main.P.facelets(main.f) || main.P.facelets(main.P.solvedState());
+  return throughScheme(fl, main.scheme);
 }
 function paintAt(i) {
   if (tab !== 'setup' || !draft || i < 0 || i >= draft.length) return;
@@ -1293,8 +1297,6 @@ function renderSetup() {
   if (v.ok) box.append(el('div', { class: 'banner good' }, el('span', {}, P.isSolved(draft) ? `This is a solved cube. Paint a position${P.N === 3 ? ', type a scramble, or load a pattern' : ' or type a scramble'}.` : 'This position is valid and can be solved.')));
   else {
     box.append(el('div', { class: 'banner ' + (v.blanks ? 'warn' : 'bad') }, el('ul', {}, v.messages.map((m) => el('li', {}, m)))));
-    const fixed = P.tower && P.autoFix ? P.autoFix(draft) : null;
-    if (fixed) box.append(el('button', { class: 'btn sm', type: 'button', onclick: () => { draft = fixed; draftDirty = true; renderSetup(); display(); } }, 'Fix automatically'));
   }
   $('edSolve').disabled = !v.ok || P.isSolved(draft);
   $('edUse').disabled = !v.ok;
@@ -1304,6 +1306,7 @@ function commitDraft() {
   if (main.P.tower) {
     const state = main.P.fromFacelets(draft);
     if (!state) { toast(main.P.duo ? 'That painting is not a real Pyramorphix position.' : 'That painting is not a real tower position.'); return false; }
+    main.scheme = schemeOf(main.P, draft, state); // keep his colours: never swap on commit
     setCube(main, state, null, 'set');
   } else setCube(main, draft, null, 'set');
   draftDirty = false;
@@ -1616,7 +1619,7 @@ function setSize(n) {
   if (!SIZES.includes(n) || n === main.P.N) { renderSizeSeg(); return; }
   for (const p of [solveP, learnP, guideP]) if (p) p.pause();
   persist();
-  clearTimeout(persistTimer); store.set(cubeKey(main.P.N), Array.from(main.f));
+  clearTimeout(persistTimer); store.set(cubeKey(main.P.N), Array.from(main.f)); if (main.P.tower) store.set(cubeKey(main.P.N) + 'Scheme', main.scheme);
   settings.size = n; saveSettings();
   main = mainFor(n);
   if (ctx !== practice && ctx !== guideCube) ctx = main;
@@ -1871,7 +1874,7 @@ const cam = (() => {
     if (moved < 9 && flat) sc.still++;
     else { sc.still = 0; if (moved > 16) sc.armed = true; }
     sc.hist.push(sample.rgbs); if (sc.hist.length > 4) sc.hist.shift();
-    sc.live = readCells(labs, st.means || PROTOS, sc.N === DUO_N ? [1, 2, 3, 5] : null);
+    sc.live = readCells(labs, st.means || PROTOS, null);
     // Manual only: never auto-capture, so the user can turn the cube first.
     draw(sc.live);
   }
@@ -1890,7 +1893,7 @@ const cam = (() => {
     if (!sc || sc.step >= stepsFor(sc.N).length || !sc.hist.length) return;
     const k = sc.hist.length, rgbs = sc.hist[0].map((_, i) => [0, 1, 2].map((ch) => Math.round(sc.hist.reduce((a, h) => a + h[i][ch], 0) / k)));
     const step = stepsFor(sc.N)[sc.step], labs = rgbs.map(rgbToLab);
-    sc.caps.push({ rgbs, labs, grid: sc.N === DUO_N ? faceGridDuo(main.P, step.face, step.upCorner) : faceGrid(main.P, step.face, step.up), cells: readCells(labs, st.means || PROTOS, sc.N === DUO_N ? [1, 2, 3, 5] : null) });
+    sc.caps.push({ rgbs, labs, grid: sc.N === DUO_N ? faceGridDuo(main.P, step.face, step.upCorner) : faceGrid(main.P, step.face, step.up), cells: readCells(labs, st.means || PROTOS, null) });
     sc.step++; sc.armed = false; sc.still = 0; sc.flash = performance.now();
     audio.click();
     if (sc.step === stepsFor(sc.N).length) finishScan(); else render(true);
@@ -1922,7 +1925,9 @@ const cam = (() => {
     const Pz = main.P, N = Pz.N, { cols, rows } = shapeOf(N), sample = camera.sample(cols, rows);
     if (!sample) return;
     const cells = readCells(sample.rgbs.map(rgbToLab), st.means || PROTOS);
-    const seen = cells.map((c) => (c.sure >= 0.3 ? c.c : -1)), key = seen.join(',');
+    // Camera sees the user's own scheme; the model works in standard colours.
+    const inv = Pz.tower && main.scheme ? main.scheme.reduce((a, c, i) => (a[c] = i, a), []) : null;
+    const seen = cells.map((c) => (c.sure >= 0.3 ? (inv ? inv[c.c] : c.c) : -1)), key = seen.join(',');
     st.seen = seen;
     if (key === st.seenKey) st.seenRun++; else { st.seenKey = key; st.seenRun = 1; }
     draw(cells.map((c, i) => ({ c: seen[i], sure: c.sure })));
@@ -2127,7 +2132,7 @@ const cam = (() => {
       else if (k === 'unsynced') { dot = 'bad'; say = 'The screen doesn\u2019t match your cube yet.'; more = 'Scan your cube so the screen starts from the same position.'; actions = [btn('Scan my cube', startScan, 'sm primary')]; }
       else if (k === 'lost') { dot = 'bad'; say = 'Your cube and the screen differ.'; more = 'Hold it with the same front and top as on screen. If a turn was missed, undo it on your cube, or scan again.'; actions = [btn('Scan again', startScan, 'sm')]; }
       faces = [
-        el('figure', {}, mini(frontColours(main.P, main.f), cols), el('figcaption', {}, 'Screen')),
+        el('figure', {}, mini(frontColours(main.P, main.f).map((c) => (main.scheme && c >= 0 ? main.scheme[c] : c)), cols), el('figcaption', {}, 'Screen')),
         el('figure', {}, mini(st.seen && st.seen.length === S ? st.seen : new Array(S).fill(null), cols), el('figcaption', {}, 'Camera')),
       ];
     }
