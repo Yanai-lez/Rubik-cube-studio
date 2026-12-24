@@ -30,22 +30,31 @@ function towerNet(label) {
   }
   return s + '</svg>';
 }
-// The Pyraminx Duo: a 2x2 grid of big triangles (faces F R / L D), each split by its edge
-// midpoints into 3 corner stickers + the centre. data-i follows the model order: per face
-// the 3 corners counter-clockwise from outside, then the centre. Drawn counter-clockwise
-// here means top -> bottom-left -> bottom-right.
+// The Pyraminx Duo: a 2x2 grid of big triangles (faces F R / L D). Each face is tiled
+// the way the deep cut tiles it: a small central triangle for the centre piece and a
+// quadrilateral for each corner sticker (vertex, the 3/4 points on its two edges, and
+// the median midpoint towards the face centre). data-i follows the model order: per
+// face the 3 corners counter-clockwise from outside, then the centre. Drawn
+// counter-clockwise here means top -> bottom-left -> bottom-right.
 function duoNet(label) {
   const faces = ['F', 'R', 'L', 'D'];
   let s = `<svg class="net duo-net" data-n="220" viewBox="-1 -1 88 80" role="img" aria-label="${label}">`;
   faces.forEach((name, f) => {
     const ox = (f % 2) * 44, oy = ((f / 2) | 0) * 40;
     const v = [[ox + 20, oy + 2], [ox + 2, oy + 36], [ox + 38, oy + 36]]; // CCW: top, BL, BR
-    const mid = [0, 1, 2].map((k) => [(v[k][0] + v[(k + 1) % 3][0]) / 2, (v[k][1] + v[(k + 1) % 3][1]) / 2]);
-    const tris = [0, 1, 2].map((k) => [v[k], mid[k], mid[(k + 2) % 3]]);
-    tris.push([mid[0], mid[1], mid[2]]);
-    tris.forEach((tri, k) => {
-      const c = [0, 1].map((a) => (tri[0][a] + tri[1][a] + tri[2][a]) / 3);
-      const pts = tri.map(([x, y]) => `${(c[0] + (x - c[0]) * 0.92).toFixed(2)},${(c[1] + (y - c[1]) * 0.92).toFixed(2)}`).join(' ');
+    const mix = (...ws) => [0, 1].map((a) => ws.reduce((t, [w, k]) => t + w * v[k][a], 0));
+    // centre triangle: median midpoints (2*v_k + v_other + v_other) / 4
+    const cen = [0, 1, 2].map((k) => mix([0.5, k], [0.25, (k + 1) % 3], [0.25, (k + 2) % 3]));
+    const polys = [0, 1, 2].map((k) => [
+      v[k],
+      mix([0.75, k], [0.25, (k + 1) % 3]),
+      cen[k],
+      mix([0.75, k], [0.25, (k + 2) % 3]),
+    ]);
+    polys.push(cen);
+    polys.forEach((poly, k) => {
+      const c = [0, 1].map((a) => poly.reduce((t, q) => t + q[a], 0) / poly.length);
+      const pts = poly.map(([x, y]) => `${(c[0] + (x - c[0]) * 0.92).toFixed(2)},${(c[1] + (y - c[1]) * 0.92).toFixed(2)}`).join(' ');
       s += `<polygon class="s6" data-i="${f * 4 + k}" points="${pts}"/>`;
     });
     s += `<text class="duo-net-label" x="${ox + 1}" y="${oy + 8}">${name}</text>`;

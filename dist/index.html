@@ -5371,15 +5371,73 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     ...CORNERS.map((corner, id) => ({ id, kind: "corner", corner, slots: CORNER_FACELETS2[corner] })),
     ...FACE_DEFS.map((fd, f) => ({ id: 4 + f, kind: "centre", face: f, slots: [centreSlot(f)] }))
   ];
+  var dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  var cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  function pieceSigns(piece) {
+    const distinguished = piece.kind === "corner" ? piece.corner : FACE_DEFS[piece.face].opposite;
+    const signs = {};
+    for (const c of CORNERS) {
+      signs[c] = c === distinguished ? piece.kind === "corner" ? 1 : -1 : piece.kind === "corner" ? -1 : 1;
+    }
+    return signs;
+  }
+  function solve32(planes) {
+    const [a, b, c] = planes.map((p) => p.n);
+    const det = dot3(a, cross3(b, c));
+    if (Math.abs(det) < 1e-12) return null;
+    const [da, db, dc] = planes.map((p) => p.d);
+    const x = cross3(b, c).map((v) => v * da / det);
+    const y = cross3(c, a).map((v) => v * db / det);
+    const z = cross3(a, b).map((v) => v * dc / det);
+    return [x[0] + y[0] + z[0], x[1] + y[1] + z[1], x[2] + y[2] + z[2]];
+  }
+  function pieceSolid(piece) {
+    const signs = pieceSigns(piece);
+    const planes = [
+      // tetrahedron faces: -VERTEX_POS[opposite] . p <= 1/3
+      ...FACE_DEFS.map((fd, f) => ({ n: VERTEX_POS[fd.opposite].map((v) => -v), d: 1 / 3, face: f })),
+      // cut planes through the centre: signs[c] * VERTEX_POS[c] . p >= 0
+      ...CORNERS.map((c) => ({ n: VERTEX_POS[c].map((v) => -signs[c] * v), d: 0, cut: c }))
+    ];
+    const vertices = [];
+    for (let i = 0; i < planes.length; i++) for (let j = i + 1; j < planes.length; j++) for (let k = j + 1; k < planes.length; k++) {
+      const p = solve32([planes[i], planes[j], planes[k]]);
+      if (!p || planes.some((pl) => dot3(pl.n, p) > pl.d + 1e-9)) continue;
+      if (!vertices.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 1e-9)) vertices.push(p);
+    }
+    const faces = [];
+    for (const pl of planes) {
+      const idx = vertices.map((p, i) => i).filter((i) => Math.abs(dot3(pl.n, vertices[i]) - pl.d) < 1e-9);
+      if (idx.length < 3) continue;
+      const centroid = idx.reduce((a, i) => a.map((v, ax) => v + vertices[i][ax] / idx.length), [0, 0, 0]);
+      const ref = Math.abs(pl.n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+      const u = cross3(ref, pl.n), ul = Math.hypot(...u);
+      const uu = u.map((v) => v / ul), vv = cross3(pl.n, uu);
+      idx.sort((a, b) => {
+        const pa = vertices[a].map((v, ax) => v - centroid[ax]);
+        const pb = vertices[b].map((v, ax) => v - centroid[ax]);
+        return Math.atan2(dot3(pa, vv), dot3(pa, uu)) - Math.atan2(dot3(pb, vv), dot3(pb, uu));
+      });
+      faces.push({ polygon: idx, normal: pl.n, face: pl.face ?? null, cut: pl.cut ?? null });
+    }
+    return { vertices, faces, signs };
+  }
+  var PIECE_SOLIDS = PIECES2.map((piece) => pieceSolid(piece));
+  var FACELET_POLYGONS = FACELETS3.map((fl, i) => {
+    const piece = PIECES2.find((p) => p.slots.includes(i));
+    const solid = PIECE_SOLIDS[piece.id];
+    const f = solid.faces.find((fc) => fc.face === fl.face);
+    return f.polygon.map((vi) => [...solid.vertices[vi]]);
+  });
   function rotateAbout(v, axis, angle) {
     const cos = Math.cos(angle), sin = Math.sin(angle);
-    const dot3 = v[0] * axis[0] + v[1] * axis[1] + v[2] * axis[2];
+    const dot4 = v[0] * axis[0] + v[1] * axis[1] + v[2] * axis[2];
     const cross2 = [
       axis[1] * v[2] - axis[2] * v[1],
       axis[2] * v[0] - axis[0] * v[2],
       axis[0] * v[1] - axis[1] * v[0]
     ];
-    return v.map((x, i) => x * cos + cross2[i] * sin + axis[i] * dot3 * (1 - cos));
+    return v.map((x, i) => x * cos + cross2[i] * sin + axis[i] * dot4 * (1 - cos));
   }
   var faceNormal = (f) => VERTEX_POS[FACE_DEFS[f].opposite].map((v) => -v);
   function faceWithNormal(n) {
@@ -5691,6 +5749,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     CENTRES,
     CORNERS,
     CORNER_FACELETS: CORNER_FACELETS2,
+    VERTEX_POS,
+    PIECE_SOLIDS,
+    FACELET_POLYGONS,
+    pieceSigns,
+    pieceSolid,
+    rotateAbout,
     MOVES: MOVES4,
     BASE_NAMES: BASE_NAMES3,
     ROTATIONS: ROTATIONS4,
@@ -6134,7 +6198,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       if (size === 4) init4();
     }
   }
-  function solve32(f, opts) {
+  function solve33(f, opts) {
     if (opts.method === "cfop" || opts.method === "beginner") {
       return solveCFOP(f, { crossColor: opts.crossColor ?? 0, twoLook: opts.method === "beginner" });
     }
@@ -6166,7 +6230,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     try {
       let out;
       if (N === 2) out = solve2(f, { method: opts.method === "layers" ? "layers" : "fewest", crossColor: opts.crossColor ?? 0 });
-      else if (N === 3) out = solve32(f, opts);
+      else if (N === 3) out = solve33(f, opts);
       else if (N >= 5) {
         out = solveBig(N, f);
         if (!out.ok) return { ok: false, error: out.error };
@@ -6174,7 +6238,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       } else {
         const red = reduce(f, { check3 });
         const f3 = to3x3(red.f);
-        const s3 = isSolved(f3) ? { stages: [] } : solve32(f3, opts);
+        const s3 = isSolved(f3) ? { stages: [] } : solve33(f3, opts);
         const finish2 = s3.stages.map((s) => ({
           ...s,
           moves: map3to4(s.moves),
@@ -8118,15 +8182,73 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     ...CORNERS.map((corner, id) => ({ id, kind: "corner", corner, slots: CORNER_FACELETS2[corner] })),
     ...FACE_DEFS.map((fd, f) => ({ id: 4 + f, kind: "centre", face: f, slots: [centreSlot(f)] }))
   ];
+  var dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  var cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  function pieceSigns(piece) {
+    const distinguished = piece.kind === "corner" ? piece.corner : FACE_DEFS[piece.face].opposite;
+    const signs = {};
+    for (const c of CORNERS) {
+      signs[c] = c === distinguished ? piece.kind === "corner" ? 1 : -1 : piece.kind === "corner" ? -1 : 1;
+    }
+    return signs;
+  }
+  function solve3(planes) {
+    const [a, b, c] = planes.map((p) => p.n);
+    const det = dot3(a, cross3(b, c));
+    if (Math.abs(det) < 1e-12) return null;
+    const [da, db, dc] = planes.map((p) => p.d);
+    const x = cross3(b, c).map((v) => v * da / det);
+    const y = cross3(c, a).map((v) => v * db / det);
+    const z = cross3(a, b).map((v) => v * dc / det);
+    return [x[0] + y[0] + z[0], x[1] + y[1] + z[1], x[2] + y[2] + z[2]];
+  }
+  function pieceSolid(piece) {
+    const signs = pieceSigns(piece);
+    const planes = [
+      // tetrahedron faces: -VERTEX_POS[opposite] . p <= 1/3
+      ...FACE_DEFS.map((fd, f) => ({ n: VERTEX_POS[fd.opposite].map((v) => -v), d: 1 / 3, face: f })),
+      // cut planes through the centre: signs[c] * VERTEX_POS[c] . p >= 0
+      ...CORNERS.map((c) => ({ n: VERTEX_POS[c].map((v) => -signs[c] * v), d: 0, cut: c }))
+    ];
+    const vertices = [];
+    for (let i = 0; i < planes.length; i++) for (let j = i + 1; j < planes.length; j++) for (let k = j + 1; k < planes.length; k++) {
+      const p = solve3([planes[i], planes[j], planes[k]]);
+      if (!p || planes.some((pl) => dot3(pl.n, p) > pl.d + 1e-9)) continue;
+      if (!vertices.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 1e-9)) vertices.push(p);
+    }
+    const faces = [];
+    for (const pl of planes) {
+      const idx = vertices.map((p, i) => i).filter((i) => Math.abs(dot3(pl.n, vertices[i]) - pl.d) < 1e-9);
+      if (idx.length < 3) continue;
+      const centroid = idx.reduce((a, i) => a.map((v, ax) => v + vertices[i][ax] / idx.length), [0, 0, 0]);
+      const ref = Math.abs(pl.n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+      const u = cross3(ref, pl.n), ul = Math.hypot(...u);
+      const uu = u.map((v) => v / ul), vv = cross3(pl.n, uu);
+      idx.sort((a, b) => {
+        const pa = vertices[a].map((v, ax) => v - centroid[ax]);
+        const pb = vertices[b].map((v, ax) => v - centroid[ax]);
+        return Math.atan2(dot3(pa, vv), dot3(pa, uu)) - Math.atan2(dot3(pb, vv), dot3(pb, uu));
+      });
+      faces.push({ polygon: idx, normal: pl.n, face: pl.face ?? null, cut: pl.cut ?? null });
+    }
+    return { vertices, faces, signs };
+  }
+  var PIECE_SOLIDS = PIECES2.map((piece) => pieceSolid(piece));
+  var FACELET_POLYGONS = FACELETS3.map((fl, i) => {
+    const piece = PIECES2.find((p) => p.slots.includes(i));
+    const solid = PIECE_SOLIDS[piece.id];
+    const f = solid.faces.find((fc) => fc.face === fl.face);
+    return f.polygon.map((vi) => [...solid.vertices[vi]]);
+  });
   function rotateAbout(v, axis, angle) {
     const cos = Math.cos(angle), sin = Math.sin(angle);
-    const dot4 = v[0] * axis[0] + v[1] * axis[1] + v[2] * axis[2];
-    const cross3 = [
+    const dot5 = v[0] * axis[0] + v[1] * axis[1] + v[2] * axis[2];
+    const cross4 = [
       axis[1] * v[2] - axis[2] * v[1],
       axis[2] * v[0] - axis[0] * v[2],
       axis[0] * v[1] - axis[1] * v[0]
     ];
-    return v.map((x, i) => x * cos + cross3[i] * sin + axis[i] * dot4 * (1 - cos));
+    return v.map((x, i) => x * cos + cross4[i] * sin + axis[i] * dot5 * (1 - cos));
   }
   var faceNormal = (f) => VERTEX_POS[FACE_DEFS[f].opposite].map((v) => -v);
   function faceWithNormal(n) {
@@ -8438,6 +8560,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     CENTRES,
     CORNERS,
     CORNER_FACELETS: CORNER_FACELETS2,
+    VERTEX_POS,
+    PIECE_SOLIDS,
+    FACELET_POLYGONS,
+    pieceSigns,
+    pieceSolid,
+    rotateAbout,
     MOVES: MOVES4,
     BASE_NAMES: BASE_NAMES3,
     ROTATIONS: ROTATIONS3,
@@ -8483,21 +8611,21 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   var NORMALS5 = [[0, 1, 0], [1, 0, 0], [0, 0, 1], [0, -1, 0], [-1, 0, 0], [0, 0, -1]];
   var AXES = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
   var cross2 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  var dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  var dot4 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   function arrowsFor(P4, move) {
     const H2 = (P4.dims || [P4.N, P4.N, P4.N]).map((d) => (d - 1) / 2), out = [];
     const s = Math.sign(move.turns), double = Math.abs(move.turns) === 2;
     const a = AXES[move.axis];
     const layers2 = move.isRotation ? [0] : move.layers;
     for (let face = 0; face < 6; face++) {
-      const n = NORMALS5[face], { right: right2, up } = faceFrame(face), along = dot3(n, a);
+      const n = NORMALS5[face], { right: right2, up } = faceFrame(face), along = dot4(n, a);
       if (along !== 0) {
         if (move.isRotation || move.layers.some((l) => Math.abs(l - along * H2[move.axis]) < 1e-6)) out.push({ face, kind: "arc", ccw: s * along > 0, double });
         continue;
       }
       const v = cross2(a, n).map((x) => x * s);
-      const dir = [dot3(v, right2), dot3(v, up)];
-      const off = [dot3(a, right2), dot3(a, up)];
+      const dir = [dot4(v, right2), dot4(v, up)];
+      const off = [dot4(a, right2), dot4(a, up)];
       for (const l of layers2) out.push({ face, kind: "line", at: [off[0] * l, off[1] * l], dir, double });
     }
     return out;
@@ -9016,8 +9144,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     const DUO_SCALE = 1.82;
     function roundedTriShape(pts2, r, PathClass = T4.Shape) {
       const s = new PathClass();
-      for (let i = 0; i < 3; i++) {
-        const p = pts2[i], prev = pts2[(i + 2) % 3], next = pts2[(i + 1) % 3];
+      for (let i = 0; i < pts2.length; i++) {
+        const p = pts2[i], prev = pts2[(i + pts2.length - 1) % pts2.length], next = pts2[(i + 1) % pts2.length];
         const toward = (q) => {
           const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1;
           return [p[0] + dx / L * r, p[1] + dy / L * r];
@@ -9052,26 +9180,11 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       towerTiles = [];
       const tScale = currentFinish === "stickerless" ? 1.085 : 1;
       const V3 = (a) => new T4.Vector3(a[0], a[1], a[2]);
-      const vertexOf = {};
-      for (const fl of P4.FACELETS) if (fl.corner) vertexOf[fl.corner] = V3(fl.p).multiplyScalar(DUO_SCALE);
-      const faces = [];
-      for (let f = 0; f < 4; f++) {
-        const fl = P4.FACELETS.slice(f * 4, f * 4 + 4);
-        const v = fl.slice(0, 3).map((x) => V3(x.p).multiplyScalar(DUO_SCALE));
-        const mid = [0, 1, 2].map((k) => v[k].clone().add(v[(k + 1) % 3]).multiplyScalar(0.5));
-        faces.push({ v, mid, n: V3(fl[0].n).normalize() });
-      }
-      const triOf = (i) => {
-        const { v, mid } = faces[i / 4 | 0], k = i % 4;
-        return k < 3 ? [v[k], mid[k], mid[(k + 2) % 3]] : [mid[0], mid[1], mid[2]];
-      };
       const solved = P4.solvedState();
       for (const piece of P4.PIECES) {
-        const verts = piece.kind === "corner" ? [
-          vertexOf[piece.corner],
-          ...P4.CORNERS.filter((cn) => cn !== piece.corner).map((cn) => vertexOf[piece.corner].clone().add(vertexOf[cn]).multiplyScalar(0.5))
-        ] : [...faces[piece.face].mid, new T4.Vector3()];
-        const centre = verts.reduce((a, q) => a.add(q), new T4.Vector3()).multiplyScalar(0.25);
+        const solid = P4.PIECE_SOLIDS[piece.id];
+        const verts = solid.vertices.map((v) => V3(v).multiplyScalar(DUO_SCALE));
+        const centre = verts.reduce((a, q) => a.add(q), new T4.Vector3()).multiplyScalar(1 / verts.length);
         const g = new T4.Group();
         g.position.copy(centre);
         g.userData.c = [centre.x, centre.y, centre.z];
@@ -9079,24 +9192,24 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         g.userData.pieceId = piece.id;
         g.userData.quat = new T4.Quaternion();
         g.userData.stagger = Math.min(0.32, centre.length() * 0.09);
-        const shrunk = verts.map((q) => q.clone().sub(centre).multiplyScalar(0.965));
-        const body = new T4.Mesh(
-          solidGeometry(shrunk, [[0, 1, 2], [0, 3, 1], [1, 3, 2], [2, 3, 0]], new T4.Vector3()),
-          bodyMat
-        );
+        const shrunk = verts.map((q) => q.clone().sub(centre).multiplyScalar(0.97));
+        const tris = [];
+        for (const f of solid.faces) for (let k = 1; k + 1 < f.polygon.length; k++) tris.push([f.polygon[0], f.polygon[k], f.polygon[k + 1]]);
+        const body = new T4.Mesh(solidGeometry(shrunk, tris, new T4.Vector3()), bodyMat);
         body.userData.pieceId = piece.id;
         g.add(body);
         for (const i of piece.slots) {
-          const tri = triOf(i), n = faces[i / 4 | 0].n;
-          const centroid = tri[0].clone().add(tri[1]).add(tri[2]).multiplyScalar(1 / 3);
-          const u = tri[1].clone().sub(tri[0]).normalize();
+          const poly = P4.FACELET_POLYGONS[i].map((v) => V3(v).multiplyScalar(DUO_SCALE));
+          const n = V3(P4.FACELETS[i].n).normalize();
+          const centroid = poly.reduce((a, q) => a.add(q), new T4.Vector3()).multiplyScalar(1 / poly.length);
+          const u = poly[1].clone().sub(poly[0]).normalize();
           const w = new T4.Vector3().crossVectors(n, u);
-          const pts2 = tri.map((q) => {
+          const pts2 = poly.map((q) => {
             const d = q.clone().sub(centroid).multiplyScalar(0.9);
             return [d.dot(u), d.dot(w)];
           });
           const geo = new T4.ExtrudeGeometry(
-            roundedTriShape(pts2, 0.09),
+            roundedTriShape(pts2, 0.07),
             { depth: 0.022, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.013, bevelSegments: 3, curveSegments: 6 }
           );
           geo.translate(0, 0, 4e-3);
@@ -9112,6 +9225,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
           tile.userData.facelet = i;
           tile.userData.pieceId = piece.id;
           tile.userData.centroid = [centroid.x, centroid.y, centroid.z];
+          const hoverShape2 = roundedTriShape(pts2.map(([x, y]) => [x * 1.04, y * 1.04]), 0.08);
+          hoverShape2.holes.push(roundedTriShape(pts2.map(([x, y]) => [x * 0.86, y * 0.86]), 0.06, T4.Path));
+          tile.userData.hoverGeo = new T4.ShapeGeometry(hoverShape2, 6);
           tiles[i] = tile;
           g.add(tile);
         }
@@ -9482,6 +9598,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       if (P4.duo) {
         hoverMesh.visible = false;
         hoverTri.position.set(c[0] + n[0] * 0.09, c[1] + n[1] * 0.09, c[2] + n[2] * 0.09);
+        if (hoveredHit.hoverGeo) hoverTri.geometry = hoveredHit.hoverGeo;
         if (hoveredHit.quat) hoverTri.quaternion.copy(hoveredHit.quat);
         hoverTriMat.color.setHex(mode === "paint" ? 6128383 : 16777215);
         hoverTriMat.opacity = mode === "paint" ? 0.92 : 0.75;
@@ -10198,7 +10315,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         c: [...hit.object.userData.centroid],
         na: -1,
         pieceId: hit.object.userData.pieceId,
-        quat: hit.object.quaternion.clone()
+        quat: hit.object.quaternion.clone(),
+        hoverGeo: hit.object.userData.hoverGeo
       };
     }
     const toScreen = (v) => {
@@ -10688,12 +10806,18 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     faces.forEach((name, f) => {
       const ox = f % 2 * 44, oy = (f / 2 | 0) * 40;
       const v = [[ox + 20, oy + 2], [ox + 2, oy + 36], [ox + 38, oy + 36]];
-      const mid = [0, 1, 2].map((k) => [(v[k][0] + v[(k + 1) % 3][0]) / 2, (v[k][1] + v[(k + 1) % 3][1]) / 2]);
-      const tris = [0, 1, 2].map((k) => [v[k], mid[k], mid[(k + 2) % 3]]);
-      tris.push([mid[0], mid[1], mid[2]]);
-      tris.forEach((tri, k) => {
-        const c = [0, 1].map((a) => (tri[0][a] + tri[1][a] + tri[2][a]) / 3);
-        const pts2 = tri.map(([x, y]) => `${(c[0] + (x - c[0]) * 0.92).toFixed(2)},${(c[1] + (y - c[1]) * 0.92).toFixed(2)}`).join(" ");
+      const mix = (...ws) => [0, 1].map((a) => ws.reduce((t, [w, k]) => t + w * v[k][a], 0));
+      const cen = [0, 1, 2].map((k) => mix([0.5, k], [0.25, (k + 1) % 3], [0.25, (k + 2) % 3]));
+      const polys = [0, 1, 2].map((k) => [
+        v[k],
+        mix([0.75, k], [0.25, (k + 1) % 3]),
+        cen[k],
+        mix([0.75, k], [0.25, (k + 2) % 3])
+      ]);
+      polys.push(cen);
+      polys.forEach((poly, k) => {
+        const c = [0, 1].map((a) => poly.reduce((t, q) => t + q[a], 0) / poly.length);
+        const pts2 = poly.map(([x, y]) => `${(c[0] + (x - c[0]) * 0.92).toFixed(2)},${(c[1] + (y - c[1]) * 0.92).toFixed(2)}`).join(" ");
         s += `<polygon class="s6" data-i="${f * 4 + k}" points="${pts2}"/>`;
       });
       s += `<text class="duo-net-label" x="${ox + 1}" y="${oy + 8}">${name}</text>`;
@@ -11507,9 +11631,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       g = applyAll(g, mv);
       fn = applyAll(fn, mv);
     };
-    const cross3 = solveCross(fn);
-    add2("cross", "Cross", cross3, { note: `Four ${COLOR_NAMES3[crossColor]} edges around the bottom centre, each matching its side.` });
-    run(cross3);
+    const cross4 = solveCross(fn);
+    add2("cross", "Cross", cross4, { note: `Four ${COLOR_NAMES3[crossColor]} edges around the bottom centre, each matching its side.` });
+    run(cross4);
     let pairNo = 0;
     for (; ; ) {
       const open = SLOTS.filter((s) => !(findCorner(fn, s.corner) === s.corner * 3 && findEdge(fn, s.edge) === s.edge * 2));
@@ -12535,7 +12659,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       for (const f of FACES5)
         for (let r = 0; r < 3; r++)
           for (let c = 0; c < 3; c++) at.set(faceCell(f, r, c, 3).join(",") + f, list[i++]);
-      const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+      const cross4 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
       const turn3 = (pairs) => {
         const m = new Array(9).fill(0);
         for (const [to, from] of pairs) {
@@ -12555,7 +12679,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         if (faces.length > 1) {
           const pairs = faces.map((f) => [NORMALS6[f], NORMALS6[at.get(slot.join(",") + f)]]);
           if (pairs.some((pair) => !pair[1])) throw new Error("Not a face");
-          if (pairs.length === 2) pairs.push([cross3(pairs[0][0], pairs[1][0]), cross3(pairs[0][1], pairs[1][1])]);
+          if (pairs.length === 2) pairs.push([cross4(pairs[0][0], pairs[1][0]), cross4(pairs[0][1], pairs[1][1])]);
           m = turn3(pairs);
         }
         const home = [0, 1, 2].map((b) => m[b] * slot[0] + m[3 + b] * slot[1] + m[6 + b] * slot[2]);
@@ -12756,7 +12880,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     { id: "cube3.centres.two", moves: expandAlg("(M' U M U')x5") },
     { id: "cube3.centres.two", moves: expandAlg("(U M' U' M)x5") }
   ];
-  function solve3(s, out, fix) {
+  function solve32(s, out, fix) {
     const r = ROTATIONS4.find((r2) => {
       const x = playOn(s, r2 ? r2.split(" ") : []);
       return x[4] === "U" && x[22] === "F";
@@ -13410,7 +13534,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       parts.push(oll ? { step: "big.oll", id: "big.oll.three", moves: fixes.flip } : { step: "big.pll", id: "big.pll.swap", moves: fixes.swap });
       return as3(n, now2());
     };
-    const end = solve3(as3(n, s), out, fix);
+    const end = solve32(as3(n, s), out, fix);
     if (!end) return { ok: false };
     return { ok: true, steps: stepsOf(out), solved: end };
   }
@@ -13997,7 +14121,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       return { ok: false, error: "This position is impossible on a real tower. Check the painting (two squares are probably swapped)." };
     }
   }
-  function solve32(f, opts) {
+  function solve33(f, opts) {
     if (opts.method === "cfop" || opts.method === "beginner") {
       return solveCFOP(f, { crossColor: opts.crossColor ?? 0, twoLook: opts.method === "beginner" });
     }
@@ -14029,7 +14153,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     try {
       let out;
       if (N === 2) out = solve22(f, { method: opts.method === "layers" ? "layers" : "fewest", crossColor: opts.crossColor ?? 0 });
-      else if (N === 3) out = solve32(f, opts);
+      else if (N === 3) out = solve33(f, opts);
       else if (N >= 5) {
         out = solveBig(N, f);
         if (!out.ok) return { ok: false, error: out.error };
@@ -14037,7 +14161,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       } else {
         const red = reduce(f, { check3 });
         const f3 = to3x3(red.f);
-        const s3 = isSolved(f3) ? { stages: [] } : solve32(f3, opts);
+        const s3 = isSolved(f3) ? { stages: [] } : solve33(f3, opts);
         const finish3 = s3.stages.map((s) => ({
           ...s,
           moves: map3to4(s.moves),
@@ -21647,12 +21771,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const show = st.mode !== "off";
       const scanning = st.mode === "scan" && st.scan;
       const sc = st.scan, N = scanning ? sc.N : main.P.N, { cols, rows } = scanShape(), S = cols * rows;
-      let title = "Camera", say = "", more = "", dot4 = "", faces = [], actions = [];
+      let title = "Camera", say = "", more = "", dot5 = "", faces = [], actions = [];
       const btn = (label, fn, cls2 = "sm") => el("button", { class: "btn " + cls2, type: "button", onclick: fn }, label);
       if (st.mode === "error") {
         title = "Camera off";
         say = st.error;
-        dot4 = "bad";
+        dot5 = "bad";
         actions = [btn("Close", () => {
           st.mode = "off";
           render(true);
@@ -21667,7 +21791,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         const turnArrow = step.turn === "y" ? "⟳ " : step.turn === "tip" ? "⤓ " : step.turn === "tip2" ? "⤓⤓ " : "";
         say = (turnArrow ? `<span class="turn-arrow">${turnArrow}</span>` : "") + step.say;
         more = (sc.step === 0 && !sc.armed ? "Fill the square with the side, stickers lined up with the grid. " : "") + (step.more || "") + " Press Take this side when you are ready.";
-        dot4 = sc.still > 2 ? "good" : "warn";
+        dot5 = sc.still > 2 ? "good" : "warn";
         faces = steps.map((_, k) => {
           const cap = sc.caps[k], cells2 = cap ? cap.cells.map((c) => c.c) : k === sc.step && sc.live ? sc.live.map((c) => c.sure >= 0.3 ? c.c : -1) : null;
           const shape = shapeOf(N, steps[k].face);
@@ -21679,7 +21803,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       } else if (st.mode === "setup") {
         title = "Camera";
         say = st.note || `Scan your ${sizeName(N)}: show the camera each side in turn and the colours fill in here.`;
-        dot4 = st.note ? "good" : "";
+        dot5 = st.note ? "good" : "";
         actions = [btn("Scan my cube", startScan, "sm primary")];
       } else if (st.mode === "learn") {
         say = "The camera follows your cube on the Play and Solve tabs.";
@@ -21690,7 +21814,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         const invisible = next && frontColours(main.P, main.f).join() === frontColours(main.P, p.states[p.index + 1]).join();
         const k = st.status;
         if (k === "good" || k === "look") {
-          dot4 = k === "good" ? "good" : "warn";
+          dot5 = k === "good" ? "good" : "warn";
           if (next) {
             say = `Next <b>${next}</b> ${main.P.describe(next).toLowerCase()}.`;
             more = invisible ? "The camera can’t see this turn from the front. Press → or Step forward once you’ve made it." : "Make it on your cube; the screen follows.";
@@ -21699,32 +21823,32 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
             say = hi ? `Part way (${hi.badge === "1" ? "1 turn left" : "almost there"}): make <b>${hi.move.name}</b> to finish <b>${p.moves[p.index]}</b>.` : `Part way. Finish the turn: <b>${p.moves[p.index]}</b>.`;
             more = "Or turn it back, and the screen goes back too.";
           } else if (p && p.offPath) {
-            dot4 = "warn";
+            dot5 = "warn";
             say = "That turn wasn’t on the route.";
             more = "Undo it on your cube and the screen follows you back, or press Solve again to get a new route from here.";
           } else if (p && p.index >= p.length) say = "Solved. Nice work.";
           else say = k === "good" ? "In step with your cube. Turn it and the screen turns too." : "Hold the front of your cube in the square, top side up.";
           if (k === "look" && !(p && p.stuck)) more = "Hold the front of your cube in the square, top side up, like the cube on screen.";
         } else if (k === "behind") {
-          dot4 = "warn";
+          dot5 = "warn";
           const names = st.statusExtra;
           say = names && names.length === 1 ? `Make the same turn on your cube: <b>${names[0]}</b>.` : "The screen is ahead of your cube. Make the same turns on your cube, or scan it again.";
         } else if (k === "unclear") {
-          dot4 = "warn";
+          dot5 = "warn";
           say = "I couldn’t tell which turn that was.";
           more = "Turn it back, or make the same turn on screen.";
         } else if (k === "turned") {
-          dot4 = "warn";
+          dot5 = "warn";
           say = "Your cube is held a different way from the screen.";
           const g = (face) => main.f[faceGrid(main.P, face)[(S - 1) / 2]];
           more = N === 3 ? `Hold it with ${COLOR_NAMES4[g(2)]} facing the camera and ${COLOR_NAMES4[g(0)]} on top, like the cube on screen.` : "Turn the whole cube until the side facing the camera matches the Screen picture, top side up.";
         } else if (k === "unsynced") {
-          dot4 = "bad";
+          dot5 = "bad";
           say = "The screen doesn’t match your cube yet.";
           more = "Scan your cube so the screen starts from the same position.";
           actions = [btn("Scan my cube", startScan, "sm primary")];
         } else if (k === "lost") {
-          dot4 = "bad";
+          dot5 = "bad";
           say = "Your cube and the screen differ.";
           more = "Hold it with the same front and top as on screen. If a turn was missed, undo it on your cube, or scan again.";
           actions = [btn("Scan again", startScan, "sm")];
@@ -21735,7 +21859,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         ];
       }
       if (camera && camera.on && st.mode !== "error" && st.mode !== "starting") actions.push(btn(st.facing === "environment" ? "Use front camera" : "Use back camera", flipCamera, "sm quiet"));
-      const key = [st.mode, st.facing, title, say, more, dot4, scanning ? sc.step + ":" + (sc.live || []).map((c) => c.sure >= 0.3 ? c.c : -1).join("") : "", st.seen ? st.seen.join("") : "", main.f.join("")].join("|");
+      const key = [st.mode, st.facing, title, say, more, dot5, scanning ? sc.step + ":" + (sc.live || []).map((c) => c.sure >= 0.3 ? c.c : -1).join("") : "", st.seen ? st.seen.join("") : "", main.f.join("")].join("|");
       if (!force && key === sig) return;
       sig = key;
       box2.hidden = !show;
@@ -21746,7 +21870,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       $("camTitle").textContent = title;
       $("camSay").innerHTML = say;
       $("camMore").replaceChildren(...more.split(/(?<=\.) /).map((t) => el("span", {}, t + " ")));
-      $("camDot").dataset.state = dot4;
+      $("camDot").dataset.state = dot5;
       put(Object.assign($("camFaces"), { innerHTML: "" }), faces);
       put(Object.assign($("camActions"), { innerHTML: "" }), actions);
     }
