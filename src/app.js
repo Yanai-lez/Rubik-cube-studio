@@ -14,7 +14,7 @@ import { initLanguage } from './i18n.js';
 import { classifyCube, classifyTower, classifyDuo, SCAN_STEPS_DUO, faceGridDuo, DUO_SAMPLE_POINTS, DUO_GUIDE_TRIANGLE, readCells, rgbToLab, dist, PROTOS, SCAN_STEPS, faceGrid, frontColours, explain } from './vision.js';
 import { arrowsFor, partWayTurn } from './arrows.js';
 import { GUIDE_METHODS, GUIDE_METHOD_MAP, setupGuideStep, guideStepReached } from './guide.js';
-import { schemeOf, throughScheme, repairPersisted, displayedSolved } from './scheme.js';
+import { schemeOf, throughScheme, repairPersisted, displayedSolved, historyForState } from './scheme.js';
 
 // ---------- small helpers ----------
 const $ = (id) => document.getElementById(id);
@@ -142,7 +142,12 @@ function mainFor(n, saved) {
       // to solved in the user's scheme and write the migration back.
       const r = repairPersisted(P, f, store.get(cubeKey(n) + 'Scheme', null));
       c.f = r.state; c.scheme = r.scheme; c.solved = displayedSolved(P, c.f, c.scheme);
+      // Counter/net/label must agree with the loaded state: restore the
+      // saved history, or synthesise one for legacy saves that had none
+      // (they opened at 0 turns over an out-of-shape Pyramorphix).
+      c.history = historyForState(P, c.f, store.get(cubeKey(n) + 'History', null));
       if (r.repaired) { store.set(cubeKey(n), Array.from(c.f)); store.set(cubeKey(n) + 'Scheme', c.scheme); }
+      store.set(cubeKey(n) + 'History', c.history);
     } else if (Array.isArray(f) && f.length === (P.stateSize || P.SIZE) && P.validate(Uint8Array.from(f)).ok) {
       c.f = Uint8Array.from(f); c.solved = P.isSolved(c.f);
     }
@@ -577,7 +582,8 @@ function scramble() {
 function resetCube() { scrambleText = ''; setCube(main, main.P.solvedState(), null, 'set'); resetCaption(); }
 
 let persistTimer = 0;
-function persist() { clearTimeout(persistTimer); const c = main; persistTimer = setTimeout(() => { store.set(cubeKey(c.P.N), Array.from(c.f)); if (c.P.tower) store.set(cubeKey(c.P.N) + 'Scheme', c.scheme); }, 400); }
+function persistNow(c = main) { store.set(cubeKey(c.P.N), Array.from(c.f)); if (c.P.tower) { store.set(cubeKey(c.P.N) + 'Scheme', c.scheme); store.set(cubeKey(c.P.N) + 'History', c.history); } }
+function persist() { clearTimeout(persistTimer); const c = main; persistTimer = setTimeout(() => persistNow(c), 400); }
 
 // ---------- sequence player: plays a move list, and follows along when you turn by hand ----------
 class Player {
@@ -1648,7 +1654,7 @@ function setSize(n) {
   if (!SIZES.includes(n) || n === main.P.N) { renderSizeSeg(); return; }
   for (const p of [solveP, learnP, guideP]) if (p) p.pause();
   persist();
-  clearTimeout(persistTimer); store.set(cubeKey(main.P.N), Array.from(main.f)); if (main.P.tower) store.set(cubeKey(main.P.N) + 'Scheme', main.scheme);
+  clearTimeout(persistTimer); persistNow();
   settings.size = n; saveSettings();
   main = mainFor(n);
   if (ctx !== practice && ctx !== guideCube) ctx = main;

@@ -78,7 +78,38 @@ export function repairPersisted(P, saved, scheme) {
   if (!P.duo && P.isInShape(state) && !f) return reset(); // in shape but stickers face inward: unreachable (Morphix dual shape legitimately has no facelets)
   const uniform = !!f && uniformFacelets(P, throughScheme(f, sch));
   if (P.isSolved(state) !== uniform && (P.isSolved(state) || f)) return reset();
+  // Pyramorphix validate() accepts any well-formed piece bytes, including
+  // unreachable twists that load out of shape with no solution. A real
+  // position always solves; anything else is a corrupt save.
+  if (P.duo && !P.solve(state)) return reset();
   return { state, scheme: sch, repaired: false };
+}
+
+/**
+ * Move history that agrees with a loaded state, so the turn counter, the
+ * net and the out-of-shape label all describe the same position. A saved
+ * history is kept only if replaying it from solved lands exactly on the
+ * state. Legacy saves have no history (the counter read 0 over a shifted
+ * Pyramorphix), so synthesise one from the solver: the inverse solution
+ * reaches the state from solved, and undo walks it back.
+ */
+export function historyForState(P, state, savedHistory) {
+  const replay = (names) => {
+    try { return P.applyAll(P.solvedState(), names); } catch (_) { return null; }
+  };
+  const same = (a, b) => !!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]);
+  if (Array.isArray(savedHistory) && savedHistory.length <= 4000
+    && savedHistory.every((n) => typeof n === 'string' && P.MOVES[n])
+    && same(replay(savedHistory), state)) return [...savedHistory];
+  if (same(state, P.solvedState())) return [];
+  if (P.solve && P.invert) {
+    const sol = P.solve(state);
+    if (sol) {
+      const hist = P.invert(sol);
+      if (same(replay(hist), state)) return hist;
+    }
+  }
+  return [];
 }
 
 /** The scheme that makes a committed state display exactly as painted, or null. */
