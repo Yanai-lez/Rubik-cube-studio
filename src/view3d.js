@@ -524,8 +524,10 @@ export function createView(canvas, hooks = {}) {
         tile.userData.colour = solved[i];
         tile.userData.pieceId = piece.id;
         tile.userData.centroid = [centroid.x, centroid.y, centroid.z];
-        const hoverShape = roundedTriShape(pts2.map(([x, y]) => [x * 1.04, y * 1.04]), 0.08);
-        hoverShape.holes.push(roundedTriShape(pts2.map(([x, y]) => [x * 0.86, y * 0.86]), 0.06, T.Path));
+        // Thin frame hugging this sticker's own edge (pts2 is already the
+        // sticker polygon, shrunk 0.972 for its border).
+        const hoverShape = roundedTriShape(pts2.map(([x, y]) => [x * 1.015, y * 1.015]), 0.03);
+        hoverShape.holes.push(roundedTriShape(pts2.map(([x, y]) => [x * 0.93, y * 0.93]), 0.025, T.Path));
         tile.userData.hoverGeo = new T.ShapeGeometry(hoverShape, 6);
         tiles[i] = tile;
         g.add(tile);
@@ -891,7 +893,9 @@ export function createView(canvas, hooks = {}) {
     const { c, n } = hoveredHit;
     if (P.duo) {
       hoverMesh.visible = false;
-      hoverTri.position.set(c[0] + n[0] * 0.09, c[1] + n[1] * 0.09, c[2] + n[2] * 0.09);
+      // Just above the sticker surface: floating higher shifts the frame
+      // sideways by parallax at an angle, off the sticker it outlines.
+      hoverTri.position.set(c[0] + n[0] * 0.045, c[1] + n[1] * 0.045, c[2] + n[2] * 0.045);
       if (hoveredHit.hoverGeo) hoverTri.geometry = hoveredHit.hoverGeo;
       if (hoveredHit.quat) hoverTri.quaternion.copy(hoveredHit.quat);
       hoverTriMat.color.setHex(mode === 'paint' ? 0x5d82ff : 0xffffff);
@@ -1610,12 +1614,18 @@ export function createView(canvas, hooks = {}) {
         if (d < bestD) { bestD = d; tile = t; }
       }
     }
-    const nrm = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
     const quat = new T.Quaternion();
     (tile || hit.object).getWorldQuaternion(quat);
+    // The hover outline is centred on the sticker, so `c`/`n` must be the
+    // sticker's own centre and normal — not the cursor point. Using
+    // hit.point made the white triangle follow the mouse across the face,
+    // overlapping neighbouring stickers (Yanai's screenshot, 2026-12-24).
+    const centre = new T.Vector3();
+    if (tile) tile.getWorldPosition(centre); else centre.copy(hit.point);
+    const nrm = new T.Vector3(0, 0, 1).applyQuaternion(quat);
     return {
       facelet: tile ? tile.userData.facelet : -1, point: hit.point.clone(), n: [nrm.x, nrm.y, nrm.z],
-      c: [hit.point.x, hit.point.y, hit.point.z], na: -1,
+      c: [centre.x, centre.y, centre.z], na: -1,
       pieceId, quat, hoverGeo: tile ? tile.userData.hoverGeo : null,
     };
   }
