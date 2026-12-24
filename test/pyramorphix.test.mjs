@@ -166,3 +166,24 @@ test('clarity: moving half tinted, RTL next-step line isolated (he + ar)', async
     assert.ok(!key.includes('180'), 'source key has no 180');
   }
 });
+
+test('appearance panel reaches tower + Pyramorphix: finishes, explode, theme', async () => {
+  const fs = await import('node:fs');
+  const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+  const view = read('src/view3d.js'), app = read('src/app.js');
+  // Every finish styles the Pyramorphix tile materials (normal/glow/dim),
+  // including carbon map and cyber palette; tower shares tileMats/bodyMat.
+  assert.match(view, /styleDuoMats\(id\)/);
+  assert.match(view, /carbon:.*carbon: true/);
+  assert.match(view, /cyber:.*CYBER_HEX/);
+  assert.match(view, /\[duoTileMatsGlow,/);
+  assert.match(view, /\[duoTileMatsDim,/);
+  // Exploded view separates every puzzle radially; no duo exemption, and
+  // repainting a state (after a turn) keeps the spread instead of snapping shut.
+  assert.doesNotMatch(view, /P\.duo \? 1 : 1 \+ explodeCur/);
+  assert.match(view, /const spread = 1 \+ explodeCur \* 0\.36/);
+  assert.ok((view.match(/keep exploded-view spread/g) || []).length >= 4);
+  // Theme is page-wide (CSS vars) plus view shadow/ring/motes for all puzzles.
+  assert.match(app, /view\.setTheme\(dark\)/);
+  assert.match(view, /setTheme\(dark\) \{/);
+});

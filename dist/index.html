@@ -9313,8 +9313,8 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
         tileMats.forEach((m, i) => {
           m.map = null;
           m.color.set(STICKER_HEX[i]);
-          m.emissive.setHex(0);
-          m.emissiveIntensity = 0;
+          m.emissive.set(STICKER_HEX[i]);
+          m.emissiveIntensity = 0.06;
           m.roughness = 0.36;
           m.metalness = 0;
           m.clearcoat = 0.42;
@@ -9333,8 +9333,8 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
         tileMats.forEach((m, i) => {
           m.map = null;
           m.color.set(STICKER_HEX[i]);
-          m.emissive.setHex(0);
-          m.emissiveIntensity = 0;
+          m.emissive.set(STICKER_HEX[i]);
+          m.emissiveIntensity = 0.06;
           m.roughness = 0.2;
           m.metalness = 0;
           m.clearcoat = 0.88;
@@ -9353,8 +9353,8 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
         tileMats.forEach((m, i) => {
           m.map = null;
           m.color.set(STICKER_HEX[i]);
-          m.emissive.setHex(0);
-          m.emissiveIntensity = 0;
+          m.emissive.set(STICKER_HEX[i]);
+          m.emissiveIntensity = 0.06;
           m.roughness = 0.26;
           m.metalness = 0;
           m.clearcoat = 0.62;
@@ -9405,7 +9405,8 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
         });
       }
       bodyMat.needsUpdate = true;
-      const tScale = id === "stickerless" ? 1.085 : 1;
+      styleDuoMats(id);
+      const tScale = id === "stickerless" ? P4 && P4.duo ? 1.03 : 1.085 : 1;
       for (const tile of tiles) if (tile) tile.scale.set(tScale, tScale, 1);
       invalidate();
     }
@@ -9419,7 +9420,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
     let explodeTarget = 0, explodeCur = 0;
     let buildAnim = null;
     function positionCubies(now2) {
-      const spread = P4 && P4.duo ? 1 : 1 + explodeCur * 0.36;
+      const spread = 1 + explodeCur * 0.36;
       let building = false;
       let prog = 1;
       if (buildAnim) {
@@ -9566,6 +9567,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
         for (const list of towerTiles) for (const { tile, facelet } of list) {
           tile.material = f[facelet] > 5 ? blankMat : tileMats[f[facelet]];
         }
+        positionCubies(performance.now());
         return;
       }
       const pieces = P4.decode(f);
@@ -9584,15 +9586,18 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
         g.quaternion.copy(g.userData.quat);
         for (const { tile, color } of towerTiles[pc.id]) tile.material = tileMats[color];
       }
+      positionCubies(performance.now());
     }
     const DUO_SCALE = 2.3;
     const duoTileMats = STICKER_HEX.map((hex) => new T4.MeshPhysicalMaterial({
       color: hex,
+      emissive: hex,
+      emissiveIntensity: 0.16,
       roughness: 0.42,
       metalness: 0,
       clearcoat: 0.25,
       clearcoatRoughness: 0.4,
-      envMapIntensity: 0.22,
+      envMapIntensity: 0.85,
       specularIntensity: 0.35
     }));
     const duoTileMatsGlow = STICKER_HEX.map((hex) => new T4.MeshPhysicalMaterial({
@@ -9603,16 +9608,45 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
       metalness: 0,
       clearcoat: 0.25,
       clearcoatRoughness: 0.4,
-      envMapIntensity: 0.22,
+      envMapIntensity: 0.85,
       specularIntensity: 0.35
     }));
     const duoTileMatsDim = STICKER_HEX.map((hex) => new T4.MeshPhysicalMaterial({
-      color: new T4.Color(hex).multiplyScalar(0.45),
+      color: new T4.Color(hex).multiplyScalar(0.62),
       roughness: 0.65,
       metalness: 0,
-      envMapIntensity: 0.12,
+      envMapIntensity: 0.5,
       specularIntensity: 0.2
     }));
+    function styleDuoMats(id) {
+      const conf = {
+        matte: { hex: STICKER_HEX, rough: 0.42, metal: 0, clear: 0.25, clearRough: 0.4, env: 0.85, spec: 0.35, glow: 0.16 },
+        glossy: { hex: STICKER_HEX, rough: 0.12, metal: 0, clear: 0.95, clearRough: 0.1, env: 0.95, spec: 0.85, glow: 0.14 },
+        stickerless: { hex: STICKER_HEX, rough: 0.26, metal: 0, clear: 0.62, clearRough: 0.2, env: 0.85, spec: 0.6, glow: 0.16 },
+        carbon: { hex: STICKER_HEX, rough: 0.32, metal: 0.16, clear: 0.56, clearRough: 0.2, env: 0.8, spec: 0.62, glow: 0.06, carbon: true },
+        cyber: { hex: CYBER_HEX, rough: 0.22, metal: 0.24, clear: 0.82, clearRough: 0.16, env: 0.85, spec: 0.68, glow: 0.24 }
+      }[id] || null;
+      if (!conf) return;
+      const sets = [
+        [duoTileMats, 1, conf.glow],
+        [duoTileMatsGlow, 1, Math.max(0.38, conf.glow)],
+        [duoTileMatsDim, 0.62, 0.05]
+      ];
+      for (const [mats, dim, glow] of sets) mats.forEach((m, i) => {
+        m.map = conf.carbon ? carbonTextures[i] : null;
+        if (conf.carbon) m.color.setScalar(dim);
+        else m.color.set(conf.hex[i]).multiplyScalar(dim);
+        m.emissive.set(conf.hex[i]);
+        m.emissiveIntensity = i === 0 && conf.glow ? glow * 0.2 : glow;
+        m.roughness = dim < 1 ? Math.min(0.85, conf.rough + 0.25) : conf.rough;
+        m.metalness = conf.metal;
+        m.clearcoat = conf.clear;
+        m.clearcoatRoughness = conf.clearRough;
+        m.envMapIntensity = conf.env * (dim < 1 ? 0.55 : 1);
+        m.specularIntensity = conf.spec;
+        m.needsUpdate = true;
+      });
+    }
     function roundedTriShape(pts2, r, PathClass = T4.Shape) {
       const s = new PathClass();
       for (let i = 0; i < pts2.length; i++) {
@@ -9649,7 +9683,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
       cubies2 = [];
       tiles = new Array(P4.SIZE);
       towerTiles = [];
-      const tScale = currentFinish === "stickerless" ? 1.085 : 1;
+      const tScale = currentFinish === "stickerless" ? 1.03 : 1;
       const V3 = (a) => new T4.Vector3(a[0], a[1], a[2]);
       const solved = P4.solvedState();
       for (const piece of P4.PIECES) {
@@ -9737,6 +9771,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
             tiles[i].material = f[i] > 5 ? blankMat : duoTileMats[f[i]];
           }
         }
+        positionCubies(performance.now());
         refreshSectionGlow();
         return;
       }
@@ -9761,6 +9796,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
           }
         });
       }
+      positionCubies(performance.now());
       refreshSectionGlow();
     }
     const shadowCanvas = document.createElement("canvas");
