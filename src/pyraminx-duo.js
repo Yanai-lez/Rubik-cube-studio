@@ -187,13 +187,16 @@ function axisRotation(axis, quarter) {
 }
 
 // ---------- moves: section turns R L U D F B (cube axes x, y, z) ----------
+// Each section is one whole half of the puzzle, turning around the axis through
+// one edge of the pyramid (and the opposite edge). Naming the edge — not just a
+// letter — is what makes a move findable on the physical puzzle in your hand.
 const SECTION_DEFS = [
-  { base: 'R', axis: 0, sign: 1, word: 'Right section' },
-  { base: 'L', axis: 0, sign: -1, word: 'Left section' },
-  { base: 'U', axis: 1, sign: 1, word: 'Top section' },
-  { base: 'D', axis: 1, sign: -1, word: 'Bottom section' },
-  { base: 'F', axis: 2, sign: 1, word: 'Front section' },
-  { base: 'B', axis: 2, sign: -1, word: 'Back section' },
+  { base: 'R', axis: 0, sign: 1, word: 'Right half', edge: 'top-right edge', short: 'top-right' },
+  { base: 'L', axis: 0, sign: -1, word: 'Left half', edge: 'back-left edge', short: 'back-left' },
+  { base: 'U', axis: 1, sign: 1, word: 'Top half', edge: 'top-back edge', short: 'top-back' },
+  { base: 'D', axis: 1, sign: -1, word: 'Bottom half', edge: 'bottom edge', short: 'bottom' },
+  { base: 'F', axis: 2, sign: 1, word: 'Front half', edge: 'top-left edge', short: 'top-left' },
+  { base: 'B', axis: 2, sign: -1, word: 'Back half', edge: 'back-right edge', short: 'back-right' },
 ];
 const BASE_NAMES = SECTION_DEFS.map((s) => s.base);
 const MOVES = {};
@@ -212,11 +215,19 @@ for (const sd of SECTION_DEFS) {
     };
   }
 }
+const sectionOf = (base) => SECTION_DEFS.find((s) => s.base === base);
+/** Short pad label: which edge this half turns around. */
+const shortLabel = (base) => (sectionOf(base) ? sectionOf(base).short : base);
+/** Plain-language move: which half, around which edge, how far, which way —
+ *  and the one rule that explains every Pyramorphix move. */
 function describe(name) {
   const m = MOVES[name];
   if (!m) return '';
-  const word = SECTION_DEFS.find((s) => s.base === m.base).word;
-  return `${word}, ${m.amount === 1 ? 'clockwise' : m.amount === 2 ? 'half turn' : 'counter-clockwise'}`;
+  const sd = sectionOf(m.base);
+  const how = m.amount === 2
+    ? 'a half turn (180°)'
+    : `a quarter turn ${m.amount === 1 ? 'clockwise' : 'counter-clockwise'}, looking straight at that edge`;
+  return `Turn the half around the ${sd.edge} ${how}. The glowing half moves; the other half stays still.`;
 }
 for (const m of Object.values(MOVES)) m.words = describe(m.name);
 
@@ -688,5 +699,5 @@ export const DUO = {
   solvedState, apply, applyAll, equal, isSolved, isInShape, isLegal, movePieces,
   facelets, fromFacelets, shapeKey, outsideCount, shapeRestore,
   parseAlg, invertMove, invert, simplify, countMoves, randomScramble, randomState, randomFacelets,
-  validate, describe, paintError, autoFix, solve, warm, isFixedCentre,
+  validate, describe, shortLabel, sectionOf, paintError, autoFix, solve, warm, isFixedCentre,
 };

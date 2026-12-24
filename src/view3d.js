@@ -389,6 +389,9 @@ export function createView(canvas, hooks = {}) {
     color: hex, roughness: 0.42, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.4,
     envMapIntensity: 0.22, specularIntensity: 0.35,
   }));
+  const duoGlowMat = new T.MeshBasicMaterial({
+    color: 0x38e1ff, transparent: true, opacity: 0.30, depthWrite: false, toneMapped: false,
+  });
   function roundedTriShape(pts, r, PathClass = T.Shape) {
     const s = new PathClass();
     for (let i = 0; i < pts.length; i++) {
@@ -445,6 +448,16 @@ export function createView(canvas, hooks = {}) {
       const body = new T.Mesh(solidGeometry(shrunk, tris, new T.Vector3()), bodyMat);
       body.userData.pieceId = piece.id;
       g.add(body);
+      // Glow shell: lit on the half that is about to turn / is turning, so
+      // "which part moves" is visible before the animation starts.
+      const glow = new T.Mesh(body.geometry, duoGlowMat);
+      glow.scale.setScalar(1.045);
+      glow.visible = false;
+      glow.renderOrder = 4;
+      glow.raycast = () => {};
+      glow.userData.pieceId = piece.id;
+      g.userData.glow = glow;
+      g.add(glow);
       for (const i of piece.slots) {
         const poly = P.FACELET_POLYGONS[i].map((v) => V3(v).multiplyScalar(DUO_SCALE));
         const n = V3(P.FACELETS[i].n).normalize();
@@ -518,6 +531,7 @@ export function createView(canvas, hooks = {}) {
       const piece = P.PIECES[pc.id];
       piece.slots.forEach((slot, k) => { if (tiles[slot]) tiles[slot].material = duoTileMats[pc.colours[k]]; });
     }
+    refreshSectionGlow();
   }
 
   // ---- soft contact shadow + studio pedestal halo ring under the cube ----
@@ -881,6 +895,25 @@ export function createView(canvas, hooks = {}) {
   let hintRevealT0 = 0, wasHintVisible = false;
   const badgeCache = new Map();
   let hintItems = []; // { group, kind, dir, ccw, n, basePos, baseQuat, badge }
+  // Pyramorphix: which half glows. Priority: animating > dragging > pad
+  // preview > solver hint. The glowing half is always the half that moves.
+  let previewMoveName = null, animMoveName = null, tempHint = false;
+  function refreshSectionGlow() {
+    if (!P || !P.duo) return;
+    const name = animMoveName || (drag && drag.duo ? drag.base : null) || previewMoveName || (hintMove && hintMove.name);
+    const ids = name && shownF && shownF.length === P.STATE_SIZE ? new Set(P.movePieces(shownF, name)) : null;
+    for (const c of cubies) if (c.userData.glow) c.userData.glow.visible = !!ids && ids.has(c.userData.pieceId);
+    invalidate();
+  }
+  /** Pad hover/focus preview: glow the half + show its arrow before any turn. */
+  function previewMove(name) {
+    previewMoveName = name || null;
+    if (P && P.duo && !anim && !(drag && drag.type === 'turn')) {
+      if (name && P.MOVES[name]) { setHint(P.MOVES[name]); tempHint = true; }
+      else if (tempHint) { tempHint = false; setHint(null); hooks.onPreviewEnd && hooks.onPreviewEnd(); }
+    }
+    refreshSectionGlow();
+  }
 
   // Seamless flowing electric sapphire -> cyan -> luminous pulse texture (scrolls tail -> tip)
   const arrowFlowTex = (() => {
@@ -1249,8 +1282,8 @@ export function createView(canvas, hooks = {}) {
         const vV = new T.Vector3().crossVectors(axisV, uV); // uV x vV = axisV
         const g = new T.Group();
         g.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(uV, vV, axisV));
-        g.position.copy(axisV).multiplyScalar(DUO_SCALE * 0.62);
-        const ccw = move.angle > 0, r = 1.05;
+        g.position.copy(axisV).multiplyScalar(DUO_SCALE * 0.55);
+        const ccw = move.angle > 0, r = 1.32;
         const sub = new T.Group();
         if (!ccw) sub.scale.set(1, -1, 1);
         const shMesh = new T.Mesh(new T.ShapeGeometry(arcShape(r, SW + 3.4 * e, HW + 3.6 * e, HL, e * 1.4, 2.2 * e)), arrowShadowMat);
@@ -1268,7 +1301,7 @@ export function createView(canvas, hooks = {}) {
         let badgeObj = null;
         if (badgeLabel) {
           badgeObj = badge(badgeLabel);
-          badgeObj.position.copy(axisV).multiplyScalar(DUO_SCALE * 0.62 + 0.55);
+          badgeObj.position.copy(axisV).multiplyScalar(DUO_SCALE * 0.55 + 0.55);
           badgeObj.userData.basePos = badgeObj.position.clone();
           badgeObj.userData.nV = axisV.clone();
           badgeObj.userData.label = badgeLabel;
@@ -1359,6 +1392,7 @@ export function createView(canvas, hooks = {}) {
         }
       }
     }
+    refreshSectionGlow();
     invalidate();
   }
 
@@ -1408,8 +1442,13 @@ export function createView(canvas, hooks = {}) {
     const hurry = queue.length > 1 ? Math.max(0.3, 2.2 / (queue.length + 1)) : 1;
     const span = it.move.axisVector ? 1.3 : Math.abs(it.move.turns) === 2 ? 1.42 : 1;
     let dur = Math.max(1, it.duration * hurry * span);
-    if (P && P.duo && queue.length === 0) dur = Math.max(dur, 650); // big 120° turn, shape break must read
+    if (P && P.duo && queue.length === 0) {
+      dur = Math.max(dur, 950); // one clear turn: glow + arrow stay up while the half rotates
+      animMoveName = it.move.name;
+      if (!hintMove || hintMove.name !== it.move.name) { setHint(it.move); tempHint = true; }
+    }
     grabMove(it.move);
+    refreshSectionGlow();
     const useMagnetic = !prefersReducedMotion() && dur >= 105 && queue.length === 0;
     anim = { kind: 'move', it, axis: it.move.axis, axisVec: moveAxisVec(it.move), from: 0, to: moveAngle(it.move), t0: performance.now(), dur, ease: useMagnetic ? easeMagnetic : easeInOut };
     hooks.onMoveStart && hooks.onMoveStart(it.move);
@@ -1417,7 +1456,10 @@ export function createView(canvas, hooks = {}) {
   }
   function finishAnim() {
     const a = anim; anim = null;
+    animMoveName = null;
     release();
+    if (tempHint && !queue.length) { tempHint = false; setHint(null); hooks.onPreviewEnd && hooks.onPreviewEnd(); }
+    refreshSectionGlow();
     if (a.kind === 'move') { paint(a.it.f, a.it.mask); a.it.resolve(); }
     if (a.kind === 'settle') a.done();
     startNext();
@@ -1432,6 +1474,7 @@ export function createView(canvas, hooks = {}) {
     if (!drag || (drag.type !== 'turn' && drag.type !== 'pending')) return;
     if (drag.type === 'turn') release();
     drag = null;
+    refreshSectionGlow();
   }
   /** Finish everything pending at once. */
   function flush() {
@@ -1447,7 +1490,9 @@ export function createView(canvas, hooks = {}) {
   /** Wiggle the layer of a move without turning it: "this one, this way". */
   function nudge(move) {
     if (anim || queue.length || drag) return;
+    if (P && P.duo) animMoveName = move.name;
     grabMove(move);
+    refreshSectionGlow();
     anim = { kind: 'nudge', axis: move.axis, axisVec: moveAxisVec(move), amp: Math.sign(moveAngle(move)) * 0.32, t0: performance.now(), dur: 880 };
     invalidate();
   }
@@ -1574,6 +1619,8 @@ export function createView(canvas, hooks = {}) {
       if (!best || score > best.score) best = { base, axisV, score, ux: sx / len, uy: sy / len, pxPerUnit: len };
     }
     grabMove(P.MOVES[best.base]);
+    setHint(P.MOVES[best.base]); tempHint = true;
+    hooks.onDragPreview && hooks.onDragPreview(best.base);
     drag = {
       type: 'turn', duo: true, base: best.base, axisVec: best.axisV, angle: 0,
       x0: g.x0, y0: g.y0, sign: 1,
@@ -1608,6 +1655,8 @@ export function createView(canvas, hooks = {}) {
   function endTurn() {
     const d = drag; drag = null;
     if (d.duo) {
+      animMoveName = d.base; // glow stays on the half while it settles
+      refreshSectionGlow();
       const step = Math.PI / 2;
       const { q, to } = P.dragSnap(d.angle);
       anim = {
@@ -1709,6 +1758,16 @@ export function createView(canvas, hooks = {}) {
         drag.angle = clamp((drag.sign * along) / drag.t.pxPerUnit, -Math.PI, Math.PI);
       }
       pivot.quaternion.setFromAxisAngle(drag.axisVec || axisVec[drag.axis], drag.angle);
+      if (drag.duo) {
+        // Show, live, which half is turning and which way it will land.
+        const name = drag.base + (drag.angle > 0.15 ? "'" : '');
+        if (drag.shownName !== name) {
+          drag.shownName = name;
+          setHint(P.MOVES[name]); tempHint = true;
+          hooks.onDragPreview && hooks.onDragPreview(name);
+        }
+        refreshSectionGlow();
+      }
       invalidate();
     } else if (drag.type === 'orbit') {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
@@ -1811,7 +1870,7 @@ export function createView(canvas, hooks = {}) {
 
     placeCamera();
     updateHoverMesh();
-    const hintShow = !(anim && anim.kind === 'move') && !queue.length && !(drag && drag.type === 'turn');
+    const hintShow = (P && P.duo) || (!(anim && anim.kind === 'move') && !queue.length && !(drag && drag.type === 'turn'));
     hint.visible = hintShow && hint.children.length > 0;
     if (hint.visible && !wasHintVisible) hintRevealT0 = now;
     wasHintVisible = hint.visible;
@@ -1870,7 +1929,7 @@ export function createView(canvas, hooks = {}) {
   }
 
   return {
-    enqueue, flush, setState, whenIdle, nudge, resetCamera, flipCamera, spin, burst, resize, setPuzzle, setHint,
+    enqueue, flush, setState, whenIdle, nudge, previewMove, resetCamera, flipCamera, spin, burst, resize, setPuzzle, setHint,
     setFinish: applyFinish,
     get finish() { return currentFinish; },
     setExplode(v) { explodeTarget = clamp(Number(v) || 0, 0, 1); invalidate(); },
