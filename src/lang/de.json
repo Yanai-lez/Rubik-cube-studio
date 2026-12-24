@@ -880,5 +880,7 @@
  "Turn the whole back layer a third of a turn clockwise, looking straight at that corner. The glowing pieces move; the rest stays still.": "Drehe die ganze hintere Ebene eine Dritteldrehung im Uhrzeigersinn, mit Blick direkt auf diese Ecke. Die leuchtenden Teile bewegen sich; der Rest bleibt still.",
  "Twist only the small back tip a third of a turn clockwise, looking straight at that corner. Only the glowing tip moves.": "Drehe nur die kleine hintere Spitze eine Dritteldrehung im Uhrzeigersinn, mit Blick direkt auf diese Ecke. Nur die leuchtende Spitze bewegt sich.",
  "Turn the whole back layer a third of a turn counter-clockwise, looking straight at that corner. The glowing pieces move; the rest stays still.": "Drehe die ganze hintere Ebene eine Dritteldrehung gegen den Uhrzeigersinn, mit Blick direkt auf diese Ecke. Die leuchtenden Teile bewegen sich; der Rest bleibt still.",
- "Twist only the small back tip a third of a turn counter-clockwise, looking straight at that corner. Only the glowing tip moves.": "Drehe nur die kleine hintere Spitze eine Dritteldrehung gegen den Uhrzeigersinn, mit Blick direkt auf diese Ecke. Nur die leuchtende Spitze bewegt sich."
+ "Twist only the small back tip a third of a turn counter-clockwise, looking straight at that corner. Only the glowing tip moves.": "Drehe nur die kleine hintere Spitze eine Dritteldrehung gegen den Uhrzeigersinn, mit Blick direkt auf diese Ecke. Nur die leuchtende Spitze bewegt sich.",
+ "Keys turn that corner layer. Hold Shift for counter-clockwise.": "Die Tasten drehen die Eckenebene. Mit Shift dagegen.",
+ "Alt twists only the little tip; add Shift for counter-clockwise.": "Alt dreht nur die kleine Spitze; mit Shift dagegen."
 }

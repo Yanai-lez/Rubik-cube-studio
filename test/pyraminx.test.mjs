@@ -202,3 +202,22 @@ test('app wiring: button, pad groups, no half-turn modifier, tetra UX', () => {
     assert.ok(!/\b[ULRBulrb]'?\b/.test(P.describe(name).replace(/counter-clockwise|clockwise/g, '')), name);
   }
 });
+
+test('polish: RTL notation LTR, palette colours, examples, keys, caption, vertex gaps', () => {
+  const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const css = fs.readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+  const view = fs.readFileSync(new URL('../src/view3d.js', import.meta.url), 'utf8');
+  assert.match(css, /\.mvs \{[^}]*direction: ltr/);
+  assert.match(css, /\.tape, \.scramble code/);
+  assert.match(app, /const palette = P\.tetra \? \[\.\.\.P\.FACE_COLOURS, 6\] : PALETTE/);
+  assert.match(app, /if \(!palette\.includes\(paintColor\)\) paintColor = palette\[0\]/);
+  assert.deepEqual(P.FACE_COLOURS, [2, 1, 5, 3]); // green red blue yellow, no white/orange
+  assert.match(app, /\[PYR_N\]: "R U' L B u r'/);
+  assert.match(app, /edScrInput.*R U' L B u r'/);
+  assert.match(app, /keys\.textContent = 'U L R B'/);
+  assert.match(app, /Alt\+U L R B/);
+  assert.match(app, /main\.P\.N === PYR_N && 'ulrb'\.includes\(low\)/);
+  assert.match(app, /p\.index >= p\.length && !p\.playing\) resetCaption\(\)/);
+  assert.match(view, /small \? 0\.988 : 0\.972/);
+  assert.match(view, /small \? 0\.007 : 0\.018/);
+});

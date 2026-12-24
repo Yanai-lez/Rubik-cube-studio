@@ -504,12 +504,16 @@ export function createView(canvas, hooks = {}) {
         const centroid = poly.reduce((a, q) => a.add(q), new T.Vector3()).multiplyScalar(1 / poly.length);
         const u = poly[1].clone().sub(poly[0]).normalize();
         const w = new T.Vector3().crossVectors(n, u); // u x w = n
+        // Pyraminx triangles are a third the size: a Morphix-sized shrink,
+        // corner radius and bevel left tiny gaps at the vertices where the
+        // neighbouring face (often blue) showed through as chips.
+        const small = P.SIZE > 16;
         const pts2 = poly.map((q) => {
-          const d = q.clone().sub(centroid).multiplyScalar(0.972); // thin sticker border only, no black wedge
+          const d = q.clone().sub(centroid).multiplyScalar(small ? 0.988 : 0.972); // thin sticker border only, no black wedge
           return [d.dot(u), d.dot(w)];
         });
-        const geo = new T.ExtrudeGeometry(roundedTriShape(pts2, 0.018),
-          { depth: 0.022, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.013, bevelSegments: 3, curveSegments: 6 });
+        const geo = new T.ExtrudeGeometry(roundedTriShape(pts2, small ? 0.007 : 0.018),
+          { depth: 0.022, bevelEnabled: true, bevelThickness: small ? 0.007 : 0.014, bevelSize: small ? 0.006 : 0.013, bevelSegments: 3, curveSegments: 6 });
         geo.translate(0, 0, 0.004);
         const uv = geo.attributes.uv, gp = geo.attributes.position;
         for (let k = 0; k < gp.count; k++) {

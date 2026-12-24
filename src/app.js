@@ -816,7 +816,19 @@ function renderPad() {
   }
   if (P.duo) pad.append(el('p', { class: 'pad-note' }, 'Each button turns one whole half around its edge. The glowing half is the one that moves.'));
   if (P.tetra && !P.duo) pad.append(el('p', { class: 'pad-note' }, 'Big letters turn a whole corner layer; small letters twist only the little tip. The glowing pieces are the ones that move.'));
-  $('algInput').placeholder = { 2: "R U R' U'  or  (R U R' U')3", 3: "R U R' U'  or  (R U R' U')3", 4: "Rw U2 2R' U2  or  (R U R' U')3", 5: "Rw U2 2R' 3Rw  or  (R U R' U')3", 6: "Rw U2 2R' 3Rw  or  (R U R' U')3" }[P.N] || "R U R' U'";
+  const example = { 2: "R U R' U'  or  (R U R' U')3", 3: "R U R' U'  or  (R U R' U')3", 4: "Rw U2 2R' U2  or  (R U R' U')3", 5: "Rw U2 2R' 3Rw  or  (R U R' U')3", 6: "Rw U2 2R' 3Rw  or  (R U R' U')3", [TOWER_N]: "R Uw F' Dw  or  (R U R' U')3", [DUO_N]: "R U R' U'  or  (R U)3", [PYR_N]: "R U' L B u r'  or  (R U)3" }[P.N] || "R U R' U'";
+  $('algInput').placeholder = example;
+  $('edScrInput').placeholder = P.N === PYR_N ? "R U' L B u r' ..." : P.N === DUO_N ? "R U R' U' ..." : P.N === TOWER_N ? "R Uw F' Dw ..." : "D2 L' B2 U F2 R2 ...";
+  const keys = $('helpKeys'), keysNote = $('helpKeysNote'), slices = $('helpSlices'), slicesNote = $('helpSlicesNote');
+  if (keys && P.N === PYR_N) {
+    keys.textContent = 'U L R B'; keysNote.textContent = 'Keys turn that corner layer. Hold Shift for counter-clockwise.';
+    slices.textContent = 'Alt+U L R B'; slicesNote.textContent = 'Alt twists only the little tip; add Shift for counter-clockwise.';
+    $('gl').setAttribute('aria-label', '3D Pyraminx. Drag a tip to twist only the tip, drag a centre or edge to turn its layer, drag the background to look around. Keyboard: U L R B turn layers, Alt+U L R B twist tips, hold Shift for the opposite direction.');
+  } else if (keys) {
+    keys.textContent = 'U D L R F B'; keysNote.textContent = 'Keys turn that face clockwise. Hold Shift for counter-clockwise.';
+    slices.textContent = 'M E S, X Y Z'; slicesNote.textContent = 'Keys for slices and whole-cube rotations.';
+    $('gl').setAttribute('aria-label', "3D cube. Drag a face to turn a layer, drag the background to look around. Keyboard: U D L R F B turn faces, hold Shift for the opposite direction.");
+  }
   const qs = $('quickSeqs');
   qs.innerHTML = '';
   for (const [name, seq] of QUICK_SEQS[P.N]) {
@@ -1043,6 +1055,7 @@ function updateSolveProgress() {
     else b.hidden = true;
   }
   if (solveUI.transport) solveUI.transport.update();
+  if (p.index >= p.length && !p.playing) resetCaption(); // no giant last-move caption left behind
   const now = solveUI.rows.find((r) => p.index >= r.from && p.index < r.to);
   if (now && p.playing) now.row.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
   refreshHint();
@@ -1325,7 +1338,11 @@ function renderSetup() {
   $('edPatternsSec').hidden = P.N !== 3;
   const pal = $('palette');
   pal.innerHTML = '';
-  for (const c of PALETTE) {
+  // Tetrahedra have only four colours: never offer white/orange (or a white
+  // default selection) on a Pyraminx/Pyramorphix painting.
+  const palette = P.tetra ? [...P.FACE_COLOURS, 6] : PALETTE;
+  if (!palette.includes(paintColor)) paintColor = palette[0];
+  for (const c of palette) {
     const n = c === 6 ? v.blanks : v.counts[c];
     pal.append(el('button', {
       class: 'swatch' + (c < 6 && n === S ? ' full' : c < 6 && n > S ? ' over' : ''), type: 'button', 'aria-pressed': String(paintColor === c),
@@ -1795,13 +1812,15 @@ function initChrome() {
     if (t && t.matches && t.matches('input, textarea, select')) return;
     if ((e.ctrlKey || e.metaKey) && low === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
     if ((e.ctrlKey || e.metaKey) && low === 'y') { e.preventDefault(); redo(); return; }
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey) return;
+    if (e.altKey && !(main.P.N === PYR_N && 'ulrb'.includes(low))) return;
     const p = activePlayer();
     if (k === ' ' && p && !(t && t.tagName === 'BUTTON')) { e.preventDefault(); if (p.playing) p.pause(); else p.play(); return; }
     if (k === 'ArrowRight' && p) { e.preventDefault(); p.pause(); p.step(1); return; }
     if (k === 'ArrowLeft' && p) { e.preventDefault(); p.pause(); p.step(-1); return; }
     if (tab === 'setup' || k.length !== 1) return;
-    if (main.P.tower && (low === 'j' || low === 'k')) { e.preventDefault(); userMove((low === 'j' ? '2U' : '2D') + (e.shiftKey ? "'" : '')); }
+    if (main.P.N === PYR_N && 'ulrb'.includes(low)) { e.preventDefault(); userMove((e.altKey ? low : low.toUpperCase()) + (e.shiftKey ? "'" : '')); }
+    else if (main.P.tower && (low === 'j' || low === 'k')) { e.preventDefault(); userMove((low === 'j' ? '2U' : '2D') + (e.shiftKey ? "'" : '')); }
     else if ('udlrfb'.includes(low)) { e.preventDefault(); userMove(low.toUpperCase() + (e.shiftKey ? "'" : '')); }
     else if ('mes'.includes(low)) { e.preventDefault(); userMove(low.toUpperCase() + (e.shiftKey ? "'" : '')); }
     else if ('xyz'.includes(low)) { e.preventDefault(); userMove(low + (e.shiftKey ? "'" : '')); }
