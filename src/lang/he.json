@@ -809,6 +809,8 @@
  "Turn the whole cube to your right, so the side that was on your left now faces the camera.": "סובבו את כל הקובייה ימינה, כך שהצד שהיה משמאל יפנה עכשיו למצלמה.",
  "Keep the same side on top. Do not turn a layer, turn the whole cube.": "שמרו על אותו צד למעלה. אל תסובבו שכבה, סובבו את כל הקובייה.",
  "Turn the whole cube to your left, so the side that was on your left now faces the camera.": "סובבו את כל הקובייה שמאלה, כך שהצד שהיה משמאל יפנה עכשיו למצלמה.",
+ "Short solution": "פתרון קצר",
+ "Restores the tower shape first, then takes the shortest route inside the box shape. About 15 turns in all. The first time takes a few seconds.": "קודם מחזיר את המגדל לצורה, ואז לוקח את הדרך הקצרה ביותר בתוך צורת הקופסה. כ־15 סיבובים בסך הכול. בפעם הראשונה זה לוקח כמה שניות.",
  "Pyramorphix": "פיראמורפיקס",
  "Copy your Pyramorphix: first turn it back into a pyramid shape. Then pick a colour and click stickers on the 3D model or on the map, holding it with one corner pointing up and one face to the front.": "העתיקו את הפיראמורפיקס שלכם: קודם סובבו אותו בחזרה לצורת פירמידה. אחר כך בחרו צבע ולחצו על מדבקות במודל התלת־ממדי או במפה, כשהוא מוחזק עם פינה אחת למעלה וצד אחד קדימה.",
  "That painting is not a real Pyramorphix position.": "הצביעה הזאת היא לא מצב אמיתי של פיראמורפיקס.",

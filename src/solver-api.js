@@ -10,7 +10,7 @@ import { solveBig } from './solve-big.js';
 import { TOWER } from './tower-puzzle.js';
 import { DUO } from './pyraminx-duo.js';
 import { PYRAMINX } from './pyraminx.js';
-import { solveCuboid, solveCuboidShort } from './solve-cuboid.js';
+import { solveCuboidShort } from './solve-cuboid.js';
 import { warmOptimal } from './cuboid-optimal.js';
 import { heldName } from './tower-state.js';
 
@@ -35,14 +35,14 @@ function solveTower(input, t0) {
     if (!f) throw new Error('tower is in shape but its bars are not built');
     const model = TOWER.toModel(f);
     if (model.error) return { ok: false, error: model.error };
-    // The legacy solver is optimal only inside the box; after a shape restore the
-    // layered route is plenty and much faster than proving optimality.
-    const res = stages.length
-      ? { moves: solveCuboid(model.state), optimal: false }
-      : solveCuboidShort(model.state, 15000);
+    // Always use the short solver, including after a shape restore: the layered
+    // fallback runs to ~80 turns, the optimal in-box route to about a dozen.
+    // (Restore + optimal box is short, but not proven globally shortest, so the
+    // stage only claims "shortest" when the tower started in shape.)
+    const res = solveCuboidShort(model.state, 15000);
     const moves = TOWER.parseAlg(res.moves.map(heldName).join(' ')).moves;
     if (moves.length !== res.moves.length) throw new Error('tower check failed');
-    stages.push({ id: 'solution', label: res.optimal ? 'Shortest route found' : 'Route found', moves });
+    stages.push({ id: 'solution', label: res.optimal && !stages.length ? 'Shortest route found' : 'Route found', moves });
     const all = stages.flatMap((st) => st.moves);
     // Every step must be legal where it is played, and the end must be solved.
     let check = state;
