@@ -1,5 +1,5 @@
-// bdc863e93a8f is replaced by build.mjs with a hash of the build.
-const CACHE = 'cube-studio-bdc863e93a8f', FONTS = 'cube-studio-fonts';
+// 26737d68c79e is replaced by build.mjs with a hash of the build.
+const CACHE = 'cube-studio-26737d68c79e', FONTS = 'cube-studio-fonts';
 const CORE = ['./', './index.html', './tower.html', './three.min.js', './fonts/rubik.woff2', './fonts/martian-wght.woff2', './fonts/martian-wdth.woff2', './manifest.webmanifest', './logo.svg'];
 
 self.addEventListener('install', (e) => e.waitUntil(

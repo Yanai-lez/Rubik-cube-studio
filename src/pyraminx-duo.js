@@ -105,17 +105,14 @@ const PIECES = [
 // stationary pieces still cover most of the surface mid-turn and the silhouette
 // never breaks — colours just morph over a tetrahedron.
 //
-// So the bodies are the Voronoi partition of the tetrahedron by the 8 piece
-// directions (4 corner vertices + 4 face normals): each piece is the set of points
-// closer to its own direction than to any other. A corner body is its vertex, the
-// 3 midpoints of the edges meeting there, and the puzzle centre (5 vertices, 6
-// triangular faces, 3/16 of the volume); a centre body is the central triangle's
-// midpoints plus the centre (a pyramid, 1/16). Together they fill the tetrahedron
-// exactly, and their outer faces are exactly the 4-large-triangles tiling of each
-// face, so the stickers stay the big corner/central triangles with a thin black
-// border. A turn rotates the corner plus the 3 centres around it (3/8 of the
-// volume, one solid group) about the corner axis: mid-turn its vertices leave the
-// tetrahedron and the stationary remainder has a real hole in it, like the photo.
+// So each body is cut by the four real cut planes: the plane through the centre
+// perpendicular to each corner axis, keeping the side that piece is on for that
+// turn (pieceSigns). The moving group of a turn is then exactly one solid side of
+// its cut plane and the stationary group the other, so mid-turn the two halves
+// meet face-to-face with no interpenetration and no black wedge hole, like the
+// physical puzzle in Yanai's photos. (Voronoi bodies filled the volume but swept
+// through the stationary pieces mid-turn, overlapping them.) The stickers are
+// separate: the medial 4-large-triangles tiling of each face.
 const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 /** Which side of a corner turn a piece is on: +1 = rotates with that corner. */
@@ -146,13 +143,12 @@ function solve3(planes) {
  *  counter-clockwise seen from outside. Vertices are in the unit tetrahedron above.
  *  Outer faces carry their tetrahedron face index; inner faces have face: null. */
 function pieceSolid(piece) {
-  const dir = pieceDirection(piece);
+  const signs = pieceSigns(piece);
   const planes = [
     // tetrahedron faces: -VERTEX_POS[opposite] . p <= 1/3
     ...FACE_DEFS.map((fd, f) => ({ n: VERTEX_POS[fd.opposite].map((v) => -v), d: 1 / 3, face: f })),
-    // Voronoi bisectors against every other piece direction: (other - dir) . p <= 0
-    ...PIECES.filter((q) => q.id !== piece.id)
-      .map((q) => ({ n: pieceDirection(q).map((v, i) => v - dir[i]), d: 0 })),
+    // real cut planes through the centre: signs[c] * VERTEX_POS[c] . p >= 0
+    ...CORNERS.map((c) => ({ n: VERTEX_POS[c].map((v) => -signs[c] * v), d: 0, cut: c })),
   ];
   const vertices = [];
   for (let i = 0; i < planes.length; i++) for (let j = i + 1; j < planes.length; j++) for (let k = j + 1; k < planes.length; k++) {
@@ -175,20 +171,30 @@ function pieceSolid(piece) {
       const pb = vertices[b].map((v, ax) => v - centroid[ax]);
       return Math.atan2(dot3(pa, vv), dot3(pa, u)) - Math.atan2(dot3(pb, vv), dot3(pb, u));
     });
-    faces.push({ polygon: idx, face: pl.face ?? null, cut: null });
+    faces.push({ polygon: idx, face: pl.face ?? null, cut: pl.cut ?? null });
   }
-  return { vertices, faces, signs: pieceSigns(piece) };
+  return { vertices, faces, signs };
 }
 const PIECE_SOLIDS = PIECES.map((piece) => pieceSolid(piece));
-/** Sticker polygon of a facelet on its face (3D points): the corner or central
- *  triangle of the 4-triangle tiling of that face, which is also the outer face of
- *  the piece body underneath it. */
-const FACELET_POLYGONS = FACELETS.map((fl, i) => {
-  const piece = PIECES.find((p) => p.slots.includes(i));
-  const solid = PIECE_SOLIDS[piece.id];
-  const f = solid.faces.find((fc) => fc.face === fl.face);
-  return f.polygon.map((vi) => [...solid.vertices[vi]]);
+/** Sticker polygon of a facelet on its face (3D points): the medial tiling of the
+ *  face — a large triangle at each corner and the inverted central triangle, as on
+ *  the physical puzzle. Independent of the body underneath. */
+const midpoint = (a, b) => a.map((v, i) => (v + b[i]) / 2);
+const FACELET_POLYGONS = FACELETS.map((fl) => {
+  const vs = FACE_DEFS[fl.face].vertices.map((c) => VERTEX_POS[c]);
+  const mids = [midpoint(vs[0], vs[1]), midpoint(vs[1], vs[2]), midpoint(vs[2], vs[0])];
+  if (fl.centre) return mids.map((m) => [...m]);
+  const k = FACE_DEFS[fl.face].vertices.indexOf(fl.corner);
+  return [[...vs[k]], [...mids[k]], [...mids[(k + 2) % 3]]];
 });
+/** Drag release: snap angle (radians about a corner axis) to 0 or one third-turn.
+ *  Returns { q: -1|0|1, to: target angle }. A small drag falls back, never sticks
+ *  mid-turn. */
+function dragSnap(angle) {
+  const step = (2 * Math.PI) / 3;
+  const q = Math.abs(angle) < 0.32 ? 0 : Math.sign(angle);
+  return { q, to: q * step };
+}
 
 // ---------- moves, derived by rotating face normals about the corner axis ----------
 function rotateAbout(v, axis, angle) {
@@ -513,7 +519,7 @@ export const DUO = {
   FACES, FACE_COLOURS, FACELETS, FACE_START, FACE_SHAPE, CENTRES, CORNERS, CORNER_FACELETS,
   VERTEX_POS, PIECE_SOLIDS, FACELET_POLYGONS, pieceSigns, pieceSolid, rotateAbout,
   MOVES, BASE_NAMES, ROTATIONS, PIECES,
-  cornerSlot, centreSlot, compose, decode,
+  cornerSlot, centreSlot, compose, decode, dragSnap,
   dragMove, dragLayers, halfOnly, turnName,
   solvedState, apply, applyAll, equal, isSolved, isInShape, isLegal, movePieces,
   facelets, fromFacelets, shapeKey, outsideCount, shapeRestore,

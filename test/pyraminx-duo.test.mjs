@@ -232,23 +232,30 @@ test('solid tetrahedron: 4-triangle tiling covers every face, turn lands exactly
     }
     return v;
   };
-  // bodies fill the whole tetrahedron with no void (Voronoi partition by piece
-  // direction): corner bodies reach the centre, centre bodies are pyramids, and
-  // the volumes sum to the tetrahedron's — otherwise the stationary pieces cover
-  // the surface mid-turn and the silhouette never breaks like Yanai's photo
-  let totalVolume = 0;
+  // bodies are cut by the four real cut planes (through the centre, perpendicular
+  // to each corner axis): a corner body has 8 vertices, a centre body 4, and every
+  // body stays on its own side of every cut plane — so mid-turn the moving half
+  // and the stationary half meet face-to-face with no interpenetration and no
+  // black wedge hole, like Yanai's physical photos. (Voronoi bodies filled the
+  // volume but swept through the stationary pieces.)
   for (const piece of P.PIECES) {
     const solid = P.PIECE_SOLIDS[piece.id];
-    assert.equal(solid.vertices.length, piece.kind === 'corner' ? 5 : 4, `piece ${piece.id}`);
+    assert.equal(solid.vertices.length, piece.kind === 'corner' ? 8 : 4, `piece ${piece.id}`);
     assert.ok(volume(solid) > 0, 'faces wound outward');
-    assert.ok(solid.vertices.some((v) => Math.hypot(...v) < 1e-9), 'every body reaches the centre');
-    totalVolume += volume(solid);
+    const signs = P.pieceSigns(piece);
+    for (const c of P.BASE_NAMES) {
+      for (const v of solid.vertices) {
+        assert.ok(signs[c] * dot(v, P.VERTEX_POS[c]) >= -1e-9, `piece ${piece.id} on its side of cut ${c}`);
+      }
+    }
   }
-  const [va, vb, vc, vd] = P.BASE_NAMES.map((c) => P.VERTEX_POS[c]);
-  const tetraVolume = Math.abs(dot(vb.map((x, i) => x - va[i]),
-    cross(vc.map((x, i) => x - va[i]), vd.map((x, i) => x - va[i])))) / 6;
-  assert.ok(Math.abs(totalVolume - tetraVolume) < 1e-9,
-    `bodies fill the tetrahedron: ${totalVolume} vs ${tetraVolume}`);
+  // drag release always snaps to rest or one third-turn, never sticks mid-turn
+  assert.deepEqual(P.dragSnap(0.1), { q: 0, to: 0 });
+  assert.deepEqual(P.dragSnap(-0.31), { q: 0, to: 0 });
+  assert.equal(P.dragSnap(0.5).q, 1);
+  assert.ok(Math.abs(P.dragSnap(0.5).to - (2 * Math.PI) / 3) < 1e-12);
+  assert.equal(P.dragSnap(-2.2).q, -1);
+  assert.ok(Math.abs(P.dragSnap(-2.2).to + (2 * Math.PI) / 3) < 1e-12);
   // stickers: 16 triangles, 4 per face, together exactly the face area (no gaps,
   // no overlaps): the union of the pieces' outer faces is the tetrahedron surface
   assert.deepEqual(P.FACELET_POLYGONS.map((p) => p.length), Array(16).fill(3));
@@ -280,8 +287,20 @@ test('solid tetrahedron: 4-triangle tiling covers every face, turn lands exactly
       }
     }
     assert.ok(outside > 0, `${base}: mid-turn shape is not a tetrahedron`);
+    // no overlap: at any angle the moving bodies stay on their side of the cut
+    // plane and the stationary bodies on theirs (rotation about the axis keeps
+    // the signed distance to the plane unchanged)
+    for (const frac of [0.25, 0.5, 0.75]) {
+      for (const piece of P.PIECES) {
+        const sign = moving.includes(piece.id) ? 1 : -1;
+        for (const v of P.PIECE_SOLIDS[piece.id].vertices) {
+          const r = moving.includes(piece.id) ? P.rotateAbout(v, axis, move.angle * frac) : v;
+          assert.ok(sign * dot(r, axis) >= -1e-9, `${base} @${frac}: piece ${piece.id} crosses cut plane`);
+        }
+      }
+    }
     // and it breaks out by a lot, not a hair: the diagonal column of triangles
-    // leaves the tetrahedron by over a fifth of the circumradius at half-turn
+    // leaves the tetrahedron clearly at half-turn (real cut bodies: ~0.11)
     let maxOutside = 0;
     for (const id of moving) {
       for (const v of P.PIECE_SOLIDS[id].vertices) {
@@ -291,7 +310,7 @@ test('solid tetrahedron: 4-triangle tiling covers every face, turn lands exactly
         }
       }
     }
-    assert.ok(maxOutside > 0.2, `${base}: mid-turn silhouette breaks out (${maxOutside})`);
+    assert.ok(maxOutside > 0.1, `${base}: mid-turn silhouette breaks out (${maxOutside})`);
     // after the full third-turn each moving solid lands exactly on a piece solid and
     // each moving sticker exactly on its destination slot
     const keyOfVerts = (verts) => verts.map((v) => v.map((x) => (+x.toFixed(6)).toFixed(6)).join(',')).sort().join('|');

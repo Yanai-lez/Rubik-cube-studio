@@ -384,6 +384,12 @@ export function createView(canvas, hooks = {}) {
   // 4-triangle tiling of each face: big corner triangles + inverted central triangle,
   // covering the face with only a thin black border, like the real puzzle.
   const DUO_SCALE = 2.3;
+  // Duo tiles get their own saturated materials: the shared studio finish washes
+  // the big flat triangles out to pastel under the softbox environment.
+  const duoTileMats = STICKER_HEX.map((hex) => new T.MeshPhysicalMaterial({
+    color: hex, roughness: 0.42, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.4,
+    envMapIntensity: 0.22, specularIntensity: 0.35,
+  }));
   function roundedTriShape(pts, r, PathClass = T.Shape) {
     const s = new PathClass();
     for (let i = 0; i < pts.length; i++) {
@@ -434,7 +440,7 @@ export function createView(canvas, hooks = {}) {
       g.userData.stagger = Math.min(0.32, centre.length() * 0.09);
       // Slight shrink towards the piece centre so the deep-cut faces read as a seam and
       // the rotating side clears the stationary side mid-turn.
-      const shrunk = verts.map((q) => q.clone().sub(centre).multiplyScalar(0.995));
+      const shrunk = verts.map((q) => q.clone().sub(centre).multiplyScalar(0.998));
       const tris = [];
       for (const f of solid.faces) for (let k = 1; k + 1 < f.polygon.length; k++) tris.push([f.polygon[0], f.polygon[k], f.polygon[k + 1]]);
       const body = new T.Mesh(solidGeometry(shrunk, tris, new T.Vector3()), bodyMat);
@@ -447,10 +453,10 @@ export function createView(canvas, hooks = {}) {
         const u = poly[1].clone().sub(poly[0]).normalize();
         const w = new T.Vector3().crossVectors(n, u); // u x w = n
         const pts2 = poly.map((q) => {
-          const d = q.clone().sub(centroid).multiplyScalar(0.94); // thin sticker border only
+          const d = q.clone().sub(centroid).multiplyScalar(0.972); // thin sticker border only, no black wedge
           return [d.dot(u), d.dot(w)];
         });
-        const geo = new T.ExtrudeGeometry(roundedTriShape(pts2, 0.035),
+        const geo = new T.ExtrudeGeometry(roundedTriShape(pts2, 0.018),
           { depth: 0.022, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.013, bevelSegments: 3, curveSegments: 6 });
         geo.translate(0, 0, 0.004);
         const uv = geo.attributes.uv, gp = geo.attributes.position;
@@ -458,7 +464,7 @@ export function createView(canvas, hooks = {}) {
           uv.setXY(k, clamp(gp.getX(k) / 1.7 + 0.5, 0, 1), clamp(gp.getY(k) / 1.7 + 0.5, 0, 1));
         }
         uv.needsUpdate = true;
-        const tile = new T.Mesh(geo, tileMats[solved[i]]);
+        const tile = new T.Mesh(geo, duoTileMats[solved[i]]);
         tile.position.copy(centroid).addScaledVector(n, 0.015).sub(centre);
         tile.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(u, w, n));
         tile.scale.set(tScale, tScale, 1);
@@ -488,7 +494,7 @@ export function createView(canvas, hooks = {}) {
     if (!f || f.length !== P.SIZE) return;
     shownF = f; shownMask = mask;
     for (let i = 0; i < tiles.length; i++) {
-      if (tiles[i]) tiles[i].material = mask && mask[i] ? dimMat : f[i] > 5 ? blankMat : tileMats[f[i]];
+      if (tiles[i]) tiles[i].material = mask && mask[i] ? dimMat : f[i] > 5 ? blankMat : duoTileMats[f[i]];
     }
   }
 
@@ -1336,7 +1342,7 @@ export function createView(canvas, hooks = {}) {
 
   // ---- camera ----
   const HOME = { theta: 0.66, phi: 1.12, zoom: 1 };
-  const home = () => (P && P.duo ? { theta: 0.35, phi: 1.22, zoom: 1 } : HOME); // Duo: apex up, front face to camera
+  const home = () => (P && P.duo ? { theta: 0.82, phi: 1.18, zoom: 1 } : HOME); // Duo: apex up, three-quarter view (face-on reads as flat paper)
   const orbit = { ...HOME, vTheta: 0, vPhi: 0, base: 12, tween: null };
   let autoOrbit = false;
   let width = 1, height = 1;
@@ -1559,8 +1565,7 @@ export function createView(canvas, hooks = {}) {
     const d = drag; drag = null;
     if (d.duo) {
       const step = (2 * Math.PI) / 3;
-      const q = Math.abs(d.angle) < 0.32 ? 0 : Math.sign(d.angle);
-      const to = q * step;
+      const { q, to } = P.dragSnap(d.angle);
       anim = {
         kind: 'settle', axisVec: d.axisVec, from: d.angle, to, t0: performance.now(),
         dur: 120 + 380 * Math.min(1, Math.abs(to - d.angle) / step), ease: easeOut,
@@ -1647,12 +1652,13 @@ export function createView(canvas, hooks = {}) {
         let da = a - drag.lastA;
         while (da > Math.PI) da -= 2 * Math.PI;
         while (da < -Math.PI) da += 2 * Math.PI;
-        drag.angle = clamp(drag.angle + da, drag.duo ? -2.6 : -Math.PI, drag.duo ? 2.6 : Math.PI);
+        if (drag.duo && Math.abs(da) > 0.65) da = 0; // ray crossing the axis plane: no jump
+        drag.angle = clamp(drag.angle + da, drag.duo ? -2.2 : -Math.PI, drag.duo ? 2.2 : Math.PI);
         drag.lastA = a;
       } else {
         if (a != null) drag.lastA = a;
         const along = (e.clientX - drag.x0) * drag.t.ux + (e.clientY - drag.y0) * drag.t.uy;
-        drag.angle = clamp((drag.sign * along) / drag.t.pxPerUnit, drag.duo ? -2.6 : -Math.PI, drag.duo ? 2.6 : Math.PI);
+        drag.angle = clamp((drag.sign * along) / drag.t.pxPerUnit, drag.duo ? -2.2 : -Math.PI, drag.duo ? 2.2 : Math.PI);
       }
       pivot.quaternion.setFromAxisAngle(drag.axisVec || axisVec[drag.axis], drag.angle);
       invalidate();

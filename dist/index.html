@@ -5381,7 +5381,6 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     }
     return signs;
   }
-  var pieceDirection = (piece) => piece.kind === "corner" ? VERTEX_POS[piece.corner] : VERTEX_POS[FACE_DEFS[piece.face].opposite].map((v) => -v);
   function solve32(planes) {
     const [a, b, c] = planes.map((pl) => pl.n);
     const det = dot3(a, cross3(b, c));
@@ -5393,12 +5392,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return [x[0] + y[0] + z[0], x[1] + y[1] + z[1], x[2] + y[2] + z[2]];
   }
   function pieceSolid(piece) {
-    const dir = pieceDirection(piece);
+    const signs = pieceSigns(piece);
     const planes = [
       // tetrahedron faces: -VERTEX_POS[opposite] . p <= 1/3
       ...FACE_DEFS.map((fd, f) => ({ n: VERTEX_POS[fd.opposite].map((v) => -v), d: 1 / 3, face: f })),
-      // Voronoi bisectors against every other piece direction: (other - dir) . p <= 0
-      ...PIECES2.filter((q) => q.id !== piece.id).map((q) => ({ n: pieceDirection(q).map((v, i) => v - dir[i]), d: 0 }))
+      // real cut planes through the centre: signs[c] * VERTEX_POS[c] . p >= 0
+      ...CORNERS.map((c) => ({ n: VERTEX_POS[c].map((v) => -signs[c] * v), d: 0, cut: c }))
     ];
     const vertices = [];
     for (let i = 0; i < planes.length; i++) for (let j = i + 1; j < planes.length; j++) for (let k = j + 1; k < planes.length; k++) {
@@ -5421,17 +5420,24 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         const pb = vertices[b].map((v, ax) => v - centroid[ax]);
         return Math.atan2(dot3(pa, vv), dot3(pa, u)) - Math.atan2(dot3(pb, vv), dot3(pb, u));
       });
-      faces.push({ polygon: idx, face: pl.face ?? null, cut: null });
+      faces.push({ polygon: idx, face: pl.face ?? null, cut: pl.cut ?? null });
     }
-    return { vertices, faces, signs: pieceSigns(piece) };
+    return { vertices, faces, signs };
   }
   var PIECE_SOLIDS = PIECES2.map((piece) => pieceSolid(piece));
-  var FACELET_POLYGONS = FACELETS3.map((fl, i) => {
-    const piece = PIECES2.find((p) => p.slots.includes(i));
-    const solid = PIECE_SOLIDS[piece.id];
-    const f = solid.faces.find((fc) => fc.face === fl.face);
-    return f.polygon.map((vi) => [...solid.vertices[vi]]);
+  var midpoint = (a, b) => a.map((v, i) => (v + b[i]) / 2);
+  var FACELET_POLYGONS = FACELETS3.map((fl) => {
+    const vs = FACE_DEFS[fl.face].vertices.map((c) => VERTEX_POS[c]);
+    const mids = [midpoint(vs[0], vs[1]), midpoint(vs[1], vs[2]), midpoint(vs[2], vs[0])];
+    if (fl.centre) return mids.map((m) => [...m]);
+    const k = FACE_DEFS[fl.face].vertices.indexOf(fl.corner);
+    return [[...vs[k]], [...mids[k]], [...mids[(k + 2) % 3]]];
   });
+  function dragSnap(angle) {
+    const step = 2 * Math.PI / 3;
+    const q = Math.abs(angle) < 0.32 ? 0 : Math.sign(angle);
+    return { q, to: q * step };
+  }
   function rotateAbout(v, axis, angle) {
     const cos = Math.cos(angle), sin = Math.sin(angle);
     const dot4 = v[0] * axis[0] + v[1] * axis[1] + v[2] * axis[2];
@@ -5766,6 +5772,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     centreSlot,
     compose: compose3,
     decode: decode2,
+    dragSnap,
     dragMove: dragMove2,
     dragLayers: dragLayers2,
     halfOnly: halfOnly2,
@@ -8195,7 +8202,6 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     }
     return signs;
   }
-  var pieceDirection = (piece) => piece.kind === "corner" ? VERTEX_POS[piece.corner] : VERTEX_POS[FACE_DEFS[piece.face].opposite].map((v) => -v);
   function solve3(planes) {
     const [a, b, c] = planes.map((pl) => pl.n);
     const det = dot3(a, cross3(b, c));
@@ -8207,12 +8213,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return [x[0] + y[0] + z[0], x[1] + y[1] + z[1], x[2] + y[2] + z[2]];
   }
   function pieceSolid(piece) {
-    const dir = pieceDirection(piece);
+    const signs = pieceSigns(piece);
     const planes = [
       // tetrahedron faces: -VERTEX_POS[opposite] . p <= 1/3
       ...FACE_DEFS.map((fd, f) => ({ n: VERTEX_POS[fd.opposite].map((v) => -v), d: 1 / 3, face: f })),
-      // Voronoi bisectors against every other piece direction: (other - dir) . p <= 0
-      ...PIECES2.filter((q) => q.id !== piece.id).map((q) => ({ n: pieceDirection(q).map((v, i) => v - dir[i]), d: 0 }))
+      // real cut planes through the centre: signs[c] * VERTEX_POS[c] . p >= 0
+      ...CORNERS.map((c) => ({ n: VERTEX_POS[c].map((v) => -signs[c] * v), d: 0, cut: c }))
     ];
     const vertices = [];
     for (let i = 0; i < planes.length; i++) for (let j = i + 1; j < planes.length; j++) for (let k = j + 1; k < planes.length; k++) {
@@ -8235,17 +8241,24 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         const pb = vertices[b].map((v, ax) => v - centroid[ax]);
         return Math.atan2(dot3(pa, vv), dot3(pa, u)) - Math.atan2(dot3(pb, vv), dot3(pb, u));
       });
-      faces.push({ polygon: idx, face: pl.face ?? null, cut: null });
+      faces.push({ polygon: idx, face: pl.face ?? null, cut: pl.cut ?? null });
     }
-    return { vertices, faces, signs: pieceSigns(piece) };
+    return { vertices, faces, signs };
   }
   var PIECE_SOLIDS = PIECES2.map((piece) => pieceSolid(piece));
-  var FACELET_POLYGONS = FACELETS3.map((fl, i) => {
-    const piece = PIECES2.find((p) => p.slots.includes(i));
-    const solid = PIECE_SOLIDS[piece.id];
-    const f = solid.faces.find((fc) => fc.face === fl.face);
-    return f.polygon.map((vi) => [...solid.vertices[vi]]);
+  var midpoint = (a, b) => a.map((v, i) => (v + b[i]) / 2);
+  var FACELET_POLYGONS = FACELETS3.map((fl) => {
+    const vs = FACE_DEFS[fl.face].vertices.map((c) => VERTEX_POS[c]);
+    const mids = [midpoint(vs[0], vs[1]), midpoint(vs[1], vs[2]), midpoint(vs[2], vs[0])];
+    if (fl.centre) return mids.map((m) => [...m]);
+    const k = FACE_DEFS[fl.face].vertices.indexOf(fl.corner);
+    return [[...vs[k]], [...mids[k]], [...mids[(k + 2) % 3]]];
   });
+  function dragSnap(angle) {
+    const step = 2 * Math.PI / 3;
+    const q = Math.abs(angle) < 0.32 ? 0 : Math.sign(angle);
+    return { q, to: q * step };
+  }
   function rotateAbout(v, axis, angle) {
     const cos = Math.cos(angle), sin = Math.sin(angle);
     const dot5 = v[0] * axis[0] + v[1] * axis[1] + v[2] * axis[2];
@@ -8580,6 +8593,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     centreSlot,
     compose: compose2,
     decode: decode2,
+    dragSnap,
     dragMove: dragMove2,
     dragLayers: dragLayers2,
     halfOnly: halfOnly2,
@@ -9148,6 +9162,15 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       }
     }
     const DUO_SCALE = 2.3;
+    const duoTileMats = STICKER_HEX.map((hex) => new T4.MeshPhysicalMaterial({
+      color: hex,
+      roughness: 0.42,
+      metalness: 0,
+      clearcoat: 0.25,
+      clearcoatRoughness: 0.4,
+      envMapIntensity: 0.22,
+      specularIntensity: 0.35
+    }));
     function roundedTriShape(pts2, r, PathClass = T4.Shape) {
       const s = new PathClass();
       for (let i = 0; i < pts2.length; i++) {
@@ -9198,7 +9221,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         g.userData.pieceId = piece.id;
         g.userData.quat = new T4.Quaternion();
         g.userData.stagger = Math.min(0.32, centre.length() * 0.09);
-        const shrunk = verts.map((q) => q.clone().sub(centre).multiplyScalar(0.995));
+        const shrunk = verts.map((q) => q.clone().sub(centre).multiplyScalar(0.998));
         const tris = [];
         for (const f of solid.faces) for (let k = 1; k + 1 < f.polygon.length; k++) tris.push([f.polygon[0], f.polygon[k], f.polygon[k + 1]]);
         const body = new T4.Mesh(solidGeometry(shrunk, tris, new T4.Vector3()), bodyMat);
@@ -9211,11 +9234,11 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
           const u = poly[1].clone().sub(poly[0]).normalize();
           const w = new T4.Vector3().crossVectors(n, u);
           const pts2 = poly.map((q) => {
-            const d = q.clone().sub(centroid).multiplyScalar(0.94);
+            const d = q.clone().sub(centroid).multiplyScalar(0.972);
             return [d.dot(u), d.dot(w)];
           });
           const geo = new T4.ExtrudeGeometry(
-            roundedTriShape(pts2, 0.035),
+            roundedTriShape(pts2, 0.018),
             { depth: 0.022, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.013, bevelSegments: 3, curveSegments: 6 }
           );
           geo.translate(0, 0, 4e-3);
@@ -9224,7 +9247,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
             uv.setXY(k, clamp(gp.getX(k) / 1.7 + 0.5, 0, 1), clamp(gp.getY(k) / 1.7 + 0.5, 0, 1));
           }
           uv.needsUpdate = true;
-          const tile = new T4.Mesh(geo, tileMats[solved[i]]);
+          const tile = new T4.Mesh(geo, duoTileMats[solved[i]]);
           tile.position.copy(centroid).addScaledVector(n, 0.015).sub(centre);
           tile.quaternion.setFromRotationMatrix(new T4.Matrix4().makeBasis(u, w, n));
           tile.scale.set(tScale, tScale, 1);
@@ -9260,7 +9283,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       shownF = f;
       shownMask = mask;
       for (let i = 0; i < tiles.length; i++) {
-        if (tiles[i]) tiles[i].material = mask && mask[i] ? dimMat : f[i] > 5 ? blankMat : tileMats[f[i]];
+        if (tiles[i]) tiles[i].material = mask && mask[i] ? dimMat : f[i] > 5 ? blankMat : duoTileMats[f[i]];
       }
     }
     const shadowCanvas = document.createElement("canvas");
@@ -10144,7 +10167,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       invalidate();
     }
     const HOME = { theta: 0.66, phi: 1.12, zoom: 1 };
-    const home = () => P4 && P4.duo ? { theta: 0.35, phi: 1.22, zoom: 1 } : HOME;
+    const home = () => P4 && P4.duo ? { theta: 0.82, phi: 1.18, zoom: 1 } : HOME;
     const orbit = { ...HOME, vTheta: 0, vPhi: 0, base: 12, tween: null };
     let autoOrbit = false;
     let width = 1, height = 1;
@@ -10410,8 +10433,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       drag = null;
       if (d.duo) {
         const step = 2 * Math.PI / 3;
-        const q2 = Math.abs(d.angle) < 0.32 ? 0 : Math.sign(d.angle);
-        const to2 = q2 * step;
+        const { q: q2, to: to2 } = P4.dragSnap(d.angle);
         anim = {
           kind: "settle",
           axisVec: d.axisVec,
@@ -10529,12 +10551,13 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
           let da = a - drag.lastA;
           while (da > Math.PI) da -= 2 * Math.PI;
           while (da < -Math.PI) da += 2 * Math.PI;
-          drag.angle = clamp(drag.angle + da, drag.duo ? -2.6 : -Math.PI, drag.duo ? 2.6 : Math.PI);
+          if (drag.duo && Math.abs(da) > 0.65) da = 0;
+          drag.angle = clamp(drag.angle + da, drag.duo ? -2.2 : -Math.PI, drag.duo ? 2.2 : Math.PI);
           drag.lastA = a;
         } else {
           if (a != null) drag.lastA = a;
           const along = (e.clientX - drag.x0) * drag.t.ux + (e.clientY - drag.y0) * drag.t.uy;
-          drag.angle = clamp(drag.sign * along / drag.t.pxPerUnit, drag.duo ? -2.6 : -Math.PI, drag.duo ? 2.6 : Math.PI);
+          drag.angle = clamp(drag.sign * along / drag.t.pxPerUnit, drag.duo ? -2.2 : -Math.PI, drag.duo ? 2.2 : Math.PI);
         }
         pivot.quaternion.setFromAxisAngle(drag.axisVec || axisVec[drag.axis], drag.angle);
         invalidate();
