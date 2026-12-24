@@ -14,7 +14,7 @@ import { initLanguage } from './i18n.js';
 import { classifyCube, classifyTower, classifyDuo, SCAN_STEPS_DUO, faceGridDuo, DUO_SAMPLE_POINTS, DUO_GUIDE_TRIANGLE, readCells, rgbToLab, dist, PROTOS, SCAN_STEPS, faceGrid, frontColours, explain } from './vision.js';
 import { arrowsFor, partWayTurn } from './arrows.js';
 import { GUIDE_METHODS, GUIDE_METHOD_MAP, setupGuideStep, guideStepReached } from './guide.js';
-import { schemeOf, throughScheme } from './scheme.js';
+import { schemeOf, throughScheme, repairPersisted, displayedSolved } from './scheme.js';
 
 // ---------- small helpers ----------
 const $ = (id) => document.getElementById(id);
@@ -135,19 +135,24 @@ function mainFor(n, saved) {
   if (!mains.has(n)) {
     const P = puzzle(n), c = mkCtx(P);
     const f = saved || store.get(cubeKey(n), null);
-    if (Array.isArray(f) && P.tower && f.length === P.SIZE) {
-      // a tower saved by the old half-turn model: 40 facelets
-      const state = P.fromFacelets(Uint8Array.from(f));
-      if (state) { c.f = state; c.solved = P.isSolved(c.f); }
+    if (P.tower) {
+      // Tower/Pyramorphix: validate the persisted state+scheme pair together.
+      // Old saves (painted facelets, a scheme that no longer matches the
+      // state) loaded as "Solved" over a shifted second row; repair those
+      // to solved in the user's scheme and write the migration back.
+      const r = repairPersisted(P, f, store.get(cubeKey(n) + 'Scheme', null));
+      c.f = r.state; c.scheme = r.scheme; c.solved = displayedSolved(P, c.f, c.scheme);
+      if (r.repaired) { store.set(cubeKey(n), Array.from(c.f)); store.set(cubeKey(n) + 'Scheme', c.scheme); }
     } else if (Array.isArray(f) && f.length === (P.stateSize || P.SIZE) && P.validate(Uint8Array.from(f)).ok) {
       c.f = Uint8Array.from(f); c.solved = P.isSolved(c.f);
     }
-    if (P.tower) { const sch = store.get(cubeKey(n) + 'Scheme', null); if (Array.isArray(sch) && sch.length === 6 && new Set(sch).size === 6) c.scheme = sch; }
     mains.set(n, c);
   }
   return mains.get(n);
 }
 let main = null;
+/** Solved as displayed (through the user's scheme), so status text matches the net/3D. */
+const solvedNow = () => (main.P.tower ? displayedSolved(main.P, main.f, main.scheme) : main.P.isSolved(main.f));
 const practice = mkCtx(P3);
 const guideCube = mkCtx(P3);
 let ctx = null, tab = 'play', view = null;
@@ -336,7 +341,7 @@ function updatePill() {
   if (tab === 'setup') p.innerHTML = '<b>Editing</b> position';
   else if (tab === 'guide') p.innerHTML = `<b>Guide</b> · ${currentGuideStep().short}`;
   else if (ctx === practice && learn.open) p.innerHTML = `<b>${learn.open.drill ? 'Drill' : learn.open.item.name}</b>`;
-  else if (main.P.isSolved(main.f)) p.innerHTML = '<b>Solved</b>';
+  else if (solvedNow()) p.innerHTML = '<b>Solved</b>';
   else {
     const n = main.P.countMoves(main.history);
     p.innerHTML = `<b>${n}</b> ${n === 1 ? 'turn' : 'turns'}`;
@@ -452,7 +457,7 @@ function renderMoveTape() {
 
 function updateHud() {
   $('moveCount').textContent = plural(main.P.countMoves(main.history), 'turn');
-  const solved = main.P.isSolved(main.f);
+  const solved = solvedNow();
   $('playStatus').textContent = {
     idle: solved ? 'Solved' : 'Free play',
     armed: 'Timer starts on your first turn',
@@ -496,12 +501,12 @@ function setCube(c, f, mask, source = 'set') {
 function afterChange(c, source) {
   if (c === ctx) refreshMini();
   if (c === main) {
-    if (source === 'set') { clearSolution(); timer.reset(); main.solved = main.P.isSolved(main.f); main.work = 0; }
+    if (source === 'set') { clearSolution(); timer.reset(); main.solved = solvedNow(); main.work = 0; }
     else {
       if (solveP) solveP.sync();
       if (source === 'user') { if (solveP && solveP.playing) solveP.pause(); timer.userMove(); }
       if (source === 'player' || source === 'jump') timer.assist();
-      const s = main.P.isSolved(main.f);
+      const s = solvedNow();
       if (!s && (source === 'user' || source === 'player')) main.work++;
       if (s && !main.solved && source !== 'scramble') {
         const info = timer.finish(); info.turns = main.P.countMoves(main.history);
@@ -516,7 +521,7 @@ function afterChange(c, source) {
         }
         // a real solve gets a flourish; turning a face and turning it back does not
         const earned = info.timed || ((source === 'user' || source === 'player') && main.work >= 6);
-        if (earned) { const cur = main; view.whenIdle().then(() => { if (cur === main && main.P.isSolved(main.f)) celebrate(info); }); }
+        if (earned) { const cur = main; view.whenIdle().then(() => { if (cur === main && solvedNow()) celebrate(info); }); }
       }
       if (s) main.work = 0;
       main.solved = s;

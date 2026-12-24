@@ -152,3 +152,54 @@ test('painting -> Solve tab transfer is identity, no shifted second row', async 
   const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   assert.match(app, /tab === 'setup' && name !== 'setup' && draftDirty && draft && main\.P\.validate\(draft, COLOR_NAMES\)\.ok\) commitDraft\(\)/);
 });
+
+test('persisted tower/morphix state+scheme repaired on load, status matches net', async () => {
+  const { repairPersisted, displayedSolved, throughScheme, uniformFacelets } = await import('../src/scheme.js');
+  const { DUO } = await import('../src/pyraminx-duo.js');
+  const scheme = [0, 5, 2, 3, 4, 1]; // user's red/blue-swapped scheme
+
+  // Old persisted shape: 40 painted facelets, solved in the user's scheme.
+  const solvedDraft = throughScheme(P.facelets(P.solvedState()), scheme);
+  let r = repairPersisted(P, [...solvedDraft], null);
+  assert.equal(r.repaired, true, 'old facelet save migrated');
+  assert.ok(displayedSolved(P, r.state, r.scheme), 'status Solved only over a uniform net');
+  assert.deepEqual([...throughScheme(P.facelets(r.state), r.scheme)], [...solvedDraft]);
+
+  // Old persisted shape with the shifted second row (F orange) and a scheme
+  // that does not match it: loads as that exact net, status NOT solved.
+  const shifted = throughScheme(P.facelets(P.apply(P.solvedState(), "2U'")), scheme);
+  r = repairPersisted(P, [...shifted], [0, 1, 2, 3, 4, 5]);
+  assert.equal(displayedSolved(P, r.state, r.scheme), false, 'shifted row never claims Solved');
+  assert.deepEqual([...throughScheme(P.facelets(r.state), r.scheme)], [...shifted], 'net identical to save');
+
+  // Encoded state with a garbage orientation byte / garbage scheme: reset to
+  // solved in the user's scheme, uniform facelets.
+  const bad = [...P.solvedState()]; bad[3] = 99;
+  r = repairPersisted(P, bad, scheme);
+  assert.equal(r.repaired, true);
+  assert.ok(P.equal(r.state, P.solvedState()) && displayedSolved(P, r.state, r.scheme));
+  assert.ok(uniformFacelets(P, throughScheme(P.facelets(r.state), r.scheme)));
+  r = repairPersisted(P, [...P.solvedState()], [0, 0, 1, 2, 3, 4]);
+  assert.equal(r.scheme, null, 'non-permutation scheme dropped');
+  assert.ok(displayedSolved(P, r.state, r.scheme));
+
+  // A legit scrambled encoded state is untouched.
+  const scrambled = P.applyAll(P.solvedState(), P.randomScramble(12));
+  r = repairPersisted(P, [...scrambled], scheme);
+  assert.equal(r.repaired, false);
+  assert.ok(P.equal(r.state, scrambled));
+
+  // Pyramorphix: old 16-facelet save migrates; garbage resets; scramble kept.
+  const morphDraft = throughScheme(DUO.facelets(DUO.solvedState()), scheme);
+  r = repairPersisted(DUO, [...morphDraft], null);
+  assert.equal(r.repaired, true);
+  assert.ok(displayedSolved(DUO, r.state, r.scheme));
+  assert.deepEqual([...throughScheme(DUO.facelets(r.state), r.scheme)], [...morphDraft]);
+  r = repairPersisted(DUO, new Array(DUO.stateSize).fill(7), scheme);
+  assert.equal(r.repaired, true);
+  assert.ok(displayedSolved(DUO, r.state, r.scheme));
+  const morphScrambled = DUO.applyAll(DUO.solvedState(), DUO.randomScramble(8));
+  r = repairPersisted(DUO, [...morphScrambled], scheme);
+  assert.equal(r.repaired, false);
+  assert.ok(DUO.equal(r.state, morphScrambled));
+});

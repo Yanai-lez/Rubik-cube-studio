@@ -24,6 +24,63 @@ export function towerTileColour(P, pc, sticker, facelets) {
   return slot >= 0 && facelets[slot] <= 5 ? facelets[slot] : sticker.color;
 }
 
+const validScheme = (sch) =>
+  Array.isArray(sch) && sch.length === 6 && sch.every((c) => Number.isInteger(c) && c >= 0 && c < 6)
+  && new Set(sch).size === 6 ? [...sch] : null;
+
+/** Every face one colour (and a real colour) in these facelets. */
+export function uniformFacelets(P, f) {
+  if (!f || f.length !== P.SIZE) return false;
+  return P.FACE_START.every((start, face) => {
+    const n = P.FACE_SHAPE[face].rows * P.FACE_SHAPE[face].cols;
+    return f[start] <= 5 && [...f.slice(start, start + n)].every((c) => c === f[start]);
+  });
+}
+
+/**
+ * Solved as the user sees it: the model says solved AND the facelets drawn
+ * through the user's scheme are uniform. Status text uses this, so it can
+ * never say Solved over a shifted row.
+ */
+export function displayedSolved(P, state, scheme) {
+  if (!P.isSolved(state)) return false;
+  const f = P.facelets(state);
+  return !!f && uniformFacelets(P, throughScheme(f, validScheme(scheme)));
+}
+
+/**
+ * Validate/migrate a persisted tower/Pyramorphix state + scheme pair.
+ * Old shapes: 40/16 painted facelets (pre-piece-model saves), a state whose
+ * scheme no longer matches it, garbage bytes. Anything inconsistent is
+ * repaired to solved in the user's scheme instead of loading as a state
+ * that claims solved while its net/3D shows a shifted row.
+ * Returns { state, scheme, repaired }.
+ */
+export function repairPersisted(P, saved, scheme) {
+  const sch = validScheme(scheme);
+  const reset = () => ({ state: P.solvedState(), scheme: sch, repaired: true });
+  if (!Array.isArray(saved)) return { state: P.solvedState(), scheme: sch, repaired: false };
+  if (saved.length === P.SIZE) { // old save: painted facelets, not a piece state
+    if (!saved.every((c) => Number.isInteger(c) && c >= 0 && c <= 5)) return reset();
+    const f = Uint8Array.from(saved);
+    const state = P.fromFacelets(f);
+    if (!state) return reset();
+    return { state, scheme: schemeOf(P, f, state) || sch, repaired: true };
+  }
+  if (saved.length !== (P.stateSize || P.SIZE)
+    || !saved.every((c) => Number.isInteger(c) && c >= 0 && c <= 255)) return reset();
+  const state = Uint8Array.from(saved);
+  if (!P.validate(state).ok) return reset();
+  // Tower orientation bytes must name a real orientation; decode() would
+  // otherwise silently substitute identity and draw a different puzzle.
+  if (P.ORIENTS && state.some((_, i) => i % 4 === 3 && state[i] >= P.ORIENTS.length)) return reset();
+  const f = P.facelets(state);
+  if (!P.duo && P.isInShape(state) && !f) return reset(); // in shape but stickers face inward: unreachable (Morphix dual shape legitimately has no facelets)
+  const uniform = !!f && uniformFacelets(P, throughScheme(f, sch));
+  if (P.isSolved(state) !== uniform && (P.isSolved(state) || f)) return reset();
+  return { state, scheme: sch, repaired: false };
+}
+
 /** The scheme that makes a committed state display exactly as painted, or null. */
 export function schemeOf(P, draft, state) {
   const back = P.facelets(state);

@@ -9160,6 +9160,40 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
     const slot = face < 0 ? -1 : P4.faceletAtView(pc.p.map((v) => v / 2), face);
     return slot >= 0 && facelets3[slot] <= 5 ? facelets3[slot] : sticker.color;
   }
+  var validScheme = (sch) => Array.isArray(sch) && sch.length === 6 && sch.every((c) => Number.isInteger(c) && c >= 0 && c < 6) && new Set(sch).size === 6 ? [...sch] : null;
+  function uniformFacelets(P4, f) {
+    if (!f || f.length !== P4.SIZE) return false;
+    return P4.FACE_START.every((start2, face) => {
+      const n = P4.FACE_SHAPE[face].rows * P4.FACE_SHAPE[face].cols;
+      return f[start2] <= 5 && [...f.slice(start2, start2 + n)].every((c) => c === f[start2]);
+    });
+  }
+  function displayedSolved(P4, state, scheme) {
+    if (!P4.isSolved(state)) return false;
+    const f = P4.facelets(state);
+    return !!f && uniformFacelets(P4, throughScheme(f, validScheme(scheme)));
+  }
+  function repairPersisted(P4, saved, scheme) {
+    const sch = validScheme(scheme);
+    const reset = () => ({ state: P4.solvedState(), scheme: sch, repaired: true });
+    if (!Array.isArray(saved)) return { state: P4.solvedState(), scheme: sch, repaired: false };
+    if (saved.length === P4.SIZE) {
+      if (!saved.every((c) => Number.isInteger(c) && c >= 0 && c <= 5)) return reset();
+      const f2 = Uint8Array.from(saved);
+      const state2 = P4.fromFacelets(f2);
+      if (!state2) return reset();
+      return { state: state2, scheme: schemeOf(P4, f2, state2) || sch, repaired: true };
+    }
+    if (saved.length !== (P4.stateSize || P4.SIZE) || !saved.every((c) => Number.isInteger(c) && c >= 0 && c <= 255)) return reset();
+    const state = Uint8Array.from(saved);
+    if (!P4.validate(state).ok) return reset();
+    if (P4.ORIENTS && state.some((_, i) => i % 4 === 3 && state[i] >= P4.ORIENTS.length)) return reset();
+    const f = P4.facelets(state);
+    if (!P4.duo && P4.isInShape(state) && !f) return reset();
+    const uniform = !!f && uniformFacelets(P4, throughScheme(f, sch));
+    if (P4.isSolved(state) !== uniform && (P4.isSolved(state) || f)) return reset();
+    return { state, scheme: sch, repaired: false };
+  }
   function schemeOf(P4, draft2, state) {
     const back = P4.facelets(state);
     if (!back || back.length !== draft2.length) return null;
@@ -19908,25 +19942,25 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
     if (!mains.has(n)) {
       const P4 = puzzle2(n), c = mkCtx(P4);
       const f = saved || store.get(cubeKey(n), null);
-      if (Array.isArray(f) && P4.tower && f.length === P4.SIZE) {
-        const state = P4.fromFacelets(Uint8Array.from(f));
-        if (state) {
-          c.f = state;
-          c.solved = P4.isSolved(c.f);
+      if (P4.tower) {
+        const r = repairPersisted(P4, f, store.get(cubeKey(n) + "Scheme", null));
+        c.f = r.state;
+        c.scheme = r.scheme;
+        c.solved = displayedSolved(P4, c.f, c.scheme);
+        if (r.repaired) {
+          store.set(cubeKey(n), Array.from(c.f));
+          store.set(cubeKey(n) + "Scheme", c.scheme);
         }
       } else if (Array.isArray(f) && f.length === (P4.stateSize || P4.SIZE) && P4.validate(Uint8Array.from(f)).ok) {
         c.f = Uint8Array.from(f);
         c.solved = P4.isSolved(c.f);
-      }
-      if (P4.tower) {
-        const sch = store.get(cubeKey(n) + "Scheme", null);
-        if (Array.isArray(sch) && sch.length === 6 && new Set(sch).size === 6) c.scheme = sch;
       }
       mains.set(n, c);
     }
     return mains.get(n);
   }
   var main = null;
+  var solvedNow = () => main.P.tower ? displayedSolved(main.P, main.f, main.scheme) : main.P.isSolved(main.f);
   var practice = mkCtx(P32);
   var guideCube = mkCtx(P32);
   var ctx = null;
@@ -20149,7 +20183,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
     if (tab === "setup") p.innerHTML = "<b>Editing</b> position";
     else if (tab === "guide") p.innerHTML = `<b>Guide</b> · ${currentGuideStep().short}`;
     else if (ctx === practice && learn.open) p.innerHTML = `<b>${learn.open.drill ? "Drill" : learn.open.item.name}</b>`;
-    else if (main.P.isSolved(main.f)) p.innerHTML = "<b>Solved</b>";
+    else if (solvedNow()) p.innerHTML = "<b>Solved</b>";
     else {
       const n = main.P.countMoves(main.history);
       p.innerHTML = `<b>${n}</b> ${n === 1 ? "turn" : "turns"}`;
@@ -20295,7 +20329,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
   }
   function updateHud() {
     $("moveCount").textContent = plural(main.P.countMoves(main.history), "turn");
-    const solved = main.P.isSolved(main.f);
+    const solved = solvedNow();
     $("playStatus").textContent = {
       idle: solved ? "Solved" : "Free play",
       armed: "Timer starts on your first turn",
@@ -20358,7 +20392,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
       if (source === "set") {
         clearSolution();
         timer.reset();
-        main.solved = main.P.isSolved(main.f);
+        main.solved = solvedNow();
         main.work = 0;
       } else {
         if (solveP) solveP.sync();
@@ -20367,7 +20401,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
           timer.userMove();
         }
         if (source === "player" || source === "jump") timer.assist();
-        const s = main.P.isSolved(main.f);
+        const s = solvedNow();
         if (!s && (source === "user" || source === "player")) main.work++;
         if (s && !main.solved && source !== "scramble") {
           const info = timer.finish();
@@ -20385,7 +20419,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
           if (earned) {
             const cur = main;
             view.whenIdle().then(() => {
-              if (cur === main && main.P.isSolved(main.f)) celebrate(info);
+              if (cur === main && solvedNow()) celebrate(info);
             });
           }
         }
