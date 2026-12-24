@@ -95,8 +95,12 @@ test('notation parses section moves with half and prime', () => {
   assert.deepEqual(P.parseAlg("R U' F2 L D' B2").moves, ['R', "U'", 'F2', 'L', "D'", 'B2']);
   assert.ok(P.parseAlg('X').error);
   assert.deepEqual(P.simplify(['R', 'R', "U'", "U'"]), ['R2', 'U2']);
-  assert.equal(P.describe('R'), 'Right section, clockwise');
-  assert.equal(P.describe("F'"), 'Front section, counter-clockwise');
+  // Plain language: which half, around which edge, how far, which way.
+  assert.match(P.describe('R'), /half around the top-right edge a quarter turn clockwise/);
+  assert.match(P.describe("F'"), /half around the top-left edge a quarter turn counter-clockwise/);
+  assert.match(P.describe('D2'), /half around the bottom edge a half turn/);
+  for (const name of Object.keys(P.MOVES)) assert.match(P.describe(name), /glowing half moves; the other half stays still/);
+  assert.equal(new Set(P.BASE_NAMES.map((b) => P.shortLabel(b))).size, 6, 'each half has its own edge label');
 });
 
 test('every section turn is legal in every shape state; drag candidates carry the piece', () => {

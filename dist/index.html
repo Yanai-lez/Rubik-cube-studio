@@ -184,7 +184,7 @@ button, summary, label { -webkit-tap-highlight-color: transparent; }
 .size-seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); box-shadow: 0 1px 4px rgba(0, 0, 0, .18); }
 .size-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-.caption { max-width: 40ch; font-size: 13px; color: var(--ink-2); pointer-events: none; }
+.caption { max-width: 46ch; line-height: 1.35; font-size: 13px; color: var(--ink-2); pointer-events: none; }
 .caption b { font: 600 13px var(--font-mono); font-stretch: 85%; color: var(--ink); margin-right: 6px; }
 
 .tools {
@@ -421,6 +421,10 @@ label.check input { width: 16px; height: 16px; accent-color: var(--accent); }
   background: var(--surface); font: 600 13.5px var(--font-mono); font-stretch: 85%; cursor: pointer;
   transition: border-color .13s, color .13s, background-color .13s, transform .07s;
 }
+.pad-group button .pad-sub { display: block; font: 500 9.5px/1.1 var(--font-ui); color: var(--ink-2); margin-top: 1px; }
+.pad-group:has(.pad-sub) button { height: 48px; }
+.pad-group button:has(.pad-sub)::after { position: absolute; top: 2px; inset-inline-end: 6px; }
+.pad-note { margin: 0; font-size: 12px; line-height: 1.4; color: var(--ink-2); }
 .pad-group button:hover { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface)); }
 .pad-group button:active { transform: translateY(1px) scale(.96); background: var(--accent-soft); }
 /* Color-coded top indicator strip for outer face turns */
@@ -580,10 +584,10 @@ span.mv { display: inline-flex; align-items: center; justify-content: center; cu
 .transport .btn { background: var(--surface); height: 36px; }
 .transport .btn.icon { width: 34px; }
 .transport .btn.primary { background: linear-gradient(180deg, var(--accent-2), var(--accent)); padding: 0 10px; }
-.transport .next-line { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); min-height: 20px; overflow: hidden; }
+.transport .next-line { display: flex; align-items: flex-start; gap: 6px; font-size: 13px; color: var(--ink-2); min-height: 20px; overflow: hidden; }
 .transport .next-line .k { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); flex: none; }
 .transport .next-line .k.rot { color: var(--rot); }
-.transport .next-line .w { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.transport .next-line .w { flex: 1; min-width: 0; line-height: 1.35; }
 .transport .next-line .n { margin-left: auto; font: 500 12px var(--font-mono); font-stretch: 85%; white-space: nowrap; flex: none; }
 .transport .next-line b { font: 600 13px var(--font-mono); font-stretch: 85%; color: var(--ink); flex: none; }
 .transport .next-line .cd-pill {
@@ -5457,12 +5461,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return ROT_INDEX.get(rotKey(cols.map(rotVec)));
   }
   var SECTION_DEFS = [
-    { base: "R", axis: 0, sign: 1, word: "Right section" },
-    { base: "L", axis: 0, sign: -1, word: "Left section" },
-    { base: "U", axis: 1, sign: 1, word: "Top section" },
-    { base: "D", axis: 1, sign: -1, word: "Bottom section" },
-    { base: "F", axis: 2, sign: 1, word: "Front section" },
-    { base: "B", axis: 2, sign: -1, word: "Back section" }
+    { base: "R", axis: 0, sign: 1, word: "Right half", edge: "top-right edge", short: "top-right" },
+    { base: "L", axis: 0, sign: -1, word: "Left half", edge: "back-left edge", short: "back-left" },
+    { base: "U", axis: 1, sign: 1, word: "Top half", edge: "top-back edge", short: "top-back" },
+    { base: "D", axis: 1, sign: -1, word: "Bottom half", edge: "bottom edge", short: "bottom" },
+    { base: "F", axis: 2, sign: 1, word: "Front half", edge: "top-left edge", short: "top-left" },
+    { base: "B", axis: 2, sign: -1, word: "Back half", edge: "back-right edge", short: "back-right" }
   ];
   var BASE_NAMES3 = SECTION_DEFS.map((s) => s.base);
   var MOVES4 = {};
@@ -5487,11 +5491,14 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       };
     }
   }
+  var sectionOf = (base) => SECTION_DEFS.find((s) => s.base === base);
+  var shortLabel = (base) => sectionOf(base) ? sectionOf(base).short : base;
   function describe2(name) {
     const m = MOVES4[name];
     if (!m) return "";
-    const word = SECTION_DEFS.find((s) => s.base === m.base).word;
-    return `${word}, ${m.amount === 1 ? "clockwise" : m.amount === 2 ? "half turn" : "counter-clockwise"}`;
+    const sd = sectionOf(m.base);
+    const how = m.amount === 2 ? "a half turn (180°)" : `a quarter turn ${m.amount === 1 ? "clockwise" : "counter-clockwise"}, looking straight at that edge`;
+    return `Turn the half around the ${sd.edge} ${how}. The glowing half moves; the other half stays still.`;
   }
   for (const m of Object.values(MOVES4)) m.words = describe2(m.name);
   var solvedState4 = () => {
@@ -5999,6 +6006,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     randomFacelets: randomFacelets2,
     validate: validate3,
     describe: describe2,
+    shortLabel,
+    sectionOf,
     paintError: paintError2,
     autoFix: autoFix2,
     solve: solve4,
@@ -8481,12 +8490,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return ROT_INDEX.get(rotKey(cols.map(rotVec)));
   }
   var SECTION_DEFS = [
-    { base: "R", axis: 0, sign: 1, word: "Right section" },
-    { base: "L", axis: 0, sign: -1, word: "Left section" },
-    { base: "U", axis: 1, sign: 1, word: "Top section" },
-    { base: "D", axis: 1, sign: -1, word: "Bottom section" },
-    { base: "F", axis: 2, sign: 1, word: "Front section" },
-    { base: "B", axis: 2, sign: -1, word: "Back section" }
+    { base: "R", axis: 0, sign: 1, word: "Right half", edge: "top-right edge", short: "top-right" },
+    { base: "L", axis: 0, sign: -1, word: "Left half", edge: "back-left edge", short: "back-left" },
+    { base: "U", axis: 1, sign: 1, word: "Top half", edge: "top-back edge", short: "top-back" },
+    { base: "D", axis: 1, sign: -1, word: "Bottom half", edge: "bottom edge", short: "bottom" },
+    { base: "F", axis: 2, sign: 1, word: "Front half", edge: "top-left edge", short: "top-left" },
+    { base: "B", axis: 2, sign: -1, word: "Back half", edge: "back-right edge", short: "back-right" }
   ];
   var BASE_NAMES3 = SECTION_DEFS.map((s) => s.base);
   var MOVES4 = {};
@@ -8511,11 +8520,14 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       };
     }
   }
+  var sectionOf = (base) => SECTION_DEFS.find((s) => s.base === base);
+  var shortLabel = (base) => sectionOf(base) ? sectionOf(base).short : base;
   function describe2(name) {
     const m = MOVES4[name];
     if (!m) return "";
-    const word = SECTION_DEFS.find((s) => s.base === m.base).word;
-    return `${word}, ${m.amount === 1 ? "clockwise" : m.amount === 2 ? "half turn" : "counter-clockwise"}`;
+    const sd = sectionOf(m.base);
+    const how = m.amount === 2 ? "a half turn (180°)" : `a quarter turn ${m.amount === 1 ? "clockwise" : "counter-clockwise"}, looking straight at that edge`;
+    return `Turn the half around the ${sd.edge} ${how}. The glowing half moves; the other half stays still.`;
   }
   for (const m of Object.values(MOVES4)) m.words = describe2(m.name);
   var solvedState4 = () => {
@@ -9023,6 +9035,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     randomFacelets: randomFacelets2,
     validate: validate3,
     describe: describe2,
+    shortLabel,
+    sectionOf,
     paintError: paintError2,
     autoFix: autoFix2,
     solve,
@@ -9574,6 +9588,13 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       envMapIntensity: 0.22,
       specularIntensity: 0.35
     }));
+    const duoGlowMat = new T4.MeshBasicMaterial({
+      color: 3727871,
+      transparent: true,
+      opacity: 0.3,
+      depthWrite: false,
+      toneMapped: false
+    });
     function roundedTriShape(pts2, r, PathClass = T4.Shape) {
       const s = new PathClass();
       for (let i = 0; i < pts2.length; i++) {
@@ -9630,6 +9651,15 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         const body = new T4.Mesh(solidGeometry(shrunk, tris, new T4.Vector3()), bodyMat);
         body.userData.pieceId = piece.id;
         g.add(body);
+        const glow = new T4.Mesh(body.geometry, duoGlowMat);
+        glow.scale.setScalar(1.045);
+        glow.visible = false;
+        glow.renderOrder = 4;
+        glow.raycast = () => {
+        };
+        glow.userData.pieceId = piece.id;
+        g.userData.glow = glow;
+        g.add(glow);
         for (const i of piece.slots) {
           const poly = P4.FACELET_POLYGONS[i].map((v) => V3(v).multiplyScalar(DUO_SCALE));
           const n = V3(P4.FACELETS[i].n).normalize();
@@ -9714,6 +9744,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
           if (tiles[slot]) tiles[slot].material = duoTileMats[pc.colours[k]];
         });
       }
+      refreshSectionGlow();
     }
     const shadowCanvas = document.createElement("canvas");
     shadowCanvas.width = shadowCanvas.height = 256;
@@ -10098,6 +10129,28 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     let hintRevealT0 = 0, wasHintVisible = false;
     const badgeCache = /* @__PURE__ */ new Map();
     let hintItems = [];
+    let previewMoveName = null, animMoveName = null, tempHint = false;
+    function refreshSectionGlow() {
+      if (!P4 || !P4.duo) return;
+      const name = animMoveName || (drag && drag.duo ? drag.base : null) || previewMoveName || hintMove && hintMove.name;
+      const ids = name && shownF && shownF.length === P4.STATE_SIZE ? new Set(P4.movePieces(shownF, name)) : null;
+      for (const c of cubies2) if (c.userData.glow) c.userData.glow.visible = !!ids && ids.has(c.userData.pieceId);
+      invalidate();
+    }
+    function previewMove(name) {
+      previewMoveName = name || null;
+      if (P4 && P4.duo && !anim && !(drag && drag.type === "turn")) {
+        if (name && P4.MOVES[name]) {
+          setHint(P4.MOVES[name]);
+          tempHint = true;
+        } else if (tempHint) {
+          tempHint = false;
+          setHint(null);
+          hooks2.onPreviewEnd && hooks2.onPreviewEnd();
+        }
+      }
+      refreshSectionGlow();
+    }
     const arrowFlowTex = (() => {
       const c = document.createElement("canvas");
       c.width = 256;
@@ -10469,8 +10522,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
           const vV = new T4.Vector3().crossVectors(axisV, uV);
           const g = new T4.Group();
           g.quaternion.setFromRotationMatrix(new T4.Matrix4().makeBasis(uV, vV, axisV));
-          g.position.copy(axisV).multiplyScalar(DUO_SCALE * 0.62);
-          const ccw = move.angle > 0, r = 1.05;
+          g.position.copy(axisV).multiplyScalar(DUO_SCALE * 0.55);
+          const ccw = move.angle > 0, r = 1.32;
           const sub2 = new T4.Group();
           if (!ccw) sub2.scale.set(1, -1, 1);
           const shMesh = new T4.Mesh(new T4.ShapeGeometry(arcShape(r, SW + 3.4 * e, HW + 3.6 * e, HL, e * 1.4, 2.2 * e)), arrowShadowMat);
@@ -10494,7 +10547,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
           let badgeObj = null;
           if (badgeLabel) {
             badgeObj = badge(badgeLabel);
-            badgeObj.position.copy(axisV).multiplyScalar(DUO_SCALE * 0.62 + 0.55);
+            badgeObj.position.copy(axisV).multiplyScalar(DUO_SCALE * 0.55 + 0.55);
             badgeObj.userData.basePos = badgeObj.position.clone();
             badgeObj.userData.nV = axisV.clone();
             badgeObj.userData.label = badgeLabel;
@@ -10593,6 +10646,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
           }
         }
       }
+      refreshSectionGlow();
       invalidate();
     }
     const HOME = { theta: 0.66, phi: 1.12, zoom: 1 };
@@ -10650,8 +10704,16 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const hurry = queue.length > 1 ? Math.max(0.3, 2.2 / (queue.length + 1)) : 1;
       const span = it.move.axisVector ? 1.3 : Math.abs(it.move.turns) === 2 ? 1.42 : 1;
       let dur = Math.max(1, it.duration * hurry * span);
-      if (P4 && P4.duo && queue.length === 0) dur = Math.max(dur, 650);
+      if (P4 && P4.duo && queue.length === 0) {
+        dur = Math.max(dur, 950);
+        animMoveName = it.move.name;
+        if (!hintMove || hintMove.name !== it.move.name) {
+          setHint(it.move);
+          tempHint = true;
+        }
+      }
       grabMove(it.move);
+      refreshSectionGlow();
       const useMagnetic = !prefersReducedMotion() && dur >= 105 && queue.length === 0;
       anim = { kind: "move", it, axis: it.move.axis, axisVec: moveAxisVec(it.move), from: 0, to: moveAngle(it.move), t0: performance.now(), dur, ease: useMagnetic ? easeMagnetic : easeInOut };
       hooks2.onMoveStart && hooks2.onMoveStart(it.move);
@@ -10660,7 +10722,14 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     function finishAnim() {
       const a = anim;
       anim = null;
+      animMoveName = null;
       release();
+      if (tempHint && !queue.length) {
+        tempHint = false;
+        setHint(null);
+        hooks2.onPreviewEnd && hooks2.onPreviewEnd();
+      }
+      refreshSectionGlow();
       if (a.kind === "move") {
         paint(a.it.f, a.it.mask);
         a.it.resolve();
@@ -10679,6 +10748,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       if (!drag || drag.type !== "turn" && drag.type !== "pending") return;
       if (drag.type === "turn") release();
       drag = null;
+      refreshSectionGlow();
     }
     function flush() {
       let last = null;
@@ -10714,7 +10784,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     }
     function nudge(move) {
       if (anim || queue.length || drag) return;
+      if (P4 && P4.duo) animMoveName = move.name;
       grabMove(move);
+      refreshSectionGlow();
       anim = { kind: "nudge", axis: move.axis, axisVec: moveAxisVec(move), amp: Math.sign(moveAngle(move)) * 0.32, t0: performance.now(), dur: 880 };
       invalidate();
     }
@@ -10839,6 +10911,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         if (!best || score > best.score) best = { base, axisV, score, ux: sx / len, uy: sy / len, pxPerUnit: len };
       }
       grabMove(P4.MOVES[best.base]);
+      setHint(P4.MOVES[best.base]);
+      tempHint = true;
+      hooks2.onDragPreview && hooks2.onDragPreview(best.base);
       drag = {
         type: "turn",
         duo: true,
@@ -10880,6 +10955,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const d = drag;
       drag = null;
       if (d.duo) {
+        animMoveName = d.base;
+        refreshSectionGlow();
         const step = Math.PI / 2;
         const { q: q2, to: to2 } = P4.dragSnap(d.angle);
         anim = {
@@ -11008,6 +11085,16 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
           drag.angle = clamp(drag.sign * along / drag.t.pxPerUnit, -Math.PI, Math.PI);
         }
         pivot.quaternion.setFromAxisAngle(drag.axisVec || axisVec[drag.axis], drag.angle);
+        if (drag.duo) {
+          const name = drag.base + (drag.angle > 0.15 ? "'" : "");
+          if (drag.shownName !== name) {
+            drag.shownName = name;
+            setHint(P4.MOVES[name]);
+            tempHint = true;
+            hooks2.onDragPreview && hooks2.onDragPreview(name);
+          }
+          refreshSectionGlow();
+        }
         invalidate();
       } else if (drag.type === "orbit") {
         const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
@@ -11126,7 +11213,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       if (busy) motes.rotation.y += dt * 0.05;
       placeCamera();
       updateHoverMesh();
-      const hintShow = !(anim && anim.kind === "move") && !queue.length && !(drag && drag.type === "turn");
+      const hintShow = P4 && P4.duo || !(anim && anim.kind === "move") && !queue.length && !(drag && drag.type === "turn");
       hint.visible = hintShow && hint.children.length > 0;
       if (hint.visible && !wasHintVisible) hintRevealT0 = now2;
       wasHintVisible = hint.visible;
@@ -11186,6 +11273,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       setState,
       whenIdle,
       nudge,
+      previewMove,
       resetCamera,
       flipCamera,
       spin: spin2,
@@ -15600,7 +15688,6 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "Keep the same side on top. Do not turn a layer, turn the whole cube.": "שמרו על אותו צד למעלה. אל תסובבו שכבה, סובבו את כל הקובייה.",
     "Turn the whole cube to your left, so the side that was on your left now faces the camera.": "סובבו את כל הקובייה שמאלה, כך שהצד שהיה משמאל יפנה עכשיו למצלמה.",
     Pyramorphix: "פיראמורפיקס",
-    Sections: "חתכים",
     "Copy your Pyramorphix: first turn it back into a pyramid shape. Then pick a colour and click stickers on the 3D model or on the map, holding it with one corner pointing up and one face to the front.": "העתיקו את הפיראמורפיקס שלכם: קודם סובבו אותו בחזרה לצורת פירמידה. אחר כך בחרו צבע ולחצו על מדבקות במודל התלת־ממדי או במפה, כשהוא מוחזק עם פינה אחת למעלה וצד אחד קדימה.",
     "That painting is not a real Pyramorphix position.": "הצביעה הזאת היא לא מצב אמיתי של פיראמורפיקס.",
     "The shortest possible route. The Pyramorphix has 136,080 positions, and no position needs more than 9 turns.": "הדרך הקצרה ביותר. לפיראמורפיקס יש 136,080 מצבים, ושום מצב לא צריך יותר מ־9 סיבובים.",
@@ -15608,24 +15695,32 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "Turn the whole puzzle to your left by a third of a turn, so the side that was on your left now faces the camera. Keep the same corner pointing up.": "סובבו את כל הפאזל שמאלה בשליש סיבוב, כך שהצד שהיה משמאל יפנה עכשיו למצלמה. שמרו על אותה פינה למעלה.",
     "Turn the whole puzzle to your left by another third of a turn, so the last side face now faces the camera. Keep the same corner pointing up.": "סובבו את כל הפאזל שמאלה בעוד שליש סיבוב, כך שהצד האחרון יפנה עכשיו למצלמה. שמרו על אותה פינה למעלה.",
     "Tip the top corner away from the camera until the underside faces the camera. The corner that was at the back should now point straight up.": "הטו את הפינה העליונה הרחק מהמצלמה עד שהצד התחתון יפנה למצלמה. הפינה שהייתה מאחור צריכה עכשיו להצביע ישר למעלה.",
-    "Right section, clockwise": "החתך הימני, עם כיוון השעון",
-    "Right section, half turn": "החתך הימני, חצי סיבוב",
-    "Right section, counter-clockwise": "החתך הימני, נגד כיוון השעון",
-    "Left section, clockwise": "החתך השמאלי, עם כיוון השעון",
-    "Left section, half turn": "החתך השמאלי, חצי סיבוב",
-    "Left section, counter-clockwise": "החתך השמאלי, נגד כיוון השעון",
-    "Top section, clockwise": "החתך העליון, עם כיוון השעון",
-    "Top section, half turn": "החתך העליון, חצי סיבוב",
-    "Top section, counter-clockwise": "החתך העליון, נגד כיוון השעון",
-    "Bottom section, clockwise": "החתך התחתון, עם כיוון השעון",
-    "Bottom section, half turn": "החתך התחתון, חצי סיבוב",
-    "Bottom section, counter-clockwise": "החתך התחתון, נגד כיוון השעון",
-    "Front section, clockwise": "החתך הקדמי, עם כיוון השעון",
-    "Front section, half turn": "החתך הקדמי, חצי סיבוב",
-    "Front section, counter-clockwise": "החתך הקדמי, נגד כיוון השעון",
-    "Back section, clockwise": "החתך האחורי, עם כיוון השעון",
-    "Back section, half turn": "החתך האחורי, חצי סיבוב",
-    "Back section, counter-clockwise": "החתך האחורי, נגד כיוון השעון"
+    "Turn the half around the top-right edge a quarter turn clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "סובב את החצי שסביב הקצה העליון־ימני רבע סיבוב עם כיוון השעון, במבט ישר אל הקצה. החצי הזוהר זז; החצי השני נשאר במקום.",
+    "Turn the half around the top-right edge a quarter turn counter-clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "סובב את החצי שסביב הקצה העליון־ימני רבע סיבוב נגד כיוון השעון, במבט ישר אל הקצה. החצי הזוהר זז; החצי השני נשאר במקום.",
+    "Turn the half around the top-right edge a half turn (180°). The glowing half moves; the other half stays still.": "סובב את החצי שסביב הקצה העליון־ימני חצי סיבוב (180°). החצי הזוהר זז; החצי השני נשאר במקום.",
+    "Turn the half around the back-left edge a quarter turn clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "סובב את החצי שסביב הקצה האחורי־שמאלי רבע סיבוב עם כיוון השעון, במבט ישר אל הקצה. החצי הזוהר זז; החצי השני נשאר במקום.",
+    "Turn the half around the back-left edge a quarter turn counter-clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "סובב את החצי שסביב הקצה האחורי־שמאלי רבע סיבוב נגד כיוון השעון, במבט ישר אל הקצה. החצי הזוהר זז; החצי השני נשאר במקום.",
+    "Turn the half around the back-left edge a half turn (180°). The glowing half moves; the other half stays still.": "סובב את החצי שסביב הקצה האחורי־שמאלי חצי סיבוב (180°). החצי הזוהר זז; החצי השני נשאר במקום.",
+    "Turn the half around the top-back edge a quarter turn clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "סובב את החצי שסביב הקצה העליון־אחורי רבע סיבוב עם כיוון השעון, במבט ישר אל הקצה. החצי הזוהר זז; החצי השני נשאר במקום.",
+    "Turn the half around the top-back edge a quarter turn counter-clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "סובב את החצי שסביב הקצה העליון־אחורי רבע סיבוב נגד כיוון השעון, במבט ישר אל הקצה. החצי הזוהר זז; החצי השני נשאר במקום.",
+    "Turn the half around the top-back edge a half turn (180°). The glowing half moves; the other half stays still.": "סובב את החצי שסביב הקצה העליון־אחורי חצי סיבוב (180°). החצי הזוהר זז; החצי השני נשאר במקום.",
+    "Turn the half around the bottom edge a quarter turn clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "סובב את החצי שסביב הקצה התחתון רבע סיבוב עם כיוון השעון, במבט ישר אל הקצה. החצי הזוהר זז; החצי השני נשאר במקום.",
+    "Turn the half around the bottom edge a quarter turn counter-clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "סובב את החצי שסביב הקצה התחתון רבע סיבוב נגד כיוון השעון, במבט ישר אל הקצה. החצי הזוהר זז; החצי השני נשאר במקום.",
+    "Turn the half around the bottom edge a half turn (180°). The glowing half moves; the other half stays still.": "סובב את החצי שסביב הקצה התחתון חצי סיבוב (180°). החצי הזוהר זז; החצי השני נשאר במקום.",
+    "Turn the half around the top-left edge a quarter turn clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "סובב את החצי שסביב הקצה העליון־שמאלי רבע סיבוב עם כיוון השעון, במבט ישר אל הקצה. החצי הזוהר זז; החצי השני נשאר במקום.",
+    "Turn the half around the top-left edge a quarter turn counter-clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "סובב את החצי שסביב הקצה העליון־שמאלי רבע סיבוב נגד כיוון השעון, במבט ישר אל הקצה. החצי הזוהר זז; החצי השני נשאר במקום.",
+    "Turn the half around the top-left edge a half turn (180°). The glowing half moves; the other half stays still.": "סובב את החצי שסביב הקצה העליון־שמאלי חצי סיבוב (180°). החצי הזוהר זז; החצי השני נשאר במקום.",
+    "Turn the half around the back-right edge a quarter turn clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "סובב את החצי שסביב הקצה האחורי־ימני רבע סיבוב עם כיוון השעון, במבט ישר אל הקצה. החצי הזוהר זז; החצי השני נשאר במקום.",
+    "Turn the half around the back-right edge a quarter turn counter-clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "סובב את החצי שסביב הקצה האחורי־ימני רבע סיבוב נגד כיוון השעון, במבט ישר אל הקצה. החצי הזוהר זז; החצי השני נשאר במקום.",
+    "Turn the half around the back-right edge a half turn (180°). The glowing half moves; the other half stays still.": "סובב את החצי שסביב הקצה האחורי־ימני חצי סיבוב (180°). החצי הזוהר זז; החצי השני נשאר במקום.",
+    "top-right": "עליון־ימני",
+    "back-left": "אחורי־שמאלי",
+    "top-back": "עליון־אחורי",
+    "top-left": "עליון־שמאלי",
+    "back-right": "אחורי־ימני",
+    "Halves (one edge each)": "חצאים (קצה לכל אחד)",
+    "Each button turns one whole half around its edge. The glowing half is the one that moves.": "כל כפתור מסובב חצי שלם סביב הקצה שלו. החצי הזוהר הוא זה שזז.",
+    "Drag a triangle or square: the glowing half is the one that will turn. Drag the background to look around.": "גרור משולש או ריבוע: החצי הזוהר הוא זה שיסתובב. גרור את הרקע כדי להסתכל מסביב."
   };
 
   // src/lang/ar.json
@@ -16438,7 +16533,6 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "Keep the same side on top. Do not turn a layer, turn the whole cube.": "حافظ على نفس الجانب في الأعلى. لا تدير طبقة، أدر المكعب كله.",
     "Turn the whole cube to your left, so the side that was on your left now faces the camera.": "أدر المكعب كله إلى يسارك، بحيث يواجه الجانب الذي كان على يسارك الكاميرا الآن.",
     Pyramorphix: "بيرامورفيكس",
-    Sections: "الأقسام",
     "Copy your Pyramorphix: first turn it back into a pyramid shape. Then pick a colour and click stickers on the 3D model or on the map, holding it with one corner pointing up and one face to the front.": "انسخ البيرامورفيكس الخاص بك: أعده أولًا إلى شكل الهرم. ثم اختر لونًا وانقر على الملصقات في النموذج ثلاثي الأبعاد أو على الخريطة، ممسكًا به بزاوية واحدة لأعلى ووجه واحد للأمام.",
     "That painting is not a real Pyramorphix position.": "هذا التلوين ليس وضعًا حقيقيًا للبيرامورفيكس.",
     "The shortest possible route. The Pyramorphix has 136,080 positions, and no position needs more than 9 turns.": "أقصر طريق ممكن. للبيرامورفيكس 136,080 وضعًا، ولا يحتاج أي وضع إلى أكثر من 9 لفات.",
@@ -16446,24 +16540,32 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "Turn the whole puzzle to your left by a third of a turn, so the side that was on your left now faces the camera. Keep the same corner pointing up.": "أدر اللغز كله إلى يسارك بمقدار ثلث لفة، حتى يواجه الجانب الذي كان على يسارك الكاميرا الآن. أبقِ الزاوية نفسها لأعلى.",
     "Turn the whole puzzle to your left by another third of a turn, so the last side face now faces the camera. Keep the same corner pointing up.": "أدر اللغز كله إلى يسارك ثلث لفة آخر، حتى يواجه الوجه الجانبي الأخير الكاميرا الآن. أبقِ الزاوية نفسها لأعلى.",
     "Tip the top corner away from the camera until the underside faces the camera. The corner that was at the back should now point straight up.": "أمل الزاوية العلوية بعيدًا عن الكاميرا حتى يواجه الجانب السفلي الكاميرا. يجب أن تشير الزاوية التي كانت في الخلف الآن لأعلى مباشرة.",
-    "Right section, clockwise": "القسم الأيمن، باتجاه عقارب الساعة",
-    "Right section, half turn": "القسم الأيمن، نصف دورة",
-    "Right section, counter-clockwise": "القسم الأيمن، عكس اتجاه عقارب الساعة",
-    "Left section, clockwise": "القسم الأيسر، باتجاه عقارب الساعة",
-    "Left section, half turn": "القسم الأيسر، نصف دورة",
-    "Left section, counter-clockwise": "القسم الأيسر، عكس اتجاه عقارب الساعة",
-    "Top section, clockwise": "القسم العلوي، باتجاه عقارب الساعة",
-    "Top section, half turn": "القسم العلوي، نصف دورة",
-    "Top section, counter-clockwise": "القسم العلوي، عكس اتجاه عقارب الساعة",
-    "Bottom section, clockwise": "القسم السفلي، باتجاه عقارب الساعة",
-    "Bottom section, half turn": "القسم السفلي، نصف دورة",
-    "Bottom section, counter-clockwise": "القسم السفلي، عكس اتجاه عقارب الساعة",
-    "Front section, clockwise": "القسم الأمامي، باتجاه عقارب الساعة",
-    "Front section, half turn": "القسم الأمامي، نصف دورة",
-    "Front section, counter-clockwise": "القسم الأمامي، عكس اتجاه عقارب الساعة",
-    "Back section, clockwise": "القسم الخلفي، باتجاه عقارب الساعة",
-    "Back section, half turn": "القسم الخلفي، نصف دورة",
-    "Back section, counter-clockwise": "القسم الخلفي، عكس اتجاه عقارب الساعة"
+    "Turn the half around the top-right edge a quarter turn clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "أدر النصف حول الحافة العلوية اليمنى ربع دورة باتجاه عقارب الساعة، بالنظر مباشرة إلى تلك الحافة. النصف المتوهج يتحرك؛ والنصف الآخر يبقى ثابتًا.",
+    "Turn the half around the top-right edge a quarter turn counter-clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "أدر النصف حول الحافة العلوية اليمنى ربع دورة عكس اتجاه عقارب الساعة، بالنظر مباشرة إلى تلك الحافة. النصف المتوهج يتحرك؛ والنصف الآخر يبقى ثابتًا.",
+    "Turn the half around the top-right edge a half turn (180°). The glowing half moves; the other half stays still.": "أدر النصف حول الحافة العلوية اليمنى نصف دورة (180°). النصف المتوهج يتحرك؛ والنصف الآخر يبقى ثابتًا.",
+    "Turn the half around the back-left edge a quarter turn clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "أدر النصف حول الحافة الخلفية اليسرى ربع دورة باتجاه عقارب الساعة، بالنظر مباشرة إلى تلك الحافة. النصف المتوهج يتحرك؛ والنصف الآخر يبقى ثابتًا.",
+    "Turn the half around the back-left edge a quarter turn counter-clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "أدر النصف حول الحافة الخلفية اليسرى ربع دورة عكس اتجاه عقارب الساعة، بالنظر مباشرة إلى تلك الحافة. النصف المتوهج يتحرك؛ والنصف الآخر يبقى ثابتًا.",
+    "Turn the half around the back-left edge a half turn (180°). The glowing half moves; the other half stays still.": "أدر النصف حول الحافة الخلفية اليسرى نصف دورة (180°). النصف المتوهج يتحرك؛ والنصف الآخر يبقى ثابتًا.",
+    "Turn the half around the top-back edge a quarter turn clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "أدر النصف حول الحافة العلوية الخلفية ربع دورة باتجاه عقارب الساعة، بالنظر مباشرة إلى تلك الحافة. النصف المتوهج يتحرك؛ والنصف الآخر يبقى ثابتًا.",
+    "Turn the half around the top-back edge a quarter turn counter-clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "أدر النصف حول الحافة العلوية الخلفية ربع دورة عكس اتجاه عقارب الساعة، بالنظر مباشرة إلى تلك الحافة. النصف المتوهج يتحرك؛ والنصف الآخر يبقى ثابتًا.",
+    "Turn the half around the top-back edge a half turn (180°). The glowing half moves; the other half stays still.": "أدر النصف حول الحافة العلوية الخلفية نصف دورة (180°). النصف المتوهج يتحرك؛ والنصف الآخر يبقى ثابتًا.",
+    "Turn the half around the bottom edge a quarter turn clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "أدر النصف حول الحافة السفلية ربع دورة باتجاه عقارب الساعة، بالنظر مباشرة إلى تلك الحافة. النصف المتوهج يتحرك؛ والنصف الآخر يبقى ثابتًا.",
+    "Turn the half around the bottom edge a quarter turn counter-clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "أدر النصف حول الحافة السفلية ربع دورة عكس اتجاه عقارب الساعة، بالنظر مباشرة إلى تلك الحافة. النصف المتوهج يتحرك؛ والنصف الآخر يبقى ثابتًا.",
+    "Turn the half around the bottom edge a half turn (180°). The glowing half moves; the other half stays still.": "أدر النصف حول الحافة السفلية نصف دورة (180°). النصف المتوهج يتحرك؛ والنصف الآخر يبقى ثابتًا.",
+    "Turn the half around the top-left edge a quarter turn clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "أدر النصف حول الحافة العلوية اليسرى ربع دورة باتجاه عقارب الساعة، بالنظر مباشرة إلى تلك الحافة. النصف المتوهج يتحرك؛ والنصف الآخر يبقى ثابتًا.",
+    "Turn the half around the top-left edge a quarter turn counter-clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "أدر النصف حول الحافة العلوية اليسرى ربع دورة عكس اتجاه عقارب الساعة، بالنظر مباشرة إلى تلك الحافة. النصف المتوهج يتحرك؛ والنصف الآخر يبقى ثابتًا.",
+    "Turn the half around the top-left edge a half turn (180°). The glowing half moves; the other half stays still.": "أدر النصف حول الحافة العلوية اليسرى نصف دورة (180°). النصف المتوهج يتحرك؛ والنصف الآخر يبقى ثابتًا.",
+    "Turn the half around the back-right edge a quarter turn clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "أدر النصف حول الحافة الخلفية اليمنى ربع دورة باتجاه عقارب الساعة، بالنظر مباشرة إلى تلك الحافة. النصف المتوهج يتحرك؛ والنصف الآخر يبقى ثابتًا.",
+    "Turn the half around the back-right edge a quarter turn counter-clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "أدر النصف حول الحافة الخلفية اليمنى ربع دورة عكس اتجاه عقارب الساعة، بالنظر مباشرة إلى تلك الحافة. النصف المتوهج يتحرك؛ والنصف الآخر يبقى ثابتًا.",
+    "Turn the half around the back-right edge a half turn (180°). The glowing half moves; the other half stays still.": "أدر النصف حول الحافة الخلفية اليمنى نصف دورة (180°). النصف المتوهج يتحرك؛ والنصف الآخر يبقى ثابتًا.",
+    "top-right": "علوي أيمن",
+    "back-left": "خلفي أيسر",
+    "top-back": "علوي خلفي",
+    "top-left": "علوي أيسر",
+    "back-right": "خلفي أيمن",
+    "Halves (one edge each)": "الأنصاف (حافة لكل واحد)",
+    "Each button turns one whole half around its edge. The glowing half is the one that moves.": "كل زر يدير نصفًا كاملًا حول حافته. النصف المتوهج هو الذي يتحرك.",
+    "Drag a triangle or square: the glowing half is the one that will turn. Drag the background to look around.": "اسحب مثلثًا أو مربعًا: النصف المتوهج هو الذي سيدور. اسحب الخلفية للنظر حولك."
   };
 
   // src/lang/es.json
@@ -17276,7 +17378,6 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "Keep the same side on top. Do not turn a layer, turn the whole cube.": "Mantén el mismo lado arriba. No gires una capa, gira todo el cubo.",
     "Turn the whole cube to your left, so the side that was on your left now faces the camera.": "Gira todo el cubo a tu izquierda, para que el lado que estaba a tu izquierda mire ahora a la cámara.",
     Pyramorphix: "Pyramorphix",
-    Sections: "Secciones",
     "Copy your Pyramorphix: first turn it back into a pyramid shape. Then pick a colour and click stickers on the 3D model or on the map, holding it with one corner pointing up and one face to the front.": "Copia tu Pyramorphix: primero vuelve a darle forma de pirámide. Después elige un color y haz clic en las pegatinas del modelo 3D o del mapa, sosteniéndolo con una esquina hacia arriba y una cara al frente.",
     "That painting is not a real Pyramorphix position.": "Esa pintura no es una posición real del Pyramorphix.",
     "The shortest possible route. The Pyramorphix has 136,080 positions, and no position needs more than 9 turns.": "La ruta más corta posible. El Pyramorphix tiene 136.080 posiciones y ninguna necesita más de 9 giros.",
@@ -17284,24 +17385,32 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "Turn the whole puzzle to your left by a third of a turn, so the side that was on your left now faces the camera. Keep the same corner pointing up.": "Gira todo el rompecabezas a tu izquierda un tercio de vuelta, para que el lado que estaba a tu izquierda mire ahora a la cámara. Mantén la misma esquina hacia arriba.",
     "Turn the whole puzzle to your left by another third of a turn, so the last side face now faces the camera. Keep the same corner pointing up.": "Gira todo el rompecabezas a tu izquierda otro tercio de vuelta, para que la última cara lateral mire ahora a la cámara. Mantén la misma esquina hacia arriba.",
     "Tip the top corner away from the camera until the underside faces the camera. The corner that was at the back should now point straight up.": "Inclina la esquina superior lejos de la cámara hasta que la parte inferior mire a la cámara. La esquina que estaba atrás debe apuntar ahora hacia arriba.",
-    "Right section, clockwise": "Sección derecha, en sentido horario",
-    "Right section, half turn": "Sección derecha, media vuelta",
-    "Right section, counter-clockwise": "Sección derecha, en sentido antihorario",
-    "Left section, clockwise": "Sección izquierda, en sentido horario",
-    "Left section, half turn": "Sección izquierda, media vuelta",
-    "Left section, counter-clockwise": "Sección izquierda, en sentido antihorario",
-    "Top section, clockwise": "Sección superior, en sentido horario",
-    "Top section, half turn": "Sección superior, media vuelta",
-    "Top section, counter-clockwise": "Sección superior, en sentido antihorario",
-    "Bottom section, clockwise": "Sección inferior, en sentido horario",
-    "Bottom section, half turn": "Sección inferior, media vuelta",
-    "Bottom section, counter-clockwise": "Sección inferior, en sentido antihorario",
-    "Front section, clockwise": "Sección delantera, en sentido horario",
-    "Front section, half turn": "Sección delantera, media vuelta",
-    "Front section, counter-clockwise": "Sección delantera, en sentido antihorario",
-    "Back section, clockwise": "Sección trasera, en sentido horario",
-    "Back section, half turn": "Sección trasera, media vuelta",
-    "Back section, counter-clockwise": "Sección trasera, en sentido antihorario"
+    "Turn the half around the top-right edge a quarter turn clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Gira la mitad alrededor del borde superior derecho un cuarto de vuelta en sentido horario, mirando directamente a ese borde. La mitad brillante se mueve; la otra mitad se queda quieta.",
+    "Turn the half around the top-right edge a quarter turn counter-clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Gira la mitad alrededor del borde superior derecho un cuarto de vuelta en sentido antihorario, mirando directamente a ese borde. La mitad brillante se mueve; la otra mitad se queda quieta.",
+    "Turn the half around the top-right edge a half turn (180°). The glowing half moves; the other half stays still.": "Gira la mitad alrededor del borde superior derecho media vuelta (180°). La mitad brillante se mueve; la otra mitad se queda quieta.",
+    "Turn the half around the back-left edge a quarter turn clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Gira la mitad alrededor del borde trasero izquierdo un cuarto de vuelta en sentido horario, mirando directamente a ese borde. La mitad brillante se mueve; la otra mitad se queda quieta.",
+    "Turn the half around the back-left edge a quarter turn counter-clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Gira la mitad alrededor del borde trasero izquierdo un cuarto de vuelta en sentido antihorario, mirando directamente a ese borde. La mitad brillante se mueve; la otra mitad se queda quieta.",
+    "Turn the half around the back-left edge a half turn (180°). The glowing half moves; the other half stays still.": "Gira la mitad alrededor del borde trasero izquierdo media vuelta (180°). La mitad brillante se mueve; la otra mitad se queda quieta.",
+    "Turn the half around the top-back edge a quarter turn clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Gira la mitad alrededor del borde superior trasero un cuarto de vuelta en sentido horario, mirando directamente a ese borde. La mitad brillante se mueve; la otra mitad se queda quieta.",
+    "Turn the half around the top-back edge a quarter turn counter-clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Gira la mitad alrededor del borde superior trasero un cuarto de vuelta en sentido antihorario, mirando directamente a ese borde. La mitad brillante se mueve; la otra mitad se queda quieta.",
+    "Turn the half around the top-back edge a half turn (180°). The glowing half moves; the other half stays still.": "Gira la mitad alrededor del borde superior trasero media vuelta (180°). La mitad brillante se mueve; la otra mitad se queda quieta.",
+    "Turn the half around the bottom edge a quarter turn clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Gira la mitad alrededor del borde inferior un cuarto de vuelta en sentido horario, mirando directamente a ese borde. La mitad brillante se mueve; la otra mitad se queda quieta.",
+    "Turn the half around the bottom edge a quarter turn counter-clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Gira la mitad alrededor del borde inferior un cuarto de vuelta en sentido antihorario, mirando directamente a ese borde. La mitad brillante se mueve; la otra mitad se queda quieta.",
+    "Turn the half around the bottom edge a half turn (180°). The glowing half moves; the other half stays still.": "Gira la mitad alrededor del borde inferior media vuelta (180°). La mitad brillante se mueve; la otra mitad se queda quieta.",
+    "Turn the half around the top-left edge a quarter turn clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Gira la mitad alrededor del borde superior izquierdo un cuarto de vuelta en sentido horario, mirando directamente a ese borde. La mitad brillante se mueve; la otra mitad se queda quieta.",
+    "Turn the half around the top-left edge a quarter turn counter-clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Gira la mitad alrededor del borde superior izquierdo un cuarto de vuelta en sentido antihorario, mirando directamente a ese borde. La mitad brillante se mueve; la otra mitad se queda quieta.",
+    "Turn the half around the top-left edge a half turn (180°). The glowing half moves; the other half stays still.": "Gira la mitad alrededor del borde superior izquierdo media vuelta (180°). La mitad brillante se mueve; la otra mitad se queda quieta.",
+    "Turn the half around the back-right edge a quarter turn clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Gira la mitad alrededor del borde trasero derecho un cuarto de vuelta en sentido horario, mirando directamente a ese borde. La mitad brillante se mueve; la otra mitad se queda quieta.",
+    "Turn the half around the back-right edge a quarter turn counter-clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Gira la mitad alrededor del borde trasero derecho un cuarto de vuelta en sentido antihorario, mirando directamente a ese borde. La mitad brillante se mueve; la otra mitad se queda quieta.",
+    "Turn the half around the back-right edge a half turn (180°). The glowing half moves; the other half stays still.": "Gira la mitad alrededor del borde trasero derecho media vuelta (180°). La mitad brillante se mueve; la otra mitad se queda quieta.",
+    "top-right": "arriba-derecha",
+    "back-left": "atrás-izquierda",
+    "top-back": "arriba-atrás",
+    "top-left": "arriba-izquierda",
+    "back-right": "atrás-derecha",
+    "Halves (one edge each)": "Mitades (un borde cada una)",
+    "Each button turns one whole half around its edge. The glowing half is the one that moves.": "Cada botón gira una mitad entera alrededor de su borde. La mitad brillante es la que se mueve.",
+    "Drag a triangle or square: the glowing half is the one that will turn. Drag the background to look around.": "Arrastra un triángulo o un cuadrado: la mitad brillante es la que girará. Arrastra el fondo para mirar alrededor."
   };
 
   // src/lang/fr.json
@@ -18114,7 +18223,6 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "Keep the same side on top. Do not turn a layer, turn the whole cube.": "Gardez le même côté en haut. Ne tournez pas une couche, tournez tout le cube.",
     "Turn the whole cube to your left, so the side that was on your left now faces the camera.": "Tournez tout le cube vers votre gauche, pour que le côté qui était à votre gauche fasse maintenant face à la caméra.",
     Pyramorphix: "Pyramorphix",
-    Sections: "Sections",
     "Copy your Pyramorphix: first turn it back into a pyramid shape. Then pick a colour and click stickers on the 3D model or on the map, holding it with one corner pointing up and one face to the front.": "Copiez votre Pyramorphix : remettez-le d'abord en forme de pyramide. Puis choisissez une couleur et cliquez sur les autocollants du modèle 3D ou de la carte, en le tenant avec un coin vers le haut et une face devant.",
     "That painting is not a real Pyramorphix position.": "Cette peinture n'est pas une position réelle du Pyramorphix.",
     "The shortest possible route. The Pyramorphix has 136,080 positions, and no position needs more than 9 turns.": "Le chemin le plus court possible. Le Pyramorphix a 136 080 positions et aucune n'a besoin de plus de 9 tours.",
@@ -18122,24 +18230,32 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "Turn the whole puzzle to your left by a third of a turn, so the side that was on your left now faces the camera. Keep the same corner pointing up.": "Tournez tout le puzzle vers votre gauche d'un tiers de tour, pour que le côté qui était à votre gauche fasse maintenant face à la caméra. Gardez le même coin vers le haut.",
     "Turn the whole puzzle to your left by another third of a turn, so the last side face now faces the camera. Keep the same corner pointing up.": "Tournez tout le puzzle vers votre gauche d'un autre tiers de tour, pour que la dernière face latérale fasse maintenant face à la caméra. Gardez le même coin vers le haut.",
     "Tip the top corner away from the camera until the underside faces the camera. The corner that was at the back should now point straight up.": "Basculez le coin supérieur loin de la caméra jusqu'à ce que le dessous fasse face à la caméra. Le coin qui était derrière doit maintenant pointer vers le haut.",
-    "Right section, clockwise": "Section droite, sens horaire",
-    "Right section, half turn": "Section droite, demi-tour",
-    "Right section, counter-clockwise": "Section droite, sens antihoraire",
-    "Left section, clockwise": "Section gauche, sens horaire",
-    "Left section, half turn": "Section gauche, demi-tour",
-    "Left section, counter-clockwise": "Section gauche, sens antihoraire",
-    "Top section, clockwise": "Section supérieure, sens horaire",
-    "Top section, half turn": "Section supérieure, demi-tour",
-    "Top section, counter-clockwise": "Section supérieure, sens antihoraire",
-    "Bottom section, clockwise": "Section inférieure, sens horaire",
-    "Bottom section, half turn": "Section inférieure, demi-tour",
-    "Bottom section, counter-clockwise": "Section inférieure, sens antihoraire",
-    "Front section, clockwise": "Section avant, sens horaire",
-    "Front section, half turn": "Section avant, demi-tour",
-    "Front section, counter-clockwise": "Section avant, sens antihoraire",
-    "Back section, clockwise": "Section arrière, sens horaire",
-    "Back section, half turn": "Section arrière, demi-tour",
-    "Back section, counter-clockwise": "Section arrière, sens antihoraire"
+    "Turn the half around the top-right edge a quarter turn clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Tournez la moitié autour de l'arête haut-droite d'un quart de tour dans le sens horaire, en regardant cette arête en face. La moitié lumineuse bouge ; l'autre moitié reste immobile.",
+    "Turn the half around the top-right edge a quarter turn counter-clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Tournez la moitié autour de l'arête haut-droite d'un quart de tour dans le sens antihoraire, en regardant cette arête en face. La moitié lumineuse bouge ; l'autre moitié reste immobile.",
+    "Turn the half around the top-right edge a half turn (180°). The glowing half moves; the other half stays still.": "Tournez la moitié autour de l'arête haut-droite d'un demi-tour (180°). La moitié lumineuse bouge ; l'autre moitié reste immobile.",
+    "Turn the half around the back-left edge a quarter turn clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Tournez la moitié autour de l'arête arrière-gauche d'un quart de tour dans le sens horaire, en regardant cette arête en face. La moitié lumineuse bouge ; l'autre moitié reste immobile.",
+    "Turn the half around the back-left edge a quarter turn counter-clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Tournez la moitié autour de l'arête arrière-gauche d'un quart de tour dans le sens antihoraire, en regardant cette arête en face. La moitié lumineuse bouge ; l'autre moitié reste immobile.",
+    "Turn the half around the back-left edge a half turn (180°). The glowing half moves; the other half stays still.": "Tournez la moitié autour de l'arête arrière-gauche d'un demi-tour (180°). La moitié lumineuse bouge ; l'autre moitié reste immobile.",
+    "Turn the half around the top-back edge a quarter turn clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Tournez la moitié autour de l'arête haut-arrière d'un quart de tour dans le sens horaire, en regardant cette arête en face. La moitié lumineuse bouge ; l'autre moitié reste immobile.",
+    "Turn the half around the top-back edge a quarter turn counter-clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Tournez la moitié autour de l'arête haut-arrière d'un quart de tour dans le sens antihoraire, en regardant cette arête en face. La moitié lumineuse bouge ; l'autre moitié reste immobile.",
+    "Turn the half around the top-back edge a half turn (180°). The glowing half moves; the other half stays still.": "Tournez la moitié autour de l'arête haut-arrière d'un demi-tour (180°). La moitié lumineuse bouge ; l'autre moitié reste immobile.",
+    "Turn the half around the bottom edge a quarter turn clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Tournez la moitié autour de l'arête du bas d'un quart de tour dans le sens horaire, en regardant cette arête en face. La moitié lumineuse bouge ; l'autre moitié reste immobile.",
+    "Turn the half around the bottom edge a quarter turn counter-clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Tournez la moitié autour de l'arête du bas d'un quart de tour dans le sens antihoraire, en regardant cette arête en face. La moitié lumineuse bouge ; l'autre moitié reste immobile.",
+    "Turn the half around the bottom edge a half turn (180°). The glowing half moves; the other half stays still.": "Tournez la moitié autour de l'arête du bas d'un demi-tour (180°). La moitié lumineuse bouge ; l'autre moitié reste immobile.",
+    "Turn the half around the top-left edge a quarter turn clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Tournez la moitié autour de l'arête haut-gauche d'un quart de tour dans le sens horaire, en regardant cette arête en face. La moitié lumineuse bouge ; l'autre moitié reste immobile.",
+    "Turn the half around the top-left edge a quarter turn counter-clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Tournez la moitié autour de l'arête haut-gauche d'un quart de tour dans le sens antihoraire, en regardant cette arête en face. La moitié lumineuse bouge ; l'autre moitié reste immobile.",
+    "Turn the half around the top-left edge a half turn (180°). The glowing half moves; the other half stays still.": "Tournez la moitié autour de l'arête haut-gauche d'un demi-tour (180°). La moitié lumineuse bouge ; l'autre moitié reste immobile.",
+    "Turn the half around the back-right edge a quarter turn clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Tournez la moitié autour de l'arête arrière-droite d'un quart de tour dans le sens horaire, en regardant cette arête en face. La moitié lumineuse bouge ; l'autre moitié reste immobile.",
+    "Turn the half around the back-right edge a quarter turn counter-clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Tournez la moitié autour de l'arête arrière-droite d'un quart de tour dans le sens antihoraire, en regardant cette arête en face. La moitié lumineuse bouge ; l'autre moitié reste immobile.",
+    "Turn the half around the back-right edge a half turn (180°). The glowing half moves; the other half stays still.": "Tournez la moitié autour de l'arête arrière-droite d'un demi-tour (180°). La moitié lumineuse bouge ; l'autre moitié reste immobile.",
+    "top-right": "haut-droite",
+    "back-left": "arrière-gauche",
+    "top-back": "haut-arrière",
+    "top-left": "haut-gauche",
+    "back-right": "arrière-droite",
+    "Halves (one edge each)": "Moitiés (une arête chacune)",
+    "Each button turns one whole half around its edge. The glowing half is the one that moves.": "Chaque bouton tourne une moitié entière autour de son arête. La moitié lumineuse est celle qui bouge.",
+    "Drag a triangle or square: the glowing half is the one that will turn. Drag the background to look around.": "Faites glisser un triangle ou un carré : la moitié lumineuse est celle qui tournera. Faites glisser le fond pour regarder autour."
   };
 
   // src/lang/de.json
@@ -18952,7 +19068,6 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "Keep the same side on top. Do not turn a layer, turn the whole cube.": "Behalte dieselbe Seite oben. Drehe keine Ebene, drehe den ganzen Würfel.",
     "Turn the whole cube to your left, so the side that was on your left now faces the camera.": "Drehe den ganzen Würfel nach links, sodass die Seite, die links war, jetzt zur Kamera zeigt.",
     Pyramorphix: "Pyramorphix",
-    Sections: "Schnitte",
     "Copy your Pyramorphix: first turn it back into a pyramid shape. Then pick a colour and click stickers on the 3D model or on the map, holding it with one corner pointing up and one face to the front.": "Kopiere deinen Pyramorphix: Bringe ihn zuerst wieder in Pyramidenform. Wähle dann eine Farbe und klicke auf Aufkleber im 3D-Modell oder auf der Karte, mit einer Ecke nach oben und einer Fläche nach vorne.",
     "That painting is not a real Pyramorphix position.": "Diese Bemalung ist keine echte Pyramorphix-Position.",
     "The shortest possible route. The Pyramorphix has 136,080 positions, and no position needs more than 9 turns.": "Der kürzeste mögliche Weg. Der Pyramorphix hat 136.080 Positionen und keine braucht mehr als 9 Drehungen.",
@@ -18960,24 +19075,32 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "Turn the whole puzzle to your left by a third of a turn, so the side that was on your left now faces the camera. Keep the same corner pointing up.": "Drehe das ganze Puzzle um eine Dritteldrehung nach links, sodass die Seite, die links war, jetzt zur Kamera zeigt. Halte dieselbe Ecke nach oben.",
     "Turn the whole puzzle to your left by another third of a turn, so the last side face now faces the camera. Keep the same corner pointing up.": "Drehe das ganze Puzzle um eine weitere Dritteldrehung nach links, sodass die letzte Seitenfläche jetzt zur Kamera zeigt. Halte dieselbe Ecke nach oben.",
     "Tip the top corner away from the camera until the underside faces the camera. The corner that was at the back should now point straight up.": "Kippe die obere Ecke von der Kamera weg, bis die Unterseite zur Kamera zeigt. Die Ecke, die hinten war, sollte jetzt gerade nach oben zeigen.",
-    "Right section, clockwise": "Rechter Schnitt, im Uhrzeigersinn",
-    "Right section, half turn": "Rechter Schnitt, halbe Drehung",
-    "Right section, counter-clockwise": "Rechter Schnitt, gegen den Uhrzeigersinn",
-    "Left section, clockwise": "Linker Schnitt, im Uhrzeigersinn",
-    "Left section, half turn": "Linker Schnitt, halbe Drehung",
-    "Left section, counter-clockwise": "Linker Schnitt, gegen den Uhrzeigersinn",
-    "Top section, clockwise": "Oberer Schnitt, im Uhrzeigersinn",
-    "Top section, half turn": "Oberer Schnitt, halbe Drehung",
-    "Top section, counter-clockwise": "Oberer Schnitt, gegen den Uhrzeigersinn",
-    "Bottom section, clockwise": "Unterer Schnitt, im Uhrzeigersinn",
-    "Bottom section, half turn": "Unterer Schnitt, halbe Drehung",
-    "Bottom section, counter-clockwise": "Unterer Schnitt, gegen den Uhrzeigersinn",
-    "Front section, clockwise": "Vorderer Schnitt, im Uhrzeigersinn",
-    "Front section, half turn": "Vorderer Schnitt, halbe Drehung",
-    "Front section, counter-clockwise": "Vorderer Schnitt, gegen den Uhrzeigersinn",
-    "Back section, clockwise": "Hinterer Schnitt, im Uhrzeigersinn",
-    "Back section, half turn": "Hinterer Schnitt, halbe Drehung",
-    "Back section, counter-clockwise": "Hinterer Schnitt, gegen den Uhrzeigersinn"
+    "Turn the half around the top-right edge a quarter turn clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Drehe die Hälfte um die obere rechte Kante eine Vierteldrehung im Uhrzeigersinn, mit Blick direkt auf diese Kante. Die leuchtende Hälfte bewegt sich; die andere Hälfte bleibt still.",
+    "Turn the half around the top-right edge a quarter turn counter-clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Drehe die Hälfte um die obere rechte Kante eine Vierteldrehung gegen den Uhrzeigersinn, mit Blick direkt auf diese Kante. Die leuchtende Hälfte bewegt sich; die andere Hälfte bleibt still.",
+    "Turn the half around the top-right edge a half turn (180°). The glowing half moves; the other half stays still.": "Drehe die Hälfte um die obere rechte Kante eine halbe Drehung (180°). Die leuchtende Hälfte bewegt sich; die andere Hälfte bleibt still.",
+    "Turn the half around the back-left edge a quarter turn clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Drehe die Hälfte um die hintere linke Kante eine Vierteldrehung im Uhrzeigersinn, mit Blick direkt auf diese Kante. Die leuchtende Hälfte bewegt sich; die andere Hälfte bleibt still.",
+    "Turn the half around the back-left edge a quarter turn counter-clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Drehe die Hälfte um die hintere linke Kante eine Vierteldrehung gegen den Uhrzeigersinn, mit Blick direkt auf diese Kante. Die leuchtende Hälfte bewegt sich; die andere Hälfte bleibt still.",
+    "Turn the half around the back-left edge a half turn (180°). The glowing half moves; the other half stays still.": "Drehe die Hälfte um die hintere linke Kante eine halbe Drehung (180°). Die leuchtende Hälfte bewegt sich; die andere Hälfte bleibt still.",
+    "Turn the half around the top-back edge a quarter turn clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Drehe die Hälfte um die obere hintere Kante eine Vierteldrehung im Uhrzeigersinn, mit Blick direkt auf diese Kante. Die leuchtende Hälfte bewegt sich; die andere Hälfte bleibt still.",
+    "Turn the half around the top-back edge a quarter turn counter-clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Drehe die Hälfte um die obere hintere Kante eine Vierteldrehung gegen den Uhrzeigersinn, mit Blick direkt auf diese Kante. Die leuchtende Hälfte bewegt sich; die andere Hälfte bleibt still.",
+    "Turn the half around the top-back edge a half turn (180°). The glowing half moves; the other half stays still.": "Drehe die Hälfte um die obere hintere Kante eine halbe Drehung (180°). Die leuchtende Hälfte bewegt sich; die andere Hälfte bleibt still.",
+    "Turn the half around the bottom edge a quarter turn clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Drehe die Hälfte um die untere Kante eine Vierteldrehung im Uhrzeigersinn, mit Blick direkt auf diese Kante. Die leuchtende Hälfte bewegt sich; die andere Hälfte bleibt still.",
+    "Turn the half around the bottom edge a quarter turn counter-clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Drehe die Hälfte um die untere Kante eine Vierteldrehung gegen den Uhrzeigersinn, mit Blick direkt auf diese Kante. Die leuchtende Hälfte bewegt sich; die andere Hälfte bleibt still.",
+    "Turn the half around the bottom edge a half turn (180°). The glowing half moves; the other half stays still.": "Drehe die Hälfte um die untere Kante eine halbe Drehung (180°). Die leuchtende Hälfte bewegt sich; die andere Hälfte bleibt still.",
+    "Turn the half around the top-left edge a quarter turn clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Drehe die Hälfte um die obere linke Kante eine Vierteldrehung im Uhrzeigersinn, mit Blick direkt auf diese Kante. Die leuchtende Hälfte bewegt sich; die andere Hälfte bleibt still.",
+    "Turn the half around the top-left edge a quarter turn counter-clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Drehe die Hälfte um die obere linke Kante eine Vierteldrehung gegen den Uhrzeigersinn, mit Blick direkt auf diese Kante. Die leuchtende Hälfte bewegt sich; die andere Hälfte bleibt still.",
+    "Turn the half around the top-left edge a half turn (180°). The glowing half moves; the other half stays still.": "Drehe die Hälfte um die obere linke Kante eine halbe Drehung (180°). Die leuchtende Hälfte bewegt sich; die andere Hälfte bleibt still.",
+    "Turn the half around the back-right edge a quarter turn clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Drehe die Hälfte um die hintere rechte Kante eine Vierteldrehung im Uhrzeigersinn, mit Blick direkt auf diese Kante. Die leuchtende Hälfte bewegt sich; die andere Hälfte bleibt still.",
+    "Turn the half around the back-right edge a quarter turn counter-clockwise, looking straight at that edge. The glowing half moves; the other half stays still.": "Drehe die Hälfte um die hintere rechte Kante eine Vierteldrehung gegen den Uhrzeigersinn, mit Blick direkt auf diese Kante. Die leuchtende Hälfte bewegt sich; die andere Hälfte bleibt still.",
+    "Turn the half around the back-right edge a half turn (180°). The glowing half moves; the other half stays still.": "Drehe die Hälfte um die hintere rechte Kante eine halbe Drehung (180°). Die leuchtende Hälfte bewegt sich; die andere Hälfte bleibt still.",
+    "top-right": "oben-rechts",
+    "back-left": "hinten-links",
+    "top-back": "oben-hinten",
+    "top-left": "oben-links",
+    "back-right": "hinten-rechts",
+    "Halves (one edge each)": "Hälften (je eine Kante)",
+    "Each button turns one whole half around its edge. The glowing half is the one that moves.": "Jeder Knopf dreht eine ganze Hälfte um ihre Kante. Die leuchtende Hälfte ist die, die sich bewegt.",
+    "Drag a triangle or square: the glowing half is the one that will turn. Drag the background to look around.": "Ziehe ein Dreieck oder Quadrat: Die leuchtende Hälfte ist die, die sich drehen wird. Ziehe den Hintergrund, um dich umzusehen."
   };
 
   // src/i18n.js
@@ -19898,7 +20021,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     audio.click();
   }
   function resetCaption() {
-    $("caption").textContent = DEFAULT_CAPTION[tab];
+    $("caption").textContent = ctx.P.duo && tab !== "setup" ? "Drag a triangle or square: the glowing half is the one that will turn. Drag the background to look around." : DEFAULT_CAPTION[tab];
     $("glyph").textContent = sizeName(ctx.P.N);
   }
   var miniSvg = null;
@@ -20456,7 +20579,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     5: [["Faces", "U D L R F B"], ["Wide", "Uw Dw Lw Rw Fw Bw"], ["Inner", "2U 2D 2L 2R 2F 2B"], ["Deep", "3Uw 3Dw 3Lw 3Rw 3Fw 3Bw"], ["Slices", "M E S"], ["Rotate", "x y z"]],
     6: [["Faces", "U D L R F B"], ["Wide", "Uw Dw Lw Rw Fw Bw"], ["Inner", "2U 2D 2L 2R 2F 2B"], ["Deep", "3Uw 3Dw 3Lw 3Rw 3Fw 3Bw"], ["Slices", "M E S"], ["Rotate", "x y z"]],
     [TOWER_N]: [["Ends", "U D"], ["Inner", "2U 2D"], ["Two layers", "Uw Dw"], ["Sides", "R L F B"], ["Rotate", "y x2 z2"]],
-    [DUO_N]: [["Sections", "R L U D F B"]]
+    [DUO_N]: [["Halves (one edge each)", "R L U D F B"]]
   };
   var QUICK_SEQS = {
     2: [["Sexy", "R U R' U'"], ["Sune", "R U R' U R U2 R'"], ["T-Perm", "R U R' U' R' F R2 U' R' U' R U R' F'"]],
@@ -20474,12 +20597,30 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     for (const [label, bases] of PAD_GROUPS[P4.N]) {
       const row = el("div", { class: "pad-group" }, el("span", {}, label));
       for (const b of bases.split(" ")) {
-        const attrs = { type: "button", title: P4.describe(b).replace(/, clockwise$/, ""), onclick: () => userMove(P4.tower && b.endsWith("2") ? b : b + padMod) };
+        const name = () => P4.tower && b.endsWith("2") ? b : b + padMod;
+        const attrs = { type: "button", title: P4.describe(name()), onclick: () => userMove(name()) };
         if (/^[UDLRFB]$/.test(b)) attrs["data-face"] = b;
-        row.append(el("button", attrs, b));
+        if (P4.duo) {
+          const show = () => {
+            if (view.previewMove) view.previewMove(name());
+            showMove(P4.MOVES[name()]);
+          };
+          const hide = () => {
+            if (view.previewMove) view.previewMove(null);
+          };
+          attrs.onmouseenter = show;
+          attrs.onfocus = show;
+          attrs.onpointerdown = show;
+          attrs.onmouseleave = hide;
+          attrs.onblur = hide;
+        }
+        const btn = el("button", attrs, b);
+        if (P4.duo && P4.shortLabel) btn.append(el("span", { class: "pad-sub" }, P4.shortLabel(b)));
+        row.append(btn);
       }
       pad.append(row);
     }
+    if (P4.duo) pad.append(el("p", { class: "pad-note" }, "Each button turns one whole half around its edge. The glowing half is the one that moves."));
     $("algInput").placeholder = { 2: "R U R' U'  or  (R U R' U')3", 3: "R U R' U'  or  (R U R' U')3", 4: "Rw U2 2R' U2  or  (R U R' U')3", 5: "Rw U2 2R' 3Rw  or  (R U R' U')3", 6: "Rw U2 2R' 3Rw  or  (R U R' U')3" }[P4.N] || "R U R' U'";
     const qs = $("quickSeqs");
     qs.innerHTML = "";
@@ -22471,6 +22612,14 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   }
   var hooks = {
     onMoveStart: showMove,
+    onDragPreview: (name) => {
+      const m = ctx.P.MOVES[name];
+      if (m) {
+        $("glyph").textContent = m.name;
+        $("caption").innerHTML = `<b>${m.name}</b>${m.words}`;
+      }
+    },
+    onPreviewEnd: () => refreshHint(),
     onUserTurn: (name) => execute([name], { source: "user", visual: false }),
     onPaint: paintAt,
     onGesture: () => audio.unlock(),
@@ -22489,6 +22638,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     },
     whenIdle: () => Promise.resolve(),
     nudge() {
+    },
+    previewMove() {
     },
     resetCamera() {
     },

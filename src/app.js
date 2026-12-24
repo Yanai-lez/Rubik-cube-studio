@@ -312,7 +312,12 @@ function showMove(m) {
   $('caption').innerHTML = `<b>${m.name}</b>${m.words}`;
   audio.click();
 }
-function resetCaption() { $('caption').textContent = DEFAULT_CAPTION[tab]; $('glyph').textContent = sizeName(ctx.P.N); }
+function resetCaption() {
+  $('caption').textContent = ctx.P.duo && tab !== 'setup'
+    ? 'Drag a triangle or square: the glowing half is the one that will turn. Drag the background to look around.'
+    : DEFAULT_CAPTION[tab];
+  $('glyph').textContent = sizeName(ctx.P.N);
+}
 let miniSvg = null;
 function refreshMini() {
   if (!miniSvg) return;
@@ -746,7 +751,7 @@ const PAD_GROUPS = {
   5: [['Faces', 'U D L R F B'], ['Wide', 'Uw Dw Lw Rw Fw Bw'], ['Inner', '2U 2D 2L 2R 2F 2B'], ['Deep', '3Uw 3Dw 3Lw 3Rw 3Fw 3Bw'], ['Slices', 'M E S'], ['Rotate', 'x y z']],
   6: [['Faces', 'U D L R F B'], ['Wide', 'Uw Dw Lw Rw Fw Bw'], ['Inner', '2U 2D 2L 2R 2F 2B'], ['Deep', '3Uw 3Dw 3Lw 3Rw 3Fw 3Bw'], ['Slices', 'M E S'], ['Rotate', 'x y z']],
   [TOWER_N]: [['Ends', 'U D'], ['Inner', '2U 2D'], ['Two layers', 'Uw Dw'], ['Sides', 'R L F B'], ['Rotate', 'y x2 z2']],
-  [DUO_N]: [['Sections', 'R L U D F B']],
+  [DUO_N]: [['Halves (one edge each)', 'R L U D F B']],
 };
 const QUICK_SEQS = {
   2: [['Sexy', "R U R' U'"], ['Sune', "R U R' U R U2 R'"], ['T-Perm', "R U R' U' R' F R2 U' R' U' R U R' F'"]],
@@ -764,12 +769,23 @@ function renderPad() {
   for (const [label, bases] of PAD_GROUPS[P.N]) {
     const row = el('div', { class: 'pad-group' }, el('span', {}, label));
     for (const b of bases.split(' ')) {
-      const attrs = { type: 'button', title: P.describe(b).replace(/, clockwise$/, ''), onclick: () => userMove(P.tower && b.endsWith('2') ? b : b + padMod) };
+      const name = () => (P.tower && b.endsWith('2') ? b : b + padMod);
+      const attrs = { type: 'button', title: P.describe(name()), onclick: () => userMove(name()) };
       if (/^[UDLRFB]$/.test(b)) attrs['data-face'] = b;
-      row.append(el('button', attrs, b));
+      if (P.duo) {
+        // Preview before turning: glow the half + arrow + plain words.
+        const show = () => { if (view.previewMove) view.previewMove(name()); showMove(P.MOVES[name()]); };
+        const hide = () => { if (view.previewMove) view.previewMove(null); };
+        attrs.onmouseenter = show; attrs.onfocus = show; attrs.onpointerdown = show;
+        attrs.onmouseleave = hide; attrs.onblur = hide;
+      }
+      const btn = el('button', attrs, b);
+      if (P.duo && P.shortLabel) btn.append(el('span', { class: 'pad-sub' }, P.shortLabel(b)));
+      row.append(btn);
     }
     pad.append(row);
   }
+  if (P.duo) pad.append(el('p', { class: 'pad-note' }, 'Each button turns one whole half around its edge. The glowing half is the one that moves.'));
   $('algInput').placeholder = { 2: "R U R' U'  or  (R U R' U')3", 3: "R U R' U'  or  (R U R' U')3", 4: "Rw U2 2R' U2  or  (R U R' U')3", 5: "Rw U2 2R' 3Rw  or  (R U R' U')3", 6: "Rw U2 2R' 3Rw  or  (R U R' U')3" }[P.N] || "R U R' U'";
   const qs = $('quickSeqs');
   qs.innerHTML = '';
@@ -2170,6 +2186,8 @@ async function loadThree() {
 }
 const hooks = {
   onMoveStart: showMove,
+  onDragPreview: (name) => { const m = ctx.P.MOVES[name]; if (m) { $('glyph').textContent = m.name; $('caption').innerHTML = `<b>${m.name}</b>${m.words}`; } },
+  onPreviewEnd: () => refreshHint(),
   onUserTurn: (name) => execute([name], { source: 'user', visual: false }),
   onPaint: paintAt,
   onGesture: () => audio.unlock(),
@@ -2177,7 +2195,7 @@ const hooks = {
 };
 const stubView = () => ({
   enqueue: (m) => { showMove(m); return Promise.resolve(); }, flush() {}, setState() {}, whenIdle: () => Promise.resolve(),
-  nudge() {}, resetCamera() {}, flipCamera() {}, spin() {}, burst() {}, setMode() {}, setShadow() {}, setTheme() {},
+  nudge() {}, previewMove() {}, resetCamera() {}, flipCamera() {}, spin() {}, burst() {}, setMode() {}, setShadow() {}, setTheme() {},
   setFinish() {}, setExplode() {}, setAutoOrbit() {}, setPuzzle() {}, setHint() {}, busy: false, explode: 0, autoOrbit: false,
 });
 
