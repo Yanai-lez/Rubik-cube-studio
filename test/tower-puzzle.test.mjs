@@ -89,3 +89,16 @@ test('painting allows any colour anywhere (schemes differ)', () => {
   for (let i = 0; i < P.SIZE; i++) if (P.FACELETS[i].n[1] === 0 && !P.paintError(f, i, 5)) { f[i] = 5; painted++; }
   assert.equal(painted, 32); // side stickers: no colour is blocked
 });
+
+test('painting commit keeps the user scheme on the tower too', async () => {
+  const { schemeOf, throughScheme } = await import('../src/scheme.js');
+  const f = P.randomFacelets();
+  const perms = [[0,1,2,3,4,5],[5,3,1,2,4,0],[3,0,4,5,2,1],[2,1,5,3,4,0]];
+  for (const perm of perms) {
+    const g = Uint8Array.from(f, (c) => perm[c]);
+    assert.ok(P.validate(g).ok, `perm ${perm} valid`);
+    const st = P.fromFacelets(g);
+    assert.ok(st, `perm ${perm} state`);
+    assert.deepEqual([...throughScheme(P.facelets(st), schemeOf(P, g, st))], [...g]);
+  }
+});

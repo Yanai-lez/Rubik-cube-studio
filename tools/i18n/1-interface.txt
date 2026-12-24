@@ -150,3 +150,4 @@ Carbon Fiber¦סיבי פחמן¦ألياف الكربون¦Fibra de carbono¦Fi
 Woven dark carbon tiles¦אריחי פחמן כהים ארוגים¦بلاطات كربون داكنة منسوجة¦Baldosas de carbono trenzado oscuro¦Tuiles de carbone sombre tissé¦Dunkle Carbongewebe-Kacheln
 Midnight Cyber¦סייבר חצות¦سايبر منتصف الليل¦Ciber medianoche¦Cyber minuit¦Mitternachts-Cyber
 Luminous metallic finish¦גימור מתכתי זוהר¦تشطيب معدني مضيء¦Acabado metálico luminoso¦Finition métallique lumineuse¦Leuchtendes Metallfinish
+Side swap¦החלפת צד¦تبديل الجانب¦Intercambio lateral¦Échange latéral¦Seitentausch

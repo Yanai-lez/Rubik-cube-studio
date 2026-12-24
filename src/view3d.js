@@ -108,7 +108,7 @@ export function createView(canvas, hooks = {}) {
       }
     }
     // subtle color sheen tint inside weave
-    g.globalAlpha = 0.14;
+    g.globalAlpha = 0.3;
     g.fillStyle = hex;
     g.fillRect(pad, pad, 128 - pad * 2, 128 - pad * 2);
     g.restore();
@@ -220,6 +220,11 @@ export function createView(canvas, hooks = {}) {
   const root = new T.Group(), pivot = new T.Group();
   root.add(pivot); scene.add(root);
   let P = null, N = 3, dims = [3, 3, 3], H = [1, 1, 1]; // N: the longest side
+  // The user's own colour scheme for tower/Morphix: internal standard colour -> painted colour.
+  // Painting drafts are already in painted colours, so only piece states go through this map;
+  // without it a mirrored scheme (Yanai's blue/green) swapped colours on commit.
+  let scheme = null;
+  const mapCol = (c) => (scheme && c < 6 ? scheme[c] : c);
   let cubies = [], tiles = [];
   const NORMALS = [[0, 1, 0], [1, 0, 0], [0, 0, 1], [0, -1, 0], [-1, 0, 0], [0, 0, -1]];
   const zAxis = new T.Vector3(0, 0, 1);
@@ -372,7 +377,7 @@ export function createView(canvas, hooks = {}) {
       g.userData.quat.setFromRotationMatrix(basis);
       g.position.set(...g.userData.pos);
       g.quaternion.copy(g.userData.quat);
-      for (const { tile, color } of towerTiles[pc.id]) tile.material = tileMats[color];
+      for (const { tile, color } of towerTiles[pc.id]) tile.material = tileMats[mapCol(color)];
     }
     positionCubies(performance.now()); // keep exploded-view spread
   }
@@ -399,12 +404,12 @@ export function createView(canvas, hooks = {}) {
   // while the still half keeps its colours, only dimmed.
   const duoTileMatsGlow = STICKER_HEX.map((hex) => new T.MeshPhysicalMaterial({
     color: hex,
-    emissive: hex, emissiveIntensity: 0.38,
+    emissive: hex, emissiveIntensity: 0.5,
     roughness: 0.35, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.4,
     envMapIntensity: 0.85, specularIntensity: 0.35,
   }));
   const duoTileMatsDim = STICKER_HEX.map((hex) => new T.MeshPhysicalMaterial({
-    color: new T.Color(hex).multiplyScalar(0.62),
+    color: new T.Color(hex).multiplyScalar(0.78),
     roughness: 0.65, metalness: 0, envMapIntensity: 0.5, specularIntensity: 0.2,
   }));
   /** Apply a studio finish to the Pyramorphix tile materials (normal, glowing
@@ -421,8 +426,8 @@ export function createView(canvas, hooks = {}) {
     if (!conf) return;
     const sets = [
       [duoTileMats, 1, conf.glow],
-      [duoTileMatsGlow, 1, Math.max(0.38, conf.glow)],
-      [duoTileMatsDim, 0.62, 0.05],
+      [duoTileMatsGlow, 1, Math.max(0.5, conf.glow)],
+      [duoTileMatsDim, 0.78, 0.08],
     ];
     for (const [mats, dim, glow] of sets) mats.forEach((m, i) => {
       m.map = conf.carbon ? carbonTextures[i] : null;
@@ -565,7 +570,7 @@ export function createView(canvas, hooks = {}) {
       g.position.set(...pos);
       g.quaternion.copy(g.userData.quat);
       const piece = P.PIECES[pc.id];
-      piece.slots.forEach((slot, k) => { if (tiles[slot]) { tiles[slot].userData.colour = pc.colours[k]; tiles[slot].material = duoTileMats[pc.colours[k]]; } });
+      piece.slots.forEach((slot, k) => { if (tiles[slot]) { const col = mapCol(pc.colours[k]); tiles[slot].userData.colour = col; tiles[slot].material = duoTileMats[col]; } });
     }
     positionCubies(performance.now()); // keep exploded-view spread
     refreshSectionGlow();
@@ -1975,6 +1980,7 @@ export function createView(canvas, hooks = {}) {
   return {
     enqueue, flush, setState, whenIdle, nudge, previewMove, resetCamera, flipCamera, spin, burst, resize, setPuzzle, setHint,
     setFinish: applyFinish,
+    setScheme(perm) { scheme = Array.isArray(perm) && perm.length === 6 ? [...perm] : null; if (shownF && shownMask) paint(shownF, shownMask); invalidate(); },
     get finish() { return currentFinish; },
     setExplode(v) { explodeTarget = clamp(Number(v) || 0, 0, 1); invalidate(); },
     get explode() { return explodeTarget; },

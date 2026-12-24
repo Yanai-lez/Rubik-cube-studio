@@ -147,7 +147,7 @@ test('clarity: moving half tinted, RTL next-step line isolated (he + ar)', async
   assert.match(view, /duoTileMatsDim/);
   assert.match(view, /ids\.has\(tile\.userData\.pieceId\) \? duoTileMatsGlow\[col\] : duoTileMatsDim\[col\]/);
   assert.doesNotMatch(view, /duoGlowMat|0x19c8ff|lerp\(new T\.Color\(0xffffff\)/);
-  assert.match(view, /emissive: hex, emissiveIntensity: 0\.38/);
+  assert.match(view, /emissive: hex, emissiveIntensity: 0\.5/);
   // Solver hint path refreshes the glow too (setHint), same as pad preview.
   assert.match(view, /hintMove = move \|\| null;\s+hintBadge = nextBadge;\s+refreshSectionGlow\(\);/);
   // Pyramorphix sentences omit the move letter (glyph shows it), so RTL order
@@ -186,4 +186,30 @@ test('appearance panel reaches tower + Pyramorphix: finishes, explode, theme', a
   // Theme is page-wide (CSS vars) plus view shadow/ring/motes for all puzzles.
   assert.match(app, /view\.setTheme\(dark\)/);
   assert.match(view, /setTheme\(dark\) \{/);
+});
+
+test('painting commit keeps the user scheme: no blue/green swap', async () => {
+  const { schemeOf, throughScheme } = await import('../src/scheme.js');
+  // Yanai's painting from his video: F blue, R red (yellow centre),
+  // L green, D yellow (red centre) — a mirrored scheme vs the model.
+  const draft = Uint8Array.from([5,5,5,5, 1,1,1,3, 2,2,2,2, 3,3,3,1]);
+  assert.ok(P.validate(draft).ok);
+  const state = P.fromFacelets(draft);
+  assert.ok(state);
+  const scheme = schemeOf(P, draft, state);
+  assert.ok(scheme);
+  assert.deepEqual([...throughScheme(P.facelets(state), scheme)], [...draft]);
+  // Solved display in his colours: blue front, green left.
+  const solved = throughScheme(P.facelets(P.solvedState()), scheme);
+  assert.equal(solved[0], 5); assert.equal(solved[8], 2);
+  // Every colour permutation of a real painting round-trips through the scheme.
+  const perms = [[0,1,2,3,4,5],[0,4,5,3,1,2],[5,3,1,2,4,0],[3,0,4,5,2,1]];
+  let f = null;
+  for (let i = 0; i < 50 && !f; i++) f = P.facelets(P.randomState(mulberry32(i + 7)));
+  for (const perm of perms) {
+    const g = Uint8Array.from(f, (c) => perm[c]);
+    const st = P.fromFacelets(g);
+    assert.ok(st, `perm ${perm}`);
+    assert.deepEqual([...throughScheme(P.facelets(st), schemeOf(P, g, st))], [...g]);
+  }
 });
