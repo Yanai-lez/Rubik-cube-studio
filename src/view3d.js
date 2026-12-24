@@ -375,16 +375,18 @@ export function createView(canvas, hooks = {}) {
   }
 
 
-  // ---- the Pyraminx Duo: a tetrahedron apex-up, 8 chunky pieces, 16 triangular tiles ----
-  // Each face is split by its edge midpoints into 3 corner triangles + 1 centre triangle;
-  // all 16 tiles are congruent. Corner pieces are small tetrahedra at the vertices, centre
-  // pieces are pyramids from the face centre triangle to the puzzle centre, so a corner
-  // turn (corner + the 3 centres around it, via movePieces) rotates real solids.
+  // ---- the Pyraminx Duo: a tetrahedron apex-up, 8 deep-cut pieces, 16 tiles ----
+  // A turn is a Skewb-like deep cut: the plane through the centre perpendicular to the
+  // corner axis splits the tetrahedron and one side (the corner + the 3 centres around
+  // it, via movePieces) rotates about that axis, so the shape visibly breaks mid-turn.
+  // Piece bodies are the model's PIECE_SOLIDS sign regions (corner = an 8-vertex wedge
+  // reaching the centre, centre = a tetrahedron to the centre), and the tiles are their
+  // face traces: a small central triangle per centre, a quadrilateral per corner.
   const DUO_SCALE = 1.82;
   function roundedTriShape(pts, r, PathClass = T.Shape) {
     const s = new PathClass();
-    for (let i = 0; i < 3; i++) {
-      const p = pts[i], prev = pts[(i + 2) % 3], next = pts[(i + 1) % 3];
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], prev = pts[(i + pts.length - 1) % pts.length], next = pts[(i + 1) % pts.length];
       const toward = (q) => {
         const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1;
         return [p[0] + (dx / L) * r, p[1] + (dy / L) * r];
@@ -417,29 +419,11 @@ export function createView(canvas, hooks = {}) {
     cubies = []; tiles = new Array(P.SIZE); towerTiles = [];
     const tScale = currentFinish === 'stickerless' ? 1.085 : 1.0;
     const V3 = (a) => new T.Vector3(a[0], a[1], a[2]);
-    const vertexOf = {};
-    for (const fl of P.FACELETS) if (fl.corner) vertexOf[fl.corner] = V3(fl.p).multiplyScalar(DUO_SCALE);
-    // Per face: vertices CCW from outside (the model's first 3 facelets), edge midpoints, normal.
-    const faces = [];
-    for (let f = 0; f < 4; f++) {
-      const fl = P.FACELETS.slice(f * 4, f * 4 + 4);
-      const v = fl.slice(0, 3).map((x) => V3(x.p).multiplyScalar(DUO_SCALE));
-      const mid = [0, 1, 2].map((k) => v[k].clone().add(v[(k + 1) % 3]).multiplyScalar(0.5));
-      faces.push({ v, mid, n: V3(fl[0].n).normalize() });
-    }
-    // Tile triangle for a facelet: corner k -> [v_k, mid_k, mid_{k+2}], centre -> the 3 midpoints.
-    const triOf = (i) => {
-      const { v, mid } = faces[(i / 4) | 0], k = i % 4;
-      return k < 3 ? [v[k], mid[k], mid[(k + 2) % 3]] : [mid[0], mid[1], mid[2]];
-    };
     const solved = P.solvedState();
     for (const piece of P.PIECES) {
-      const verts = piece.kind === 'corner'
-        ? [vertexOf[piece.corner],
-           ...P.CORNERS.filter((cn) => cn !== piece.corner)
-             .map((cn) => vertexOf[piece.corner].clone().add(vertexOf[cn]).multiplyScalar(0.5))]
-        : [...faces[piece.face].mid, new T.Vector3()];
-      const centre = verts.reduce((a, q) => a.add(q), new T.Vector3()).multiplyScalar(0.25);
+      const solid = P.PIECE_SOLIDS[piece.id];
+      const verts = solid.vertices.map((v) => V3(v).multiplyScalar(DUO_SCALE));
+      const centre = verts.reduce((a, q) => a.add(q), new T.Vector3()).multiplyScalar(1 / verts.length);
       const g = new T.Group();
       g.position.copy(centre);
       g.userData.c = [centre.x, centre.y, centre.z];
@@ -447,21 +431,25 @@ export function createView(canvas, hooks = {}) {
       g.userData.pieceId = piece.id;
       g.userData.quat = new T.Quaternion();
       g.userData.stagger = Math.min(0.32, centre.length() * 0.09);
-      const shrunk = verts.map((q) => q.clone().sub(centre).multiplyScalar(0.965));
-      const body = new T.Mesh(
-        solidGeometry(shrunk, [[0, 1, 2], [0, 3, 1], [1, 3, 2], [2, 3, 0]], new T.Vector3()), bodyMat);
+      // Slight shrink towards the piece centre so the deep-cut faces read as a seam and
+      // the rotating side clears the stationary side mid-turn.
+      const shrunk = verts.map((q) => q.clone().sub(centre).multiplyScalar(0.97));
+      const tris = [];
+      for (const f of solid.faces) for (let k = 1; k + 1 < f.polygon.length; k++) tris.push([f.polygon[0], f.polygon[k], f.polygon[k + 1]]);
+      const body = new T.Mesh(solidGeometry(shrunk, tris, new T.Vector3()), bodyMat);
       body.userData.pieceId = piece.id;
       g.add(body);
       for (const i of piece.slots) {
-        const tri = triOf(i), n = faces[(i / 4) | 0].n;
-        const centroid = tri[0].clone().add(tri[1]).add(tri[2]).multiplyScalar(1 / 3);
-        const u = tri[1].clone().sub(tri[0]).normalize();
+        const poly = P.FACELET_POLYGONS[i].map((v) => V3(v).multiplyScalar(DUO_SCALE));
+        const n = V3(P.FACELETS[i].n).normalize();
+        const centroid = poly.reduce((a, q) => a.add(q), new T.Vector3()).multiplyScalar(1 / poly.length);
+        const u = poly[1].clone().sub(poly[0]).normalize();
         const w = new T.Vector3().crossVectors(n, u); // u x w = n
-        const pts2 = tri.map((q) => {
+        const pts2 = poly.map((q) => {
           const d = q.clone().sub(centroid).multiplyScalar(0.9); // sticker gap
           return [d.dot(u), d.dot(w)];
         });
-        const geo = new T.ExtrudeGeometry(roundedTriShape(pts2, 0.09),
+        const geo = new T.ExtrudeGeometry(roundedTriShape(pts2, 0.07),
           { depth: 0.022, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.013, bevelSegments: 3, curveSegments: 6 });
         geo.translate(0, 0, 0.004);
         const uv = geo.attributes.uv, gp = geo.attributes.position;
@@ -476,6 +464,9 @@ export function createView(canvas, hooks = {}) {
         tile.userData.facelet = i;
         tile.userData.pieceId = piece.id;
         tile.userData.centroid = [centroid.x, centroid.y, centroid.z];
+        const hoverShape = roundedTriShape(pts2.map(([x, y]) => [x * 1.04, y * 1.04]), 0.08);
+        hoverShape.holes.push(roundedTriShape(pts2.map(([x, y]) => [x * 0.86, y * 0.86]), 0.06, T.Path));
+        tile.userData.hoverGeo = new T.ShapeGeometry(hoverShape, 6);
         tiles[i] = tile;
         g.add(tile);
       }
@@ -668,8 +659,8 @@ export function createView(canvas, hooks = {}) {
   })();
   hoverMesh.add(hoverTicks);
   scene.add(hoverMesh);
-  // Triangular hover frame for the Duo: all 16 tiles share one local frame (first edge
-  // along +x, centroid at the origin), so one geometry fits every tile via its quaternion.
+  // Hover frame for the Duo: each tile carries its own outline geometry (centre triangle
+  // or corner quadrilateral) in its local frame; this mesh adopts it on hover.
   const hoverTriMat = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, side: T.DoubleSide, depthWrite: false, toneMapped: false });
   const hoverTri = (() => {
     const s = DUO_SCALE * Math.sqrt(2 / 3), h = (s * Math.sqrt(3)) / 2; // tile side / height
@@ -814,6 +805,7 @@ export function createView(canvas, hooks = {}) {
     if (P.duo) {
       hoverMesh.visible = false;
       hoverTri.position.set(c[0] + n[0] * 0.09, c[1] + n[1] * 0.09, c[2] + n[2] * 0.09);
+      if (hoveredHit.hoverGeo) hoverTri.geometry = hoveredHit.hoverGeo;
       if (hoveredHit.quat) hoverTri.quaternion.copy(hoveredHit.quat);
       hoverTriMat.color.setHex(mode === 'paint' ? 0x5d82ff : 0xffffff);
       hoverTriMat.opacity = mode === 'paint' ? 0.92 : 0.75;
@@ -1478,7 +1470,7 @@ export function createView(canvas, hooks = {}) {
     return {
       facelet, point: hit.point.clone(), n: [...P.FACELETS[facelet].n],
       c: [...hit.object.userData.centroid], na: -1,
-      pieceId: hit.object.userData.pieceId, quat: hit.object.quaternion.clone(),
+      pieceId: hit.object.userData.pieceId, quat: hit.object.quaternion.clone(), hoverGeo: hit.object.userData.hoverGeo,
     };
   }
   const toScreen = (v) => { const p = v.clone().project(camera); return [(p.x * 0.5 + 0.5) * width, (-p.y * 0.5 + 0.5) * height]; };

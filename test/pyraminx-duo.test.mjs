@@ -216,3 +216,81 @@ test('whole-puzzle rotations are the 12 tetrahedron orientations', () => {
   }
   assert.equal(seen.size, 12, 'each orientation puts the colours somewhere different');
 });
+
+test('deep-cut solids: a turn rotates the 4 pieces on one side of the cut plane', () => {
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  // volume by the divergence theorem over outward-wound faces
+  const volume = (solid) => {
+    let v = 0;
+    for (const f of solid.faces) {
+      const [a, ...rest] = f.polygon.map((i) => solid.vertices[i]);
+      for (let k = 0; k + 1 < rest.length; k++) {
+        const b = rest[k], c = rest[k + 1];
+        v += dot(a, [b[1] * c[2] - b[2] * c[1], b[2] * c[0] - b[0] * c[2], b[0] * c[1] - b[1] * c[0]]) / 6;
+      }
+    }
+    return v;
+  };
+  // corner pieces are 8-vertex wedges, centres are tetrahedra reaching the centre
+  for (const piece of P.PIECES) {
+    const solid = P.PIECE_SOLIDS[piece.id];
+    assert.equal(solid.vertices.length, piece.kind === 'corner' ? 8 : 4, `piece ${piece.id}`);
+    assert.ok(volume(solid) > 0, 'faces wound outward');
+    assert.ok(solid.vertices.some((v) => Math.hypot(...v) < 1e-9), 'every piece reaches the centre');
+  }
+  const total = P.PIECE_SOLIDS.reduce((t, s) => t + volume(s), 0);
+  // stickers: centre triangles, corner quadrilaterals
+  assert.deepEqual(P.FACELET_POLYGONS.map((p) => p.length),
+    [4, 4, 4, 3, 4, 4, 4, 3, 4, 4, 4, 3, 4, 4, 4, 3]);
+
+  for (const base of P.BASE_NAMES) {
+    const axis = P.VERTEX_POS[base];
+    const moving = P.movePieces(P.solvedState(), base);
+    assert.equal(moving.length, 4);
+    // the moving pieces are exactly the + side of the cut plane (4 of the 8 pieces;
+    // a tetrahedron is not centrally symmetric, so that side is not half the volume)
+    let halfVolume = 0;
+    for (const piece of P.PIECES) {
+      const sign = P.pieceSigns(piece)[base];
+      assert.equal(moving.includes(piece.id), sign > 0, `${base}: piece ${piece.id} side`);
+      for (const v of P.PIECE_SOLIDS[piece.id].vertices) {
+        assert.ok(sign * dot(v, axis) >= -1e-9, `${base}: piece ${piece.id} vertex on its side`);
+      }
+      if (sign > 0) halfVolume += volume(P.PIECE_SOLIDS[piece.id]);
+    }
+    assert.ok(halfVolume > 0 && halfVolume < total, `${base}: rotating side has volume`);
+
+    // mid-turn (60 degrees) the rotating half leaves the tetrahedron: shape changes
+    const move = P.MOVES[base];
+    let outside = 0;
+    for (const id of moving) {
+      for (const v of P.PIECE_SOLIDS[id].vertices) {
+        const r = P.rotateAbout(v, axis, move.angle / 2);
+        for (const c of P.BASE_NAMES) {
+          if (dot(r, P.VERTEX_POS[c].map((x) => -x)) > 1 / 3 + 1e-6) outside++;
+        }
+      }
+    }
+    assert.ok(outside > 0, `${base}: mid-turn shape is not a tetrahedron`);
+
+    // after the full third-turn each moving solid lands exactly on a piece solid:
+    // the corner on itself, the centres cycled, matching the facelet permutation
+    const keyOfVerts = (verts) => verts.map((v) => v.map((x) => (+x.toFixed(6)).toFixed(6)).join(',')).sort().join('|');
+    const solidKeys = P.PIECE_SOLIDS.map((s) => keyOfVerts(s.vertices));
+    for (const id of moving) {
+      const rotated = P.PIECE_SOLIDS[id].vertices.map((v) => P.rotateAbout(v, axis, move.angle));
+      assert.ok(solidKeys.includes(keyOfVerts(rotated)), `${base}: piece ${id} lands on a piece`);
+    }
+    for (const slot of P.PIECES[moving[0]].slots) {
+      const rotated = P.FACELET_POLYGONS[slot].map((v) => P.rotateAbout(v, axis, move.angle));
+      assert.equal(keyOfVerts(rotated), keyOfVerts(P.FACELET_POLYGONS[move.dest[slot]]),
+        `${base}: corner sticker ${slot} lands on slot ${move.dest[slot]}`);
+    }
+    for (const id of moving.slice(1)) {
+      const slot = P.PIECES[id].slots[0];
+      const rotated = P.FACELET_POLYGONS[slot].map((v) => P.rotateAbout(v, axis, move.angle));
+      assert.equal(keyOfVerts(rotated), keyOfVerts(P.FACELET_POLYGONS[move.dest[slot]]),
+        `${base}: centre sticker ${slot} lands on slot ${move.dest[slot]}`);
+    }
+  }
+});
