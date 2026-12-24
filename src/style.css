@@ -766,6 +766,13 @@ html[dir="rtl"] :is(.caption, .pill, .toast, .cam-body, .rot-action, .style-pop,
 /* Cube notation, move pads, playback controls and nets read left to right in every language. */
 html[dir="rtl"] :is(.pad, .transport, .net-wrap, .minimap, .tape, .scramble code, .timer, .mono, #algInput, #edScrInput, code) { direction: ltr; unicode-bidi: isolate; }
 html[dir="rtl"] :is(.pane) { text-align: right; }
+/* The solver's next-step line is a sentence, not notation: it follows the page
+   direction, while the move name and the 1 / 6 counter stay isolated LTR.
+   Without this, Hebrew/Arabic explanations rendered in scrambled order. */
+html[dir="rtl"] .transport .next-line { direction: rtl; }
+html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: auto; }
+.transport .next-line :is(b, .n, .cd-pill), .caption b { unicode-bidi: isolate; direction: ltr; }
+.transport .next-line .w, .caption { unicode-bidi: plaintext; }
 
 /* Buttons grow taller, never wider, when a translation is long. */
 .seg button { height: auto; min-height: 30px; padding-block: 4px; min-width: 0; white-space: normal; hyphens: auto; }

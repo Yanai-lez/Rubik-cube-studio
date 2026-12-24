@@ -799,6 +799,13 @@ html[dir="rtl"] :is(.caption, .pill, .toast, .cam-body, .rot-action, .style-pop,
 /* Cube notation, move pads, playback controls and nets read left to right in every language. */
 html[dir="rtl"] :is(.pad, .transport, .net-wrap, .minimap, .tape, .scramble code, .timer, .mono, #algInput, #edScrInput, code) { direction: ltr; unicode-bidi: isolate; }
 html[dir="rtl"] :is(.pane) { text-align: right; }
+/* The solver's next-step line is a sentence, not notation: it follows the page
+   direction, while the move name and the 1 / 6 counter stay isolated LTR.
+   Without this, Hebrew/Arabic explanations rendered in scrambled order. */
+html[dir="rtl"] .transport .next-line { direction: rtl; }
+html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: auto; }
+.transport .next-line :is(b, .n, .cd-pill), .caption b { unicode-bidi: isolate; direction: ltr; }
+.transport .next-line .w, .caption { unicode-bidi: plaintext; }
 
 /* Buttons grow taller, never wider, when a translation is long. */
 .seg button { height: auto; min-height: 30px; padding-block: 4px; min-width: 0; white-space: normal; hyphens: auto; }
@@ -9591,10 +9598,28 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     const duoGlowMat = new T4.MeshBasicMaterial({
       color: 3727871,
       transparent: true,
-      opacity: 0.3,
+      opacity: 0.5,
       depthWrite: false,
       toneMapped: false
     });
+    const duoTileMatsGlow = STICKER_HEX.map((hex) => new T4.MeshPhysicalMaterial({
+      color: new T4.Color(hex).lerp(new T4.Color(16777215), 0.45),
+      emissive: 1689855,
+      emissiveIntensity: 0.55,
+      roughness: 0.35,
+      metalness: 0,
+      clearcoat: 0.25,
+      clearcoatRoughness: 0.4,
+      envMapIntensity: 0.22,
+      specularIntensity: 0.35
+    }));
+    const duoTileMatsDim = STICKER_HEX.map((hex) => new T4.MeshPhysicalMaterial({
+      color: new T4.Color(hex).multiplyScalar(0.42),
+      roughness: 0.65,
+      metalness: 0,
+      envMapIntensity: 0.12,
+      specularIntensity: 0.2
+    }));
     function roundedTriShape(pts2, r, PathClass = T4.Shape) {
       const s = new PathClass();
       for (let i = 0; i < pts2.length; i++) {
@@ -9685,6 +9710,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
           tile.quaternion.setFromRotationMatrix(new T4.Matrix4().makeBasis(u, w, n));
           tile.scale.set(tScale, tScale, 1);
           tile.userData.facelet = i;
+          tile.userData.colour = solved[i];
           tile.userData.pieceId = piece.id;
           tile.userData.centroid = [centroid.x, centroid.y, centroid.z];
           const hoverShape2 = roundedTriShape(pts2.map(([x, y]) => [x * 1.04, y * 1.04]), 0.08);
@@ -9722,8 +9748,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
           g.quaternion.identity();
         }
         for (let i = 0; i < tiles.length; i++) {
-          if (tiles[i]) tiles[i].material = f[i] > 5 ? blankMat : duoTileMats[f[i]];
+          if (tiles[i]) {
+            tiles[i].userData.colour = f[i];
+            tiles[i].material = f[i] > 5 ? blankMat : duoTileMats[f[i]];
+          }
         }
+        refreshSectionGlow();
         return;
       }
       for (const pc of P4.decode(f)) {
@@ -9741,7 +9771,10 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         g.quaternion.copy(g.userData.quat);
         const piece = P4.PIECES[pc.id];
         piece.slots.forEach((slot, k) => {
-          if (tiles[slot]) tiles[slot].material = duoTileMats[pc.colours[k]];
+          if (tiles[slot]) {
+            tiles[slot].userData.colour = pc.colours[k];
+            tiles[slot].material = duoTileMats[pc.colours[k]];
+          }
         });
       }
       refreshSectionGlow();
@@ -10135,6 +10168,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const name = animMoveName || (drag && drag.duo ? drag.base : null) || previewMoveName || hintMove && hintMove.name;
       const ids = name && shownF && shownF.length === P4.STATE_SIZE ? new Set(P4.movePieces(shownF, name)) : null;
       for (const c of cubies2) if (c.userData.glow) c.userData.glow.visible = !!ids && ids.has(c.userData.pieceId);
+      for (const tile of tiles) {
+        if (!tile) continue;
+        const col = tile.userData.colour;
+        if (col == null || col > 5) continue;
+        tile.material = !ids ? duoTileMats[col] : ids.has(tile.userData.pieceId) ? duoTileMatsGlow[col] : duoTileMatsDim[col];
+      }
       invalidate();
     }
     function previewMove(name) {
@@ -20017,7 +20056,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       void g.offsetWidth;
       g.classList.add("pop");
     }
-    $("caption").innerHTML = `<b>${m.name}</b>${m.words}`;
+    $("caption").innerHTML = `<b><bdi>${m.name}</bdi></b><span dir="auto">${m.words}</span>`;
     audio.click();
   }
   function resetCaption() {
@@ -20560,9 +20599,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         const n = p.moves[p.index], mv = n ? p.c.P.MOVES[n] : null, words = n ? p.c.P.describe(n) : "";
         const hi = p.half ? p.halfInfo : null;
         nextLine.title = hi ? `${hi.badge ? hi.badge + " left" : "Part way"} (${hi.move.name}) to finish ${n} — ${p.c.P.describe(hi.move.name)}` : words;
-        const halfHtml = hi ? `<span class="k">Part way</span>${hi.badge ? `<span class="cd-pill">${hi.badge} left</span>` : ""}<b>${hi.move.name}</b><span class="w">${hi.move.isRotation ? "whole cube · " : ""}to finish ${n}</span><span class="n">${p.index + 1} / ${p.length}</span>` : `<span class="k">Part way</span><span class="w">Finish: <b>${n}</b> ${words}</span>`;
+        const halfHtml = hi ? `<span class="k">Part way</span>${hi.badge ? `<span class="cd-pill"><bdi>${hi.badge}</bdi> left</span>` : ""}<b><bdi>${hi.move.name}</bdi></b><span class="w" dir="auto">${hi.move.isRotation ? "whole cube · " : ""}to finish <bdi>${n}</bdi></span><span class="n"><bdi>${p.index + 1} / ${p.length}</bdi></span>` : `<span class="k">Part way</span><span class="w" dir="auto">Finish: <b><bdi>${n}</bdi></b> ${words}</span>`;
         const nextK = mv && mv.isRotation ? '<span class="k rot">Whole cube</span>' : '<span class="k">Next</span>';
-        nextLine.innerHTML = p.offPath ? "Off the sequence." : p.half ? halfHtml : end ? `All ${plural(p.length, "move")} done.` : `${nextK}<b>${n}</b><span class="w">${words}</span><span class="n">${p.index + 1} / ${p.length}</span>`;
+        nextLine.innerHTML = p.offPath ? "Off the sequence." : p.half ? halfHtml : end ? `All ${plural(p.length, "move")} done.` : `${nextK}<b><bdi>${n}</bdi></b><span class="w" dir="auto">${words}</span><span class="n"><bdi>${p.index + 1} / ${p.length}</bdi></span>`;
         let si = SPEEDS.indexOf(settings.speed);
         if (si < 0) si = 4;
         speed.value = si;
@@ -22616,7 +22655,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const m = ctx.P.MOVES[name];
       if (m) {
         $("glyph").textContent = m.name;
-        $("caption").innerHTML = `<b>${m.name}</b>${m.words}`;
+        $("caption").innerHTML = `<b><bdi>${m.name}</bdi></b><span dir="auto">${m.words}</span>`;
       }
     },
     onPreviewEnd: () => refreshHint(),

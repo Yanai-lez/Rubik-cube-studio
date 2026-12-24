@@ -136,3 +136,24 @@ test('every section turn is legal in every shape state; drag candidates carry th
   assert.deepEqual(P.dragSnap(Math.PI), { q: -2, to: Math.PI });
   assert.equal(P.dragSnap(0.1).q, 0);
 });
+
+test('clarity: moving half tinted, RTL next-step line isolated (he + ar)', async () => {
+  const fs = await import('node:fs');
+  const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+  const view = read('src/view3d.js'), app = read('src/app.js'), css = read('src/style.css');
+  // Whole moving half brightens (not just a shell outline); still half dims.
+  assert.match(view, /duoTileMatsGlow/);
+  assert.match(view, /duoTileMatsDim/);
+  assert.match(view, /ids\.has\(tile\.userData\.pieceId\) \? duoTileMatsGlow/);
+  // Next-step sentence follows page direction in RTL; notation/counter isolated.
+  assert.match(css, /html\[dir="rtl"\] \.transport \.next-line \{ direction: rtl; \}/);
+  assert.match(css, /\.transport \.next-line :is\(b, \.n, \.cd-pill\)[^{]*\{ unicode-bidi: isolate; direction: ltr; \}/);
+  assert.match(app, /<span class="w" dir="auto">\$\{words\}<\/span><span class="n"><bdi>/);
+  // Hebrew and Arabic half-turn explanations keep "(180°)" intact.
+  for (const code of ['he', 'ar']) {
+    const dict = JSON.parse(read(`src/lang/${code}.json`));
+    const key = Object.keys(dict).find((k) => k.includes('a half turn (180°)'));
+    assert.ok(key, `${code} has half-turn explanation`);
+    assert.ok(dict[key].includes('(180°)'), `${code} keeps (180°)`);
+  }
+});

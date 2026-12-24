@@ -390,8 +390,21 @@ export function createView(canvas, hooks = {}) {
     envMapIntensity: 0.22, specularIntensity: 0.35,
   }));
   const duoGlowMat = new T.MeshBasicMaterial({
-    color: 0x38e1ff, transparent: true, opacity: 0.30, depthWrite: false, toneMapped: false,
+    color: 0x38e1ff, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false,
   });
+  // The shell alone hides under the raised stickers (only thin outlines showed),
+  // so the moving half's stickers themselves get a bright cyan-white tint and
+  // the still half dims: the whole moving half reads at a glance.
+  const duoTileMatsGlow = STICKER_HEX.map((hex) => new T.MeshPhysicalMaterial({
+    color: new T.Color(hex).lerp(new T.Color(0xffffff), 0.45),
+    emissive: 0x19c8ff, emissiveIntensity: 0.55,
+    roughness: 0.35, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.4,
+    envMapIntensity: 0.22, specularIntensity: 0.35,
+  }));
+  const duoTileMatsDim = STICKER_HEX.map((hex) => new T.MeshPhysicalMaterial({
+    color: new T.Color(hex).multiplyScalar(0.42),
+    roughness: 0.65, metalness: 0, envMapIntensity: 0.12, specularIntensity: 0.2,
+  }));
   function roundedTriShape(pts, r, PathClass = T.Shape) {
     const s = new PathClass();
     for (let i = 0; i < pts.length; i++) {
@@ -481,6 +494,7 @@ export function createView(canvas, hooks = {}) {
         tile.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(u, w, n));
         tile.scale.set(tScale, tScale, 1);
         tile.userData.facelet = i;
+        tile.userData.colour = solved[i];
         tile.userData.pieceId = piece.id;
         tile.userData.centroid = [centroid.x, centroid.y, centroid.z];
         const hoverShape = roundedTriShape(pts2.map(([x, y]) => [x * 1.04, y * 1.04]), 0.08);
@@ -513,8 +527,9 @@ export function createView(canvas, hooks = {}) {
         g.quaternion.identity();
       }
       for (let i = 0; i < tiles.length; i++) {
-        if (tiles[i]) tiles[i].material = f[i] > 5 ? blankMat : duoTileMats[f[i]];
+        if (tiles[i]) { tiles[i].userData.colour = f[i]; tiles[i].material = f[i] > 5 ? blankMat : duoTileMats[f[i]]; }
       }
+      refreshSectionGlow();
       return;
     }
     for (const pc of P.decode(f)) {
@@ -529,7 +544,7 @@ export function createView(canvas, hooks = {}) {
       g.position.set(...pos);
       g.quaternion.copy(g.userData.quat);
       const piece = P.PIECES[pc.id];
-      piece.slots.forEach((slot, k) => { if (tiles[slot]) tiles[slot].material = duoTileMats[pc.colours[k]]; });
+      piece.slots.forEach((slot, k) => { if (tiles[slot]) { tiles[slot].userData.colour = pc.colours[k]; tiles[slot].material = duoTileMats[pc.colours[k]]; } });
     }
     refreshSectionGlow();
   }
@@ -903,6 +918,13 @@ export function createView(canvas, hooks = {}) {
     const name = animMoveName || (drag && drag.duo ? drag.base : null) || previewMoveName || (hintMove && hintMove.name);
     const ids = name && shownF && shownF.length === P.STATE_SIZE ? new Set(P.movePieces(shownF, name)) : null;
     for (const c of cubies) if (c.userData.glow) c.userData.glow.visible = !!ids && ids.has(c.userData.pieceId);
+    for (const tile of tiles) {
+      if (!tile) continue;
+      const col = tile.userData.colour;
+      if (col == null || col > 5) continue;
+      tile.material = !ids ? duoTileMats[col]
+        : ids.has(tile.userData.pieceId) ? duoTileMatsGlow[col] : duoTileMatsDim[col];
+    }
     invalidate();
   }
   /** Pad hover/focus preview: glow the half + show its arrow before any turn. */
