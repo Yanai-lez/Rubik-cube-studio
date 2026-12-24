@@ -1600,6 +1600,11 @@ function initLearn() {
 // ---------- tabs, theme, studio appearance, keys, tools ----------
 function setTab(name) {
   if (name === tab) return;
+  // Leaving Set up with a valid painting: load it, so Solve/Play show exactly
+  // what was painted instead of the older main state (live bug: painting
+  // solved, Solve showed a shifted second row). An invalid draft stays
+  // uncommitted and is kept for when the user comes back to fix it.
+  if (tab === 'setup' && name !== 'setup' && draftDirty && draft && main.P.validate(draft, COLOR_NAMES).ok) commitDraft();
   for (const p of [solveP, learnP, guideP]) if (p) p.pause();
   tab = name;
   for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', String(b.dataset.tab === name));
