@@ -841,5 +841,8 @@
  "back-right": "arrière-droite",
  "Halves (one edge each)": "Moitiés (une arête chacune)",
  "Each button turns one whole half around its edge. The glowing half is the one that moves.": "Chaque bouton tourne une moitié entière autour de son arête. La moitié lumineuse est celle qui bouge.",
- "Drag a triangle or square: the glowing half is the one that will turn. Drag the background to look around.": "Faites glisser un triangle ou un carré : la moitié lumineuse est celle qui tournera. Faites glisser le fond pour regarder autour."
+ "Drag a triangle or square: the glowing half is the one that will turn. Drag the background to look around.": "Faites glisser un triangle ou un carré : la moitié lumineuse est celle qui tournera. Faites glisser le fond pour regarder autour.",
+ "Out of shape": "Déformé",
+ "Your Pyramorphix is out of pyramid shape, so the map and the 3D model show its colours where they are now. Turn it back into a pyramid shape to copy it exactly, or load Solved below to start painting.": "Votre Pyramorphix est déformé, donc la carte et le modèle 3D montrent ses couleurs là où elles sont maintenant. Remettez-le en forme de pyramide pour le copier exactement, ou chargez Résolu ci-dessous pour commencer à peindre.",
+ "Out of shape: these are the current colours, not a pyramid painting yet.": "Déformé : ce sont les couleurs actuelles, pas encore une peinture de pyramide."
 }

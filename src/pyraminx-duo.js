@@ -301,6 +301,33 @@ function facelets(state) {
   }
   return out;
 }
+/**
+ * Colours for the unfolded map in ANY shape state. In pyramid shape these are
+ * exactly facelets(). Out of shape there is no pyramid net, so each map slot
+ * shows the sticker of the piece in that slot facing closest to the slot's
+ * face — the actual colours where they are now, never a grey blank map.
+ */
+function netFacelets(state) {
+  const fl = facelets(state);
+  if (fl) return fl;
+  if (!isState(state)) return new Uint8Array(SIZE).fill(6);
+  const out = new Uint8Array(SIZE).fill(6);
+  for (let slot = 0; slot < 8; slot++) {
+    const piece = state[slot], rot = ROTATIONS24[state[8 + slot]];
+    const stickers = PIECE_STICKERS[piece].map((st) => ({ colour: st.colour, n: applyRot(rot, st.normalCube) }));
+    const slots = slot < 4 ? CORNER_FACELETS[CORNERS[slot]] : [centreSlot(slot - 4)];
+    for (const idx of slots) {
+      const target = SLOT_CUBE[4 + FACELETS[idx].face];
+      let best = stickers[0], bestDot = -Infinity;
+      for (const st of stickers) {
+        const d = dot3(st.n, target);
+        if (d > bestDot) { bestDot = d; best = st; }
+      }
+      out[idx] = best.colour;
+    }
+  }
+  return out;
+}
 function isSolved(state) {
   if (state && state.length === SIZE) // painted facelets
     return FACE_DEFS.every((_, face) => [0, 1, 2, 3].every((k) => state[face * 4 + k] === state[face * 4]));
@@ -697,7 +724,7 @@ export const DUO = {
   cornerSlot, centreSlot, decode, dragSnap, dragCandidates,
   dragMove, dragLayers, halfOnly, turnName,
   solvedState, apply, applyAll, equal, isSolved, isInShape, isLegal, movePieces,
-  facelets, fromFacelets, shapeKey, outsideCount, shapeRestore,
+  facelets, netFacelets, fromFacelets, shapeKey, outsideCount, shapeRestore,
   parseAlg, invertMove, invert, simplify, countMoves, randomScramble, randomState, randomFacelets,
   validate, describe, shortLabel, sectionOf, paintError, autoFix, solve, warm, isFixedCentre,
 };

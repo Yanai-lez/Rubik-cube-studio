@@ -841,5 +841,8 @@
  "back-right": "atrás-derecha",
  "Halves (one edge each)": "Mitades (un borde cada una)",
  "Each button turns one whole half around its edge. The glowing half is the one that moves.": "Cada botón gira una mitad entera alrededor de su borde. La mitad brillante es la que se mueve.",
- "Drag a triangle or square: the glowing half is the one that will turn. Drag the background to look around.": "Arrastra un triángulo o un cuadrado: la mitad brillante es la que girará. Arrastra el fondo para mirar alrededor."
+ "Drag a triangle or square: the glowing half is the one that will turn. Drag the background to look around.": "Arrastra un triángulo o un cuadrado: la mitad brillante es la que girará. Arrastra el fondo para mirar alrededor.",
+ "Out of shape": "Fuera de forma",
+ "Your Pyramorphix is out of pyramid shape, so the map and the 3D model show its colours where they are now. Turn it back into a pyramid shape to copy it exactly, or load Solved below to start painting.": "Tu Pyramorphix está fuera de la forma de pirámide, así que el mapa y el modelo 3D muestran sus colores donde están ahora. Vuelve a ponerlo en forma de pirámide para copiarlo exactamente, o carga Resuelto abajo para empezar a pintar.",
+ "Out of shape: these are the current colours, not a pyramid painting yet.": "Fuera de forma: estos son los colores actuales, aún no es una pintura de pirámide."
 }

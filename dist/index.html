@@ -236,6 +236,7 @@ button, summary, label { -webkit-tap-highlight-color: transparent; }
   background: var(--cbody); border: 1px solid rgba(255, 255, 255, .08); box-shadow: var(--shadow);
   pointer-events: none; transition: opacity .2s, transform .2s;
 }
+.minimap.out-of-shape { outline: 2px dashed var(--accent); outline-offset: -6px; }
 /* Floating Whole-Cube Rotation helper (only shown when the current step rotates the entire cube) */
 .rot-action {
   position: absolute; top: 64px; left: 50%; transform: translateX(-50%); z-index: 4;
@@ -5569,6 +5570,30 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
     }
     return out;
   }
+  function netFacelets(state) {
+    const fl = facelets2(state);
+    if (fl) return fl;
+    if (!isState(state)) return new Uint8Array(SIZE2).fill(6);
+    const out = new Uint8Array(SIZE2).fill(6);
+    for (let slot = 0; slot < 8; slot++) {
+      const piece = state[slot], rot6 = ROTATIONS24[state[8 + slot]];
+      const stickers = PIECE_STICKERS[piece].map((st) => ({ colour: st.colour, n: applyRot(rot6, st.normalCube) }));
+      const slots = slot < 4 ? CORNER_FACELETS2[CORNERS[slot]] : [centreSlot(slot - 4)];
+      for (const idx of slots) {
+        const target = SLOT_CUBE[4 + FACELETS3[idx].face];
+        let best = stickers[0], bestDot = -Infinity;
+        for (const st of stickers) {
+          const d = dot3(st.n, target);
+          if (d > bestDot) {
+            bestDot = d;
+            best = st;
+          }
+        }
+        out[idx] = best.colour;
+      }
+    }
+    return out;
+  }
   function isSolved4(state) {
     if (state && state.length === SIZE2)
       return FACE_DEFS.every((_, face) => [0, 1, 2, 3].every((k) => state[face * 4 + k] === state[face * 4]));
@@ -5999,6 +6024,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
     isLegal: isLegal2,
     movePieces: movePieces2,
     facelets: facelets2,
+    netFacelets,
     fromFacelets: fromFacelets2,
     shapeKey: shapeKey2,
     outsideCount: outsideCount2,
@@ -8598,6 +8624,30 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
     }
     return out;
   }
+  function netFacelets(state) {
+    const fl = facelets2(state);
+    if (fl) return fl;
+    if (!isState(state)) return new Uint8Array(SIZE2).fill(6);
+    const out = new Uint8Array(SIZE2).fill(6);
+    for (let slot = 0; slot < 8; slot++) {
+      const piece = state[slot], rot6 = ROTATIONS24[state[8 + slot]];
+      const stickers = PIECE_STICKERS[piece].map((st) => ({ colour: st.colour, n: applyRot(rot6, st.normalCube) }));
+      const slots = slot < 4 ? CORNER_FACELETS2[CORNERS[slot]] : [centreSlot(slot - 4)];
+      for (const idx of slots) {
+        const target = SLOT_CUBE[4 + FACELETS3[idx].face];
+        let best = stickers[0], bestDot = -Infinity;
+        for (const st of stickers) {
+          const d = dot3(st.n, target);
+          if (d > bestDot) {
+            bestDot = d;
+            best = st;
+          }
+        }
+        out[idx] = best.colour;
+      }
+    }
+    return out;
+  }
   function isSolved4(state) {
     if (state && state.length === SIZE2)
       return FACE_DEFS.every((_, face) => [0, 1, 2, 3].every((k) => state[face * 4 + k] === state[face * 4]));
@@ -9028,6 +9078,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
     isLegal: isLegal2,
     movePieces: movePieces2,
     facelets: facelets2,
+    netFacelets,
     fromFacelets: fromFacelets2,
     shapeKey: shapeKey2,
     outsideCount: outsideCount2,
@@ -15848,7 +15899,10 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
     "back-right": "אחורי־ימני",
     "Halves (one edge each)": "חצאים (קצה לכל אחד)",
     "Each button turns one whole half around its edge. The glowing half is the one that moves.": "כל כפתור מסובב חצי שלם סביב הקצה שלו. החצי הזוהר הוא זה שזז.",
-    "Drag a triangle or square: the glowing half is the one that will turn. Drag the background to look around.": "גרור משולש או ריבוע: החצי הזוהר הוא זה שיסתובב. גרור את הרקע כדי להסתכל מסביב."
+    "Drag a triangle or square: the glowing half is the one that will turn. Drag the background to look around.": "גרור משולש או ריבוע: החצי הזוהר הוא זה שיסתובב. גרור את הרקע כדי להסתכל מסביב.",
+    "Out of shape": "מחוץ לצורה",
+    "Your Pyramorphix is out of pyramid shape, so the map and the 3D model show its colours where they are now. Turn it back into a pyramid shape to copy it exactly, or load Solved below to start painting.": "הפיראמורפיקס שלך מחוץ לצורת פירמידה, אז המפה והמודל התלת־ממדי מראים את הצבעים שלו איפה שהם עכשיו. החזירו אותו לצורת פירמידה כדי להעתיק אותו בדיוק, או טענו פתורה למטה כדי להתחיל לצבוע.",
+    "Out of shape: these are the current colours, not a pyramid painting yet.": "מחוץ לצורה: אלה הצבעים הנוכחיים, עדיין לא צביעת פירמידה."
   };
 
   // src/lang/ar.json
@@ -16695,7 +16749,10 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
     "back-right": "خلفي أيمن",
     "Halves (one edge each)": "الأنصاف (حافة لكل واحد)",
     "Each button turns one whole half around its edge. The glowing half is the one that moves.": "كل زر يدير نصفًا كاملًا حول حافته. النصف المتوهج هو الذي يتحرك.",
-    "Drag a triangle or square: the glowing half is the one that will turn. Drag the background to look around.": "اسحب مثلثًا أو مربعًا: النصف المتوهج هو الذي سيدور. اسحب الخلفية للنظر حولك."
+    "Drag a triangle or square: the glowing half is the one that will turn. Drag the background to look around.": "اسحب مثلثًا أو مربعًا: النصف المتوهج هو الذي سيدور. اسحب الخلفية للنظر حولك.",
+    "Out of shape": "خارج الشكل",
+    "Your Pyramorphix is out of pyramid shape, so the map and the 3D model show its colours where they are now. Turn it back into a pyramid shape to copy it exactly, or load Solved below to start painting.": "البيرامورفيكس خارج شكل الهرم، لذا تُظهر الخريطة والنموذج ثلاثي الأبعاد ألوانه حيث هي الآن. أعده إلى شكل الهرم لنسخه بدقة، أو حمّل المحلول أدناه لبدء التلوين.",
+    "Out of shape: these are the current colours, not a pyramid painting yet.": "خارج الشكل: هذه هي الألوان الحالية، وليست تلوين هرم بعد."
   };
 
   // src/lang/es.json
@@ -17542,7 +17599,10 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
     "back-right": "atrás-derecha",
     "Halves (one edge each)": "Mitades (un borde cada una)",
     "Each button turns one whole half around its edge. The glowing half is the one that moves.": "Cada botón gira una mitad entera alrededor de su borde. La mitad brillante es la que se mueve.",
-    "Drag a triangle or square: the glowing half is the one that will turn. Drag the background to look around.": "Arrastra un triángulo o un cuadrado: la mitad brillante es la que girará. Arrastra el fondo para mirar alrededor."
+    "Drag a triangle or square: the glowing half is the one that will turn. Drag the background to look around.": "Arrastra un triángulo o un cuadrado: la mitad brillante es la que girará. Arrastra el fondo para mirar alrededor.",
+    "Out of shape": "Fuera de forma",
+    "Your Pyramorphix is out of pyramid shape, so the map and the 3D model show its colours where they are now. Turn it back into a pyramid shape to copy it exactly, or load Solved below to start painting.": "Tu Pyramorphix está fuera de la forma de pirámide, así que el mapa y el modelo 3D muestran sus colores donde están ahora. Vuelve a ponerlo en forma de pirámide para copiarlo exactamente, o carga Resuelto abajo para empezar a pintar.",
+    "Out of shape: these are the current colours, not a pyramid painting yet.": "Fuera de forma: estos son los colores actuales, aún no es una pintura de pirámide."
   };
 
   // src/lang/fr.json
@@ -18389,7 +18449,10 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
     "back-right": "arrière-droite",
     "Halves (one edge each)": "Moitiés (une arête chacune)",
     "Each button turns one whole half around its edge. The glowing half is the one that moves.": "Chaque bouton tourne une moitié entière autour de son arête. La moitié lumineuse est celle qui bouge.",
-    "Drag a triangle or square: the glowing half is the one that will turn. Drag the background to look around.": "Faites glisser un triangle ou un carré : la moitié lumineuse est celle qui tournera. Faites glisser le fond pour regarder autour."
+    "Drag a triangle or square: the glowing half is the one that will turn. Drag the background to look around.": "Faites glisser un triangle ou un carré : la moitié lumineuse est celle qui tournera. Faites glisser le fond pour regarder autour.",
+    "Out of shape": "Déformé",
+    "Your Pyramorphix is out of pyramid shape, so the map and the 3D model show its colours where they are now. Turn it back into a pyramid shape to copy it exactly, or load Solved below to start painting.": "Votre Pyramorphix est déformé, donc la carte et le modèle 3D montrent ses couleurs là où elles sont maintenant. Remettez-le en forme de pyramide pour le copier exactement, ou chargez Résolu ci-dessous pour commencer à peindre.",
+    "Out of shape: these are the current colours, not a pyramid painting yet.": "Déformé : ce sont les couleurs actuelles, pas encore une peinture de pyramide."
   };
 
   // src/lang/de.json
@@ -19236,7 +19299,10 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
     "back-right": "hinten-rechts",
     "Halves (one edge each)": "Hälften (je eine Kante)",
     "Each button turns one whole half around its edge. The glowing half is the one that moves.": "Jeder Knopf dreht eine ganze Hälfte um ihre Kante. Die leuchtende Hälfte ist die, die sich bewegt.",
-    "Drag a triangle or square: the glowing half is the one that will turn. Drag the background to look around.": "Ziehe ein Dreieck oder Quadrat: Die leuchtende Hälfte ist die, die sich drehen wird. Ziehe den Hintergrund, um dich umzusehen."
+    "Drag a triangle or square: the glowing half is the one that will turn. Drag the background to look around.": "Ziehe ein Dreieck oder Quadrat: Die leuchtende Hälfte ist die, die sich drehen wird. Ziehe den Hintergrund, um dich umzusehen.",
+    "Out of shape": "Verformt",
+    "Your Pyramorphix is out of pyramid shape, so the map and the 3D model show its colours where they are now. Turn it back into a pyramid shape to copy it exactly, or load Solved below to start painting.": "Dein Pyramorphix ist verformt, daher zeigen die Karte und das 3D-Modell seine Farben dort, wo sie jetzt sind. Bring ihn zurück in Pyramidenform, um ihn genau zu kopieren, oder lade unten Gelöst, um zu malen.",
+    "Out of shape: these are the current colours, not a pyramid painting yet.": "Verformt: Das sind die aktuellen Farben, noch keine Pyramidenbemalung."
   };
 
   // src/i18n.js
@@ -20172,7 +20238,10 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
       $("minimap").innerHTML = netSVG({ n: want });
       miniSvg = $("minimap").firstElementChild;
     }
+    const outOfShape = !!(ctx.P.duo && tab !== "setup" && !ctx.P.isInShape(ctx.f));
+    $("minimap").classList.toggle("out-of-shape", outOfShape);
     if (tab === "setup" && draft) paintNet(miniSvg, draft, null);
+    else if (ctx.P.duo) paintNet(miniSvg, throughScheme(ctx.P.netFacelets(ctx.f), ctx.scheme), null);
     else if (ctx.P.tower) {
       const fl = ctx.P.facelets(ctx.f);
       paintNet(miniSvg, fl ? throughScheme(fl, ctx.scheme) : new Uint8Array(ctx.P.SIZE).fill(6), null);
@@ -20186,7 +20255,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
     else if (solvedNow()) p.innerHTML = "<b>Solved</b>";
     else {
       const n = main.P.countMoves(main.history);
-      p.innerHTML = `<b>${n}</b> ${n === 1 ? "turn" : "turns"}`;
+      p.innerHTML = `<b>${n}</b> ${n === 1 ? "turn" : "turns"}` + (ctx.P.duo && !ctx.P.isInShape(ctx.f) ? " · Out of shape" : "");
     }
   }
   function display() {
@@ -21360,8 +21429,14 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
   }
   function draftFromMain() {
     if (!main.P.tower) return Uint8Array.from(main.f);
+    if (main.P.duo) return throughScheme(main.P.netFacelets(main.f), main.scheme);
     const fl = main.P.facelets(main.f) || main.P.facelets(main.P.solvedState());
     return throughScheme(fl, main.scheme);
+  }
+  function draftIsCurrentOutOfShape() {
+    if (!main.P.duo || !draft || main.P.isInShape(main.f)) return false;
+    const cur = throughScheme(main.P.netFacelets(main.f), main.scheme);
+    return draft.length === cur.length && draft.every((c, i) => c === cur[i]);
   }
   function paintAt(i) {
     if (tab !== "setup" || !draft || i < 0 || i >= draft.length) return;
@@ -21388,7 +21463,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
       $("editNet").innerHTML = netSVG({ n: P4.N, label: "Unfolded cube map. Click a sticker to paint it." });
       editSvg = $("editNet").firstElementChild;
     }
-    $("setupNote").textContent = P4.duo ? "Copy your Pyramorphix: first turn it back into a pyramid shape. Then pick a colour and click stickers on the 3D model or on the map, holding it with one corner pointing up and one face to the front." : P4.tower ? "First bring your tower back to its normal rectangular shape. Then copy it: pick a color, then click stickers on the 3D model or on the map. Hold it standing, any side to the front." : P4.N === 3 ? "Copy a real cube: pick a colour, then click stickers on the 3D cube or on the map. Centres stay fixed, so hold your cube with the same centres facing you." : `Copy a real cube: pick a colour, then click stickers on the 3D cube or on the map. A ${P4.N}×${P4.N} has no fixed centres, so hold it any way up and paint every sticker.`;
+    $("setupNote").textContent = draftIsCurrentOutOfShape() ? "Your Pyramorphix is out of pyramid shape, so the map and the 3D model show its colours where they are now. Turn it back into a pyramid shape to copy it exactly, or load Solved below to start painting." : P4.duo ? "Copy your Pyramorphix: first turn it back into a pyramid shape. Then pick a colour and click stickers on the 3D model or on the map, holding it with one corner pointing up and one face to the front." : P4.tower ? "First bring your tower back to its normal rectangular shape. Then copy it: pick a color, then click stickers on the 3D model or on the map. Hold it standing, any side to the front." : P4.N === 3 ? "Copy a real cube: pick a colour, then click stickers on the 3D cube or on the map. Centres stay fixed, so hold your cube with the same centres facing you." : `Copy a real cube: pick a colour, then click stickers on the 3D cube or on the map. A ${P4.N}×${P4.N} has no fixed centres, so hold it any way up and paint every sticker.`;
     $("edPatternsSec").hidden = P4.N !== 3;
     const pal = $("palette");
     pal.innerHTML = "";
@@ -21409,7 +21484,8 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
     paintNet(editSvg, draft, null);
     const box2 = $("validation");
     box2.innerHTML = "";
-    if (v.ok) box2.append(el("div", { class: "banner good" }, el("span", {}, P4.isSolved(draft) ? `This is a solved cube. Paint a position${P4.N === 3 ? ", type a scramble, or load a pattern" : " or type a scramble"}.` : "This position is valid and can be solved.")));
+    if (draftIsCurrentOutOfShape()) box2.append(el("div", { class: "banner warn" }, el("span", {}, "Out of shape: these are the current colours, not a pyramid painting yet.")));
+    else if (v.ok) box2.append(el("div", { class: "banner good" }, el("span", {}, P4.isSolved(draft) ? `This is a solved cube. Paint a position${P4.N === 3 ? ", type a scramble, or load a pattern" : " or type a scramble"}.` : "This position is valid and can be solved.")));
     else {
       box2.append(el("div", { class: "banner " + (v.blanks ? "warn" : "bad") }, el("ul", {}, v.messages.map((m) => el("li", {}, m)))));
     }

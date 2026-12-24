@@ -203,6 +203,7 @@ button, summary, label { -webkit-tap-highlight-color: transparent; }
   background: var(--cbody); border: 1px solid rgba(255, 255, 255, .08); box-shadow: var(--shadow);
   pointer-events: none; transition: opacity .2s, transform .2s;
 }
+.minimap.out-of-shape { outline: 2px dashed var(--accent); outline-offset: -6px; }
 /* Floating Whole-Cube Rotation helper (only shown when the current step rotates the entire cube) */
 .rot-action {
   position: absolute; top: 64px; left: 50%; transform: translateX(-50%); z-index: 4;
