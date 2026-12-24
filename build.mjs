@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 
 const bundle = async (entry) => {
-  const r = await build({ entryPoints: [entry], bundle: true, format: 'iife', target: 'es2020', write: false, legalComments: 'none', charset: 'utf8' });
+  const r = await build({ entryPoints: [entry], bundle: true, minify: true, format: 'iife', target: 'es2020', write: false, legalComments: 'none', charset: 'utf8' });
   return r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 };
 const [app, worker] = await Promise.all([bundle('src/app.js'), bundle('src/worker.js')]);

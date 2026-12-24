@@ -1,3 +1,6 @@
+/* Boot: hide the static shell until language/puzzle are restored (one paint). */
+html.booting #app { visibility: hidden; }
+html.booting body { background: var(--stage-1, #f7f9fc); }
 :root {
   /* Layout: full-bleed studio stage with the 3D cube; a precision instrument dashboard docked right (below on phones). */
   --stage-1: #f7f9fc;

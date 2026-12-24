@@ -2257,8 +2257,8 @@ async function start(saved) {
   const ok = await loadThree();
   try { if (!ok) throw new Error('three.js did not load'); view = createView($('gl'), hooks); }
   catch (err) { console.error(err); $('nogl').hidden = false; $('gl').hidden = true; view = stubView(); }
-  initChrome(); initPlay(); initSolve(); initGuide(); initSetup(); initLearn(); cam.init();
   initLanguage();
+  initChrome(); initPlay(); initSolve(); initGuide(); initSetup(); initLearn(); cam.init();
   syncShapeTabs();
   // On phones the cube must sit between the top controls and the bottom bar, not under them.
   const phoneQuery = window.matchMedia ? matchMedia('(max-width: 860px)') : null;
@@ -2284,6 +2284,7 @@ async function start(saved) {
   timer.draw(); updateHud(); display(); resetCaption();
   const wanted = (saved && saved.tab) || 'play';
   if (wanted !== 'play' && ['solve', 'guide', 'setup', 'learn'].includes(wanted) && !(main.P.tower && (wanted === 'guide' || wanted === 'learn'))) setTab(wanted);
+  requestAnimationFrame(() => document.documentElement.classList.remove('booting'));
   window.cubeStudio = {
     get main() { return main; }, practice, guideCube, execute, setTab, setSize, openItem, runSolve, settings, timer, solveUI, learn, guideUI,
     get view() { return view; }, get solveP() { return solveP; }, get learnP() { return learnP; }, get guideP() { return guideP; }, get draft() { return draft; }, puzzle, cam,
