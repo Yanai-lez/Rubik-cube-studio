@@ -9,6 +9,21 @@
 export const throughScheme = (f, scheme) =>
   (scheme ? Uint8Array.from(f, (c) => (c < 6 ? scheme[c] : c)) : Uint8Array.from(f));
 
+const NORMALS = [[0, 1, 0], [1, 0, 0], [0, 0, 1], [0, -1, 0], [-1, 0, 0], [0, 0, -1]]; // URFDLB
+/**
+ * Internal colour a tower tile must show in an encoded state. In box shape it
+ * comes from the very facelet the net draws for that slot, so the 3D view can
+ * never disagree with the net (live bug: net solved, 3D front second row
+ * orange). Out of shape there is no net, so the piece's own sticker colour.
+ */
+export function towerTileColour(P, pc, sticker, facelets) {
+  if (!facelets) return sticker.color;
+  const n = [0, 1, 2].map((i) => sticker.n[0] * pc.o[0][i] + sticker.n[1] * pc.o[1][i] + sticker.n[2] * pc.o[2][i]);
+  const face = NORMALS.findIndex((m) => m[0] === n[0] && m[1] === n[1] && m[2] === n[2]);
+  const slot = face < 0 ? -1 : P.faceletAtView(pc.p.map((v) => v / 2), face);
+  return slot >= 0 && facelets[slot] <= 5 ? facelets[slot] : sticker.color;
+}
+
 /** The scheme that makes a committed state display exactly as painted, or null. */
 export function schemeOf(P, draft, state) {
   const back = P.facelets(state);

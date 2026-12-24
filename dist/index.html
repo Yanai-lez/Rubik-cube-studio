@@ -9150,6 +9150,30 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
     return null;
   }
 
+  // src/scheme.js
+  var throughScheme = (f, scheme) => scheme ? Uint8Array.from(f, (c) => c < 6 ? scheme[c] : c) : Uint8Array.from(f);
+  var NORMALS6 = [[0, 1, 0], [1, 0, 0], [0, 0, 1], [0, -1, 0], [-1, 0, 0], [0, 0, -1]];
+  function towerTileColour(P4, pc, sticker, facelets3) {
+    if (!facelets3) return sticker.color;
+    const n = [0, 1, 2].map((i) => sticker.n[0] * pc.o[0][i] + sticker.n[1] * pc.o[1][i] + sticker.n[2] * pc.o[2][i]);
+    const face = NORMALS6.findIndex((m) => m[0] === n[0] && m[1] === n[1] && m[2] === n[2]);
+    const slot = face < 0 ? -1 : P4.faceletAtView(pc.p.map((v) => v / 2), face);
+    return slot >= 0 && facelets3[slot] <= 5 ? facelets3[slot] : sticker.color;
+  }
+  function schemeOf(P4, draft2, state) {
+    const back = P4.facelets(state);
+    if (!back || back.length !== draft2.length) return null;
+    const perm = [-1, -1, -1, -1, -1, -1];
+    for (let i = 0; i < draft2.length; i++) {
+      if (draft2[i] > 5 || back[i] > 5) continue;
+      if (perm[back[i]] !== -1 && perm[back[i]] !== draft2[i]) return null;
+      perm[back[i]] = draft2[i];
+    }
+    const rest = [0, 1, 2, 3, 4, 5].filter((c) => !perm.includes(c));
+    for (let c = 0; c < 6; c++) if (perm[c] === -1) perm[c] = rest.shift();
+    return new Set(perm).size === 6 ? perm : null;
+  }
+
   // src/view3d.js
   var STICKER_HEX = ["#f5f5f2", "#e2223a", "#10b15a", "#ffd60a", "#ff8412", "#1c5fe6"];
   var CYBER_HEX = ["#f4f7ff", "#ff2e55", "#00e58b", "#ffe11a", "#ff8c1a", "#2979ff"];
@@ -9417,7 +9441,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
     let scheme = null;
     const mapCol = (c) => scheme && c < 6 ? scheme[c] : c;
     let cubies2 = [], tiles = [];
-    const NORMALS7 = [[0, 1, 0], [1, 0, 0], [0, 0, 1], [0, -1, 0], [-1, 0, 0], [0, 0, -1]];
+    const NORMALS8 = [[0, 1, 0], [1, 0, 0], [0, 0, 1], [0, -1, 0], [-1, 0, 0], [0, 0, -1]];
     const zAxis = new T4.Vector3(0, 0, 1);
     let explodeTarget = 0, explodeCur = 0;
     let buildAnim = null;
@@ -9472,7 +9496,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
         g.userData.c = c;
         g.userData.stagger = Math.min(0.32, Math.hypot(c[0], c[1], c[2]) * 0.09);
         g.add(new T4.Mesh(bodyGeo, bodyMat));
-        NORMALS7.forEach((n, face) => {
+        NORMALS8.forEach((n, face) => {
           if (n[0] * c[0] + n[1] * c[1] + n[2] * c[2] !== H2[n[0] ? 0 : n[1] ? 1 : 2]) return;
           const tile = new T4.Mesh(tileGeo, blankMat);
           tile.position.set(n[0], n[1], n[2]).multiplyScalar(BODY / 2);
@@ -9528,10 +9552,10 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
           tile.quaternion.setFromUnitVectors(zAxis, new T4.Vector3(st.n[0], st.n[1], st.n[2]));
           tile.scale.set(tScale, tScale, 1);
           tile.userData.pieceId = piece.id;
-          const face = NORMALS7.findIndex((n) => n[0] === st.n[0] && n[1] === st.n[1] && n[2] === st.n[2]);
+          const face = NORMALS8.findIndex((n) => n[0] === st.n[0] && n[1] === st.n[1] && n[2] === st.n[2]);
           const facelet = P4.faceletAtView(c, face);
           tiles[facelet] = tile;
-          list.push({ tile, facelet, color: st.color });
+          list.push({ tile, facelet, color: st.color, n: st.n });
           g.add(tile);
         }
         towerTiles[piece.id] = list;
@@ -9573,6 +9597,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
         return;
       }
       const pieces = P4.decode(f);
+      const fl = P4.facelets(f);
       for (const pc of pieces) {
         const g = cubies2[pc.id];
         if (!g) continue;
@@ -9586,7 +9611,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
         g.userData.quat.setFromRotationMatrix(basis);
         g.position.set(...g.userData.pos);
         g.quaternion.copy(g.userData.quat);
-        for (const { tile, color } of towerTiles[pc.id]) tile.material = tileMats[mapCol(color)];
+        for (const item of towerTiles[pc.id]) item.tile.material = tileMats[mapCol(towerTileColour(P4, pc, item, fl))];
       }
       positionCubies(performance.now());
     }
@@ -13105,7 +13130,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
 
   // src/vendor/big/cube.js
   var FACES5 = ["U", "R", "F", "D", "L", "B"];
-  var NORMALS6 = {
+  var NORMALS7 = {
     U: [0, 1, 0],
     R: [1, 0, 0],
     F: [0, 0, 1],
@@ -13137,7 +13162,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
   }
   function faceOf(n) {
     for (const f of FACES5) {
-      const v = NORMALS6[f];
+      const v = NORMALS7[f];
       if (v[0] === n[0] && v[1] === n[1] && v[2] === n[2]) return f;
     }
     throw new Error("not a face normal");
@@ -13232,7 +13257,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
             const home = [x, y, z];
             const stickers = [];
             for (const f of FACES5) {
-              const v = NORMALS6[f];
+              const v = NORMALS7[f];
               if (home[0] * v[0] + home[1] * v[1] + home[2] * v[2] === k)
                 stickers.push({ normal: v, face: f, color: DEFAULT_COLORS[f] });
             }
@@ -13306,13 +13331,13 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
         if (det !== 1 || !whole) throw new Error("Not a piece");
         return m;
       };
-      const core = turn3(["R", "U", "F"].map((f) => [NORMALS6[f], NORMALS6[at.get(NORMALS6[f].map((v) => v * 2).join(",") + f)]]));
+      const core = turn3(["R", "U", "F"].map((f) => [NORMALS7[f], NORMALS7[at.get(NORMALS7[f].map((v) => v * 2).join(",") + f)]]));
       const placed2 = /* @__PURE__ */ new Map();
       for (const slot of this.cubies.map((c) => c.home)) {
-        const faces = FACES5.filter((f) => slot[0] * NORMALS6[f][0] + slot[1] * NORMALS6[f][1] + slot[2] * NORMALS6[f][2] === 2);
+        const faces = FACES5.filter((f) => slot[0] * NORMALS7[f][0] + slot[1] * NORMALS7[f][1] + slot[2] * NORMALS7[f][2] === 2);
         let m = core;
         if (faces.length > 1) {
-          const pairs = faces.map((f) => [NORMALS6[f], NORMALS6[at.get(slot.join(",") + f)]]);
+          const pairs = faces.map((f) => [NORMALS7[f], NORMALS7[at.get(slot.join(",") + f)]]);
           if (pairs.some((pair) => !pair[1])) throw new Error("Not a face");
           if (pairs.length === 2) pairs.push([cross4(pairs[0][0], pairs[1][0]), cross4(pairs[0][1], pairs[1][1])]);
           m = turn3(pairs);
@@ -19722,22 +19747,6 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
     return step.check ? step.check(f, target) : equal(f, target);
   }
 
-  // src/scheme.js
-  var throughScheme = (f, scheme) => scheme ? Uint8Array.from(f, (c) => c < 6 ? scheme[c] : c) : Uint8Array.from(f);
-  function schemeOf(P4, draft2, state) {
-    const back = P4.facelets(state);
-    if (!back || back.length !== draft2.length) return null;
-    const perm = [-1, -1, -1, -1, -1, -1];
-    for (let i = 0; i < draft2.length; i++) {
-      if (draft2[i] > 5 || back[i] > 5) continue;
-      if (perm[back[i]] !== -1 && perm[back[i]] !== draft2[i]) return null;
-      perm[back[i]] = draft2[i];
-    }
-    const rest = [0, 1, 2, 3, 4, 5].filter((c) => !perm.includes(c));
-    for (let c = 0; c < 6; c++) if (perm[c] === -1) perm[c] = rest.shift();
-    return new Set(perm).size === 6 ? perm : null;
-  }
-
   // src/app.js
   var $ = (id) => document.getElementById(id);
   function el(tag, attrs = {}, ...kids) {
@@ -20147,12 +20156,13 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
     }
   }
   function display() {
-    if (view.setScheme) view.setScheme(ctx.P.tower ? ctx.scheme : null);
     if (tab === "setup" && draft) {
       view.setPuzzle(main.P);
+      if (view.setScheme) view.setScheme(main.P.tower ? main.scheme : null);
       view.setState(draft, zeros(main.P));
     } else {
       view.setPuzzle(ctx.P);
+      if (view.setScheme) view.setScheme(ctx.P.tower ? ctx.scheme : null);
       view.setState(ctx.f, ctx.mask);
     }
     refreshMini();
@@ -20305,6 +20315,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
   }
   function execute(names, { source = "user", duration, visual = true } = {}) {
     const c = ctx, P4 = c.P;
+    if (view.setScheme) view.setScheme(P4.tower ? c.scheme : null);
     if (c === main) cam.beforeChange(c.f, names);
     let last = Promise.resolve();
     for (const n of names) {
@@ -20335,8 +20346,8 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
     c.history = [];
     c.redo = [];
     if (c === ctx && tab !== "setup") {
-      if (view.setScheme) view.setScheme(c.P.tower ? c.scheme : null);
       view.setPuzzle(c.P);
+      if (view.setScheme) view.setScheme(c.P.tower ? c.scheme : null);
       view.setState(c.f, c.mask);
     }
     afterChange(c, source);
@@ -21412,7 +21423,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
     $("edBlank").onclick = () => setDraft(draft.map((c, i) => main.P.isFixedCentre(i) ? c : 6));
     $("edSolved").onclick = () => {
       if (main.P.tower) {
-        setDraft(main.P.facelets(main.P.solvedState()));
+        setDraft(throughScheme(main.P.facelets(main.P.solvedState()), main.scheme));
         return;
       }
       if (main.P.N !== 3) {
@@ -21424,7 +21435,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
     };
     $("edRandom").onclick = () => {
       if (main.P.tower) {
-        setDraft(main.P.randomFacelets());
+        setDraft(throughScheme(main.P.randomFacelets(), main.scheme));
         return;
       }
       if (main.P.N !== 3) {
@@ -21467,7 +21478,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
           state = main.P.apply(state, n);
         }
         const f = main.P.facelets(state);
-        if (f) setDraft(f);
+        if (f) setDraft(throughScheme(f, main.scheme));
         else {
           setCube(main, state, null, "set");
           setTab("play");

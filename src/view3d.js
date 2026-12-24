@@ -7,6 +7,7 @@
 import { puzzle } from './nxn.js';
 import { arrowsFor } from './arrows.js';
 import { faceFrame } from './vision.js';
+import { towerTileColour } from './scheme.js';
 
 export const STICKER_HEX = ['#f5f5f2', '#e2223a', '#10b15a', '#ffd60a', '#ff8412', '#1c5fe6'];
 const CYBER_HEX = ['#f4f7ff', '#ff2e55', '#00e58b', '#ffe11a', '#ff8c1a', '#2979ff'];
@@ -330,7 +331,7 @@ export function createView(canvas, hooks = {}) {
         const face = NORMALS.findIndex((n) => n[0] === st.n[0] && n[1] === st.n[1] && n[2] === st.n[2]);
         const facelet = P.faceletAtView(c, face);
         tiles[facelet] = tile;
-        list.push({ tile, facelet, color: st.color });
+        list.push({ tile, facelet, color: st.color, n: st.n });
         g.add(tile);
       }
       towerTiles[piece.id] = list;
@@ -366,6 +367,7 @@ export function createView(canvas, hooks = {}) {
       return;
     }
     const pieces = P.decode(f);
+    const fl = P.facelets(f); // in box shape, 3D colours come from the net's own facelets
     for (const pc of pieces) {
       const g = cubies[pc.id];
       if (!g) continue;
@@ -377,7 +379,7 @@ export function createView(canvas, hooks = {}) {
       g.userData.quat.setFromRotationMatrix(basis);
       g.position.set(...g.userData.pos);
       g.quaternion.copy(g.userData.quat);
-      for (const { tile, color } of towerTiles[pc.id]) tile.material = tileMats[mapCol(color)];
+      for (const item of towerTiles[pc.id]) item.tile.material = tileMats[mapCol(towerTileColour(P, pc, item, fl))];
     }
     positionCubies(performance.now()); // keep exploded-view spread
   }
