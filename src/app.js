@@ -4,6 +4,7 @@ import { randomState } from './cube.js';
 import { puzzle as cube } from './nxn.js';
 import { TOWER } from './tower-puzzle.js';
 import { DUO } from './pyraminx-duo.js';
+import { PYRAMINX } from './pyraminx.js';
 import { createView, FINISHES, STICKER_HEX } from './view3d.js';
 import { netSVG, paintNet, topSVG, isoSVG } from './diagrams.js';
 import { CATEGORIES, ITEMS, groupsIn, itemsIn, setupFor, goalReached, topArrows } from './algs.js';
@@ -11,7 +12,7 @@ import { PATTERN_DATA } from './algs-ll.js';
 import { solveCube } from './solver-api.js';
 import { createCamera } from './camera.js';
 import { initLanguage } from './i18n.js';
-import { classifyCube, classifyTower, classifyDuo, SCAN_STEPS_DUO, faceGridDuo, DUO_SAMPLE_POINTS, DUO_GUIDE_TRIANGLE, readCells, rgbToLab, dist, PROTOS, SCAN_STEPS, faceGrid, frontColours, explain } from './vision.js';
+import { classifyCube, classifyTower, classifyDuo, SCAN_STEPS_DUO, faceGridDuo, DUO_SAMPLE_POINTS, SCAN_STEPS_PYRAMINX, faceGridPyraminx, PYRAMINX_SAMPLE_POINTS, DUO_GUIDE_TRIANGLE, readCells, rgbToLab, dist, PROTOS, SCAN_STEPS, faceGrid, frontColours, explain } from './vision.js';
 import { arrowsFor, partWayTurn } from './arrows.js';
 import { GUIDE_METHODS, GUIDE_METHOD_MAP, setupGuideStep, guideStepReached } from './guide.js';
 import { schemeOf, throughScheme, repairPersisted, displayedSolved, historyForState } from './scheme.js';
@@ -78,10 +79,11 @@ function switchEl(label, checked, onchange, id) {
 
 const TOWER_N = TOWER.N; // the 2×2×4 sits in the size list under this number
 const DUO_N = DUO.N;
-const puzzle = (n) => (n === TOWER_N ? TOWER : n === DUO_N ? DUO : cube(n));
-const sizeName = (n) => (n === TOWER_N ? TOWER.label : n === DUO_N ? DUO.label : `${n}×${n}`);
+const PYR_N = PYRAMINX.N;
+const puzzle = (n) => (n === TOWER_N ? TOWER : n === DUO_N ? DUO : n === PYR_N ? PYRAMINX : cube(n));
+const sizeName = (n) => (n === TOWER_N ? TOWER.label : n === DUO_N ? DUO.label : n === PYR_N ? PYRAMINX.label : `${n}×${n}`);
 const P3 = puzzle(3);
-const SIZES = [2, 3, 4, 5, 6, TOWER_N, DUO_N];
+const SIZES = [2, 3, 4, 5, 6, TOWER_N, DUO_N, PYR_N];
 const zeros = (P) => new Uint8Array(P.stateSize || P.SIZE);
 
 // ---------- settings ----------
@@ -321,14 +323,15 @@ function showMove(m) {
   const g = $('glyph');
   g.textContent = m.name;
   if (!reducedMotion()) { g.classList.remove('pop'); void g.offsetWidth; g.classList.add('pop'); }
-  $('caption').innerHTML = ctx.P.duo
+  $('caption').innerHTML = ctx.P.tetra
     ? `<span dir="auto">${m.words}</span>`
     : `<b><bdi>${m.name}</bdi></b><span dir="auto">${m.words}</span>`;
   audio.click();
 }
 function resetCaption() {
-  $('caption').textContent = ctx.P.duo && tab !== 'setup'
-    ? 'Drag a triangle or square: the glowing half is the one that will turn. Drag the background to look around.'
+  $('caption').textContent = tab === 'setup' ? DEFAULT_CAPTION[tab]
+    : ctx.P.duo ? 'Drag a triangle or square: the glowing half is the one that will turn. Drag the background to look around.'
+    : ctx.P.tetra ? 'Drag a small tip to twist only the tip, or drag a centre or edge to turn its whole layer. Drag the background to look around.'
     : DEFAULT_CAPTION[tab];
   $('glyph').textContent = sizeName(ctx.P.N);
 }
@@ -340,7 +343,7 @@ function refreshMini() {
   const outOfShape = !!(ctx.P.duo && tab !== 'setup' && !ctx.P.isInShape(ctx.f));
   $('minimap').classList.toggle('out-of-shape', outOfShape);
   if (tab === 'setup' && draft) paintNet(miniSvg, draft, null);
-  else if (ctx.P.duo) paintNet(miniSvg, throughScheme(ctx.P.netFacelets(ctx.f), ctx.scheme), null);
+  else if (ctx.P.tetra) paintNet(miniSvg, throughScheme(ctx.P.netFacelets(ctx.f), ctx.scheme), null);
   else if (ctx.P.tower) { const fl = ctx.P.facelets(ctx.f); paintNet(miniSvg, fl ? throughScheme(fl, ctx.scheme) : new Uint8Array(ctx.P.SIZE).fill(6), null); }
   else paintNet(miniSvg, ctx.f, ctx.mask);
 }
@@ -753,7 +756,7 @@ function makeTransport(host, getP, { showLoop = false } = {}) {
         ? `<span class="k">Part way</span>${hi.badge ? `<span class="cd-pill"><bdi>${hi.badge}</bdi> left</span>` : ''}<b><bdi>${hi.move.name}</bdi></b><span class="w" dir="auto">${hi.move.isRotation ? 'whole cube \u00b7 ' : ''}to finish <bdi>${n}</bdi></span><span class="n"><bdi>${p.index + 1} / ${p.length}</bdi></span>`
         : `<span class="k">Part way</span><span class="w" dir="auto">Finish: <b><bdi>${n}</bdi></b> ${words}</span>`;
       const nextK = mv && mv.isRotation ? '<span class="k rot">Whole cube</span>' : '<span class="k">Next:</span>';
-      const nameHtml = p.c.P.duo ? '' : `<b><bdi>${n}</bdi></b>`;
+      const nameHtml = p.c.P.tetra ? '' : `<b><bdi>${n}</bdi></b>`;
       nextLine.innerHTML = p.offPath ? 'Off the sequence.' : p.half ? halfHtml : end ? `All ${plural(p.length, 'move')} done.` : `${nextK}${nameHtml}<span class="w" dir="auto">${words}</span><span class="n"><bdi>${p.index + 1} / ${p.length}</bdi></span>`;
       let si = SPEEDS.indexOf(settings.speed); if (si < 0) si = 4;
       speed.value = si;
@@ -773,6 +776,7 @@ const PAD_GROUPS = {
   6: [['Faces', 'U D L R F B'], ['Wide', 'Uw Dw Lw Rw Fw Bw'], ['Inner', '2U 2D 2L 2R 2F 2B'], ['Deep', '3Uw 3Dw 3Lw 3Rw 3Fw 3Bw'], ['Slices', 'M E S'], ['Rotate', 'x y z']],
   [TOWER_N]: [['Ends', 'U D'], ['Inner', '2U 2D'], ['Two layers', 'Uw Dw'], ['Sides', 'R L F B'], ['Rotate', 'y x2 z2']],
   [DUO_N]: [['Halves (one edge each)', 'R L U D F B']],
+  [PYR_N]: [['Layers (one corner each)', 'U L R B'], ['Tips only', 'u l r b']],
 };
 const QUICK_SEQS = {
   2: [['Side swap', "R U R' U'"], ['Sune', "R U R' U R U2 R'"], ['T-Perm', "R U R' U' R' F R2 U' R' U' R U R' F'"]],
@@ -782,9 +786,13 @@ const QUICK_SEQS = {
   6: [['Side swap', "R U R' U'"], ['Checker', 'R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2']],
   [TOWER_N]: [['Checker', 'R2 F2 U2 D2 R2 F2'], ['Shape-shift', "R Uw F' Dw"], ['Side swap', "R Uw R' Uw'"]],
   [DUO_N]: [['Side swap', "R U R' U'"], ['Checker', 'R2 U2 F2']],
+  [PYR_N]: [['Side swap', "R U R' U'"], ['Edge cycle', "R U R' U R U' R'"], ['Tip twist', 'u l r b']],
 };
 function renderPad() {
   const P = main.P, pad = $('pad');
+  if (P.noHalf && padMod === '2') padMod = '';
+  const halfBtn = document.querySelector('#padMod [data-mod="2"]');
+  if (halfBtn) halfBtn.hidden = !!P.noHalf;
   pad.innerHTML = '';
   pad.dataset.mod = padMod;
   for (const [label, bases] of PAD_GROUPS[P.N]) {
@@ -793,20 +801,21 @@ function renderPad() {
       const name = () => (P.tower && b.endsWith('2') ? b : b + padMod);
       const attrs = { type: 'button', title: P.describe(name()), 'aria-label': P.describe(name()), onclick: () => userMove(name()) };
       if (/^[UDLRFB]$/.test(b)) attrs['data-face'] = b;
-      if (P.duo) {
-        // Preview before turning: glow the half + arrow + plain words.
+      if (P.tetra) {
+        // Preview before turning: glow what moves + arrow + plain words.
         const show = () => { if (view.previewMove) view.previewMove(name()); showMove(P.MOVES[name()]); };
         const hide = () => { if (view.previewMove) view.previewMove(null); resetCaption(); };
         attrs.onmouseenter = show; attrs.onfocus = show; attrs.onpointerdown = show;
         attrs.onmouseleave = hide; attrs.onblur = hide;
       }
       const btn = el('button', attrs, b); btn.dataset.base = b;
-      if (P.duo && P.shortLabel) btn.append(el('span', { class: 'pad-sub' }, P.shortLabel(b)));
+      if (P.tetra && P.shortLabel) btn.append(el('span', { class: 'pad-sub' }, P.shortLabel(b)));
       row.append(btn);
     }
     pad.append(row);
   }
   if (P.duo) pad.append(el('p', { class: 'pad-note' }, 'Each button turns one whole half around its edge. The glowing half is the one that moves.'));
+  if (P.tetra && !P.duo) pad.append(el('p', { class: 'pad-note' }, 'Big letters turn a whole corner layer; small letters twist only the little tip. The glowing pieces are the ones that move.'));
   $('algInput').placeholder = { 2: "R U R' U'  or  (R U R' U')3", 3: "R U R' U'  or  (R U R' U')3", 4: "Rw U2 2R' U2  or  (R U R' U')3", 5: "Rw U2 2R' 3Rw  or  (R U R' U')3", 6: "Rw U2 2R' 3Rw  or  (R U R' U')3" }[P.N] || "R U R' U'";
   const qs = $('quickSeqs');
   qs.innerHTML = '';
@@ -888,6 +897,7 @@ const METHODS = {
   6: [['fewest', 'Fewest moves']],
   [TOWER_N]: [['fewest', 'Fewest moves']],
   [DUO_N]: [['fewest', 'Fewest moves']],
+  [PYR_N]: [['fewest', 'Fewest moves']],
 };
 const METHOD_NOTES = {
   2: {
@@ -908,6 +918,7 @@ const METHOD_NOTES = {
   6: { fewest: 'Reduction: solve the centres, pair up the edges, then finish it like a 3\u00d73. It takes a few hundred turns.' },
   [TOWER_N]: { fewest: 'Restores the tower shape first, then solves it. The first time takes a few seconds.' },
   [DUO_N]: { fewest: 'The shortest possible route. The Pyramorphix has 136,080 positions, and no position needs more than 9 turns.' },
+  [PYR_N]: { fewest: 'The shortest possible route. The Pyraminx has 933,120 positions (tips aside), and no position needs more than 11 layer turns, plus twisting the tips into place.' },
 };
 const STAGE_COLORS = ['#4b68ff', '#10b15a', '#ff8412', '#e2223a', '#8b5cf6', '#06b6d4', '#eab308', '#ec4899'];
 const methodOf = () => (main.P.N >= 5 ? 'fewest' : main.P.N === 2 ? (settings.method2 === 'layers' ? 'layers' : 'fewest') : settings.method === 'layers' ? 'fewest' : settings.method);
@@ -1274,7 +1285,7 @@ function setDraft(f, dirty = true) { draft = Uint8Array.from(f); draftDirty = di
  */
 function draftFromMain() {
   if (!main.P.tower) return Uint8Array.from(main.f);
-  if (main.P.duo) return throughScheme(main.P.netFacelets(main.f), main.scheme);
+  if (main.P.tetra) return throughScheme(main.P.netFacelets(main.f), main.scheme);
   const fl = main.P.facelets(main.f) || main.P.facelets(main.P.solvedState());
   return throughScheme(fl, main.scheme);
 }
@@ -1302,6 +1313,8 @@ function renderSetup() {
   if (+editSvg.dataset.n !== P.N) { $('editNet').innerHTML = netSVG({ n: P.N, label: 'Unfolded cube map. Click a sticker to paint it.' }); editSvg = $('editNet').firstElementChild; }
   $('setupNote').textContent = draftIsCurrentOutOfShape()
     ? 'Your Pyramorphix is out of pyramid shape, so the map and the 3D model show its colours where they are now. Turn it back into a pyramid shape to copy it exactly, or load Solved below to start painting.'
+    : P.tetra && !P.duo
+    ? 'Copy your Pyraminx: pick a colour and click stickers on the 3D model or on the map, holding it with one corner pointing up and one face to the front.'
     : P.duo
     ? 'Copy your Pyramorphix: first turn it back into a pyramid shape. Then pick a colour and click stickers on the 3D model or on the map, holding it with one corner pointing up and one face to the front.'
     : P.tower
@@ -1335,7 +1348,7 @@ function commitDraft() {
   scrambleText = '';
   if (main.P.tower) {
     const state = main.P.fromFacelets(draft);
-    if (!state) { toast(main.P.duo ? 'That painting is not a real Pyramorphix position.' : 'That painting is not a real tower position.'); return false; }
+    if (!state) { toast(main.P.duo ? 'That painting is not a real Pyramorphix position.' : main.P.tetra ? 'That painting is not a real Pyraminx position.' : 'That painting is not a real tower position.'); return false; }
     main.scheme = schemeOf(main.P, draft, state); // keep his colours: never swap on commit
     setCube(main, state, null, 'set');
   } else setCube(main, draft, null, 'set');
@@ -1819,10 +1832,10 @@ const cam = (() => {
   };
   const allowFor = (N) => (N === TOWER_N ? 1 : N >= 4 ? 2 : N === 3 ? 1 : 0);
   /** Columns and rows of one side: square for cubes; the tower's sides are 2 wide and 4 high. */
-  const shapeOf = (N, face = 2) => (N === TOWER_N ? TOWER.FACE_SHAPE[face] : { cols: N, rows: N });
-  const stepsFor = (N) => (N === DUO_N ? SCAN_STEPS_DUO : SCAN_STEPS);
+  const shapeOf = (N, face = 2) => (N === TOWER_N ? TOWER.FACE_SHAPE[face] : N === PYR_N ? { cols: 3, rows: 3 } : { cols: N, rows: N });
+  const stepsFor = (N) => (N === DUO_N ? SCAN_STEPS_DUO : N === PYR_N ? SCAN_STEPS_PYRAMINX : SCAN_STEPS);
   const scanShape = () => (st.mode === 'scan' && st.scan ? shapeOf(st.scan.N, stepsFor(st.scan.N)[Math.min(st.scan.step, stepsFor(st.scan.N).length - 1)].face) : shapeOf(main.P.N));
-  const modeForTab = () => (tab === 'setup' || main.P.duo ? 'setup' : (tab === 'learn' || tab === 'guide') ? 'learn' : 'follow');
+  const modeForTab = () => (tab === 'setup' || main.P.tetra ? 'setup' : (tab === 'learn' || tab === 'guide') ? 'learn' : 'follow');
   const errText = (e) => {
     const inFrame = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
     if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError' || e.name === 'NotSupported' || e.name === 'InsecureContext')) {
@@ -1900,7 +1913,7 @@ const cam = (() => {
     if (camera && camera.on) go(); else turnOn(go);
   }
   function tickScan() {
-    const sc = st.scan, { cols, rows } = scanShape(), sample = sc.N === DUO_N ? camera.samplePoints(DUO_SAMPLE_POINTS) : camera.sample(cols, rows);
+    const sc = st.scan, { cols, rows } = scanShape(), sample = sc.N === DUO_N ? camera.samplePoints(DUO_SAMPLE_POINTS) : sc.N === PYR_N ? camera.samplePoints(PYRAMINX_SAMPLE_POINTS) : camera.sample(cols, rows);
     if (!sample) return;
     const labs = sample.rgbs.map(rgbToLab);
     const moved = sc.prev && sc.prev.length === labs.length ? Math.max(...labs.map((l, i) => dist(l, sc.prev[i]))) : 99;
@@ -1928,7 +1941,7 @@ const cam = (() => {
     if (!sc || sc.step >= stepsFor(sc.N).length || !sc.hist.length) return;
     const k = sc.hist.length, rgbs = sc.hist[0].map((_, i) => [0, 1, 2].map((ch) => Math.round(sc.hist.reduce((a, h) => a + h[i][ch], 0) / k)));
     const step = stepsFor(sc.N)[sc.step], labs = rgbs.map(rgbToLab);
-    sc.caps.push({ rgbs, labs, grid: sc.N === DUO_N ? faceGridDuo(main.P, step.face, step.upCorner) : faceGrid(main.P, step.face, step.up), cells: readCells(labs, st.means || PROTOS, null) });
+    sc.caps.push({ rgbs, labs, grid: sc.N === DUO_N ? faceGridDuo(main.P, step.face, step.upCorner) : sc.N === PYR_N ? faceGridPyraminx(main.P, step.face, step.upCorner) : faceGrid(main.P, step.face, step.up), cells: readCells(labs, st.means || PROTOS, null) });
     sc.step++; sc.armed = false; sc.still = 0; sc.flash = performance.now();
     audio.click();
     if (sc.step === stepsFor(sc.N).length) finishScan(); else render(true);
@@ -1943,7 +1956,7 @@ const cam = (() => {
     const sc = st.scan, Pz = main.P, rgbs = new Array(Pz.SIZE);
     for (const c of sc.caps) c.grid.forEach((fi, k) => { rgbs[fi] = c.rgbs[k]; });
     const valid = (g) => Pz.validate(g, COLOR_NAMES).ok;
-    const res = Pz.duo ? classifyDuo(rgbs, valid, st.means || PROTOS) : Pz.tower ? classifyTower(rgbs, valid) : classifyCube(rgbs, sc.N, valid);
+    const res = Pz.tetra ? classifyDuo(rgbs, valid, st.means || PROTOS, Pz.S) : Pz.tower ? classifyTower(rgbs, valid) : classifyCube(rgbs, sc.N, valid);
     st.means = res.means; store.set('camColours', res.means);
     st.scan = null;
     st.note = res.valid
@@ -1998,7 +2011,7 @@ const cam = (() => {
     g.clearRect(0, 0, ov.width, ov.height);
     if (!gd.side) return;
     const N = st.mode === 'scan' && st.scan ? st.scan.N : main.P.N, cell = gd.wide / cols, lw = Math.max(2, gd.side / 140);
-    if (N === DUO_N && st.mode === 'scan') {
+    if ((N === DUO_N || N === PYR_N) && st.mode === 'scan') {
       const gd2 = camera.guide(1, 1), px = (p) => gd2.x + p.x * gd2.wide, py = (p) => gd2.y + p.y * gd2.tall;
       g.fillStyle = 'rgba(4, 6, 10, 0.5)';
       g.beginPath(); g.rect(0, 0, ov.width, ov.height);
@@ -2008,7 +2021,7 @@ const cam = (() => {
       g.lineWidth = lw * (flash ? 2.5 : 1.4); g.strokeStyle = flash ? '#46d08f' : 'rgba(255,255,255,0.95)';
       g.beginPath(); DUO_GUIDE_TRIANGLE.forEach((p, i) => i ? g.lineTo(px(p), py(p)) : g.moveTo(px(p), py(p))); g.closePath(); g.stroke();
       if (cells) cells.forEach((c, i) => {
-        const p = DUO_SAMPLE_POINTS[i], r = gd2.side * 0.045;
+        const p = (N === PYR_N ? PYRAMINX_SAMPLE_POINTS : DUO_SAMPLE_POINTS)[i], r = gd2.side * (N === PYR_N ? 0.032 : 0.045);
         g.beginPath(); g.arc(px(p), py(p), r, 0, Math.PI * 2);
         if (c.c >= 0 && c.sure >= 0.3) { g.lineWidth = lw * 1.1; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = STICKER_HEX[c.c]; g.fill(); }
         else { g.lineWidth = lw; g.strokeStyle = 'rgba(255,255,255,0.7)'; g.setLineDash([lw * 2, lw * 2]); g.stroke(); g.setLineDash([]); }
@@ -2235,7 +2248,7 @@ async function loadThree() {
 }
 const hooks = {
   onMoveStart: showMove,
-  onDragPreview: (name) => { const m = ctx.P.MOVES[name]; if (m) { $('glyph').textContent = m.name; $('caption').innerHTML = ctx.P.duo ? `<span dir="auto">${m.words}</span>` : `<b><bdi>${m.name}</bdi></b><span dir="auto">${m.words}</span>`; } },
+  onDragPreview: (name) => { const m = ctx.P.MOVES[name]; if (m) { $('glyph').textContent = m.name; $('caption').innerHTML = ctx.P.tetra ? `<span dir="auto">${m.words}</span>` : `<b><bdi>${m.name}</bdi></b><span dir="auto">${m.words}</span>`; } },
   onPreviewEnd: () => refreshHint(),
   onUserTurn: (name) => execute([name], { source: 'user', visual: false }),
   onPaint: paintAt,

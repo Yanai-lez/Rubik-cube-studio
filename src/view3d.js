@@ -213,7 +213,7 @@ export function createView(canvas, hooks = {}) {
     }
     bodyMat.needsUpdate = true;
     styleDuoMats(id); // Pyramorphix tiles have their own materials; finish must reach them too
-    const tScale = id === 'stickerless' ? (P && P.duo ? 1.03 : 1.085) : 1.0;
+    const tScale = id === 'stickerless' ? (P && P.tetra ? 1.03 : 1.085) : 1.0;
     for (const tile of tiles) if (tile) tile.scale.set(tScale, tScale, 1);
     invalidate();
   }
@@ -264,7 +264,7 @@ export function createView(canvas, hooks = {}) {
     for (const c of cubies) c.parent && c.parent.remove(c);
     pivot.quaternion.identity();
     P = puz; dims = puz.dims || [puz.N, puz.N, puz.N]; N = Math.max(...dims); H = dims.map((d) => (d - 1) / 2);
-    if (puz.duo) { dims = [3, 3, 3]; N = 3; H = [1, 1, 1]; return buildDuo(animateIntro); }
+    if (puz.tetra) { dims = [3, 3, 3]; N = 3; H = [1, 1, 1]; return buildDuo(animateIntro); }
     if (puz.tower) return buildTower(animateIntro);
     cubies = []; tiles = new Array(P.SIZE);
     const tScale = currentFinish === 'stickerless' ? 1.085 : 1.0;
@@ -478,7 +478,7 @@ export function createView(canvas, hooks = {}) {
     cubies = []; tiles = new Array(P.SIZE); towerTiles = [];
     const tScale = currentFinish === 'stickerless' ? 1.03 : 1.0;
     const V3 = (a) => new T.Vector3(a[0], a[1], a[2]);
-    const solved = P.solvedState();
+    const solved = P.facelets(P.solvedState());
     for (const piece of P.PIECES) {
       const solid = P.PIECE_SOLIDS[piece.id];
       const verts = solid.vertices.map((v) => V3(v).multiplyScalar(DUO_SCALE));
@@ -836,7 +836,7 @@ export function createView(canvas, hooks = {}) {
   const hoverMotion = { dx: 0, dy: 0 };
 
   function resolveHoverSlice(hit) {
-    if (!hit || mode !== 'turn' || (P && P.duo)) return null;
+    if (!hit || mode !== 'turn' || (P && P.tetra)) return null;
     const cands = [0, 1, 2].filter((k) => k !== hit.na).map((k) => {
       const a = toScreen(hit.point), b = toScreen(hit.point.clone().addScaledVector(axisVec[k], 0.5));
       const sx = b[0] - a[0], sy = b[1] - a[1], len = Math.hypot(sx, sy) || 1;
@@ -891,7 +891,7 @@ export function createView(canvas, hooks = {}) {
       return;
     }
     const { c, n } = hoveredHit;
-    if (P.duo) {
+    if (P.tetra) {
       hoverMesh.visible = false;
       // Just above the sticker surface: floating higher shifts the frame
       // sideways by parallax at an angle, off the sticker it outlines.
@@ -929,7 +929,7 @@ export function createView(canvas, hooks = {}) {
   // ---- state ----
   let shownF = null, shownMask = null;
   function paint(f, mask) {
-    if (P && P.duo) return paintDuo(f, mask);
+    if (P && P.tetra) return paintDuo(f, mask);
     if (P && P.tower) return paintTower(f, mask);
     if (f.length !== tiles.length) return;
     shownF = f; shownMask = mask;
@@ -947,7 +947,7 @@ export function createView(canvas, hooks = {}) {
   // preview > solver hint. The glowing half is always the half that moves.
   let previewMoveName = null, animMoveName = null, tempHint = false;
   function refreshSectionGlow() {
-    if (!P || !P.duo) return;
+    if (!P || !P.tetra) return;
     const name = animMoveName || (drag && drag.duo ? drag.base : null) || previewMoveName || (hintMove && hintMove.name);
     const ids = name && shownF && shownF.length === P.STATE_SIZE ? new Set(P.movePieces(shownF, name)) : null;
     for (const tile of tiles) {
@@ -962,7 +962,7 @@ export function createView(canvas, hooks = {}) {
   /** Pad hover/focus preview: glow the half + show its arrow before any turn. */
   function previewMove(name) {
     previewMoveName = name || null;
-    if (P && P.duo && !anim && !(drag && drag.type === 'turn')) {
+    if (P && P.tetra && !anim && !(drag && drag.type === 'turn')) {
       if (name && P.MOVES[name]) { setHint(P.MOVES[name]); tempHint = true; }
       else if (tempHint) { tempHint = false; setHint(null); hooks.onPreviewEnd && hooks.onPreviewEnd(); }
     }
@@ -1329,7 +1329,7 @@ export function createView(canvas, hooks = {}) {
           group: g, sub, kind: 'orbit', ccw, nV, moveDirLocal: null,
           baseSubPos: sub.position.clone(), basePos: g.position.clone(), badge: badgeObj,
         });
-      } else if (P.duo && move.axisVector) {
+      } else if (P.tetra && move.axisVector) {
         // Corner twist: an arc arrow ringed around the corner, in the plane across its axis.
         const axisV = new T.Vector3(...move.axisVector).normalize();
         const ref = Math.abs(axisV.y) < 0.9 ? new T.Vector3(0, 1, 0) : new T.Vector3(1, 0, 0);
@@ -1337,7 +1337,7 @@ export function createView(canvas, hooks = {}) {
         const vV = new T.Vector3().crossVectors(axisV, uV); // uV x vV = axisV
         const g = new T.Group();
         g.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(uV, vV, axisV));
-        g.position.copy(axisV).multiplyScalar(DUO_SCALE * 0.55);
+        g.position.copy(axisV).multiplyScalar(DUO_SCALE * (move.arrowAt || 0.55));
         const ccw = move.angle > 0, r = 1.32;
         const sub = new T.Group();
         if (!ccw) sub.scale.set(1, -1, 1);
@@ -1356,7 +1356,7 @@ export function createView(canvas, hooks = {}) {
         let badgeObj = null;
         if (badgeLabel) {
           badgeObj = badge(badgeLabel);
-          badgeObj.position.copy(axisV).multiplyScalar(DUO_SCALE * 0.55 + 0.55);
+          badgeObj.position.copy(axisV).multiplyScalar(DUO_SCALE * (move.arrowAt || 0.55) + 0.55);
           badgeObj.userData.basePos = badgeObj.position.clone();
           badgeObj.userData.nV = axisV.clone();
           badgeObj.userData.label = badgeLabel;
@@ -1453,14 +1453,14 @@ export function createView(canvas, hooks = {}) {
 
   // ---- camera ----
   const HOME = { theta: 0.66, phi: 1.12, zoom: 1 };
-  const home = () => (P && P.duo ? { theta: 0.82, phi: 1.18, zoom: 1 } : HOME); // Duo: apex up, three-quarter view (face-on reads as flat paper)
+  const home = () => (P && P.tetra ? { theta: 0.82, phi: 1.18, zoom: 1 } : HOME); // Duo: apex up, three-quarter view (face-on reads as flat paper)
   const orbit = { ...HOME, vTheta: 0, vPhi: 0, base: 12, tween: null };
   let autoOrbit = false;
   let width = 1, height = 1;
   function placeCamera() {
     const r = orbit.base * orbit.zoom, sp = Math.sin(orbit.phi);
     camera.position.set(r * sp * Math.sin(orbit.theta), r * Math.cos(orbit.phi), r * sp * Math.cos(orbit.theta));
-    camera.lookAt(0, P && P.duo ? 0.02 : -0.34 * (N / 3), 0);
+    camera.lookAt(0, P && P.tetra ? 0.02 : -0.34 * (N / 3), 0);
   }
   function resize() {
     const rect = canvas.getBoundingClientRect();
@@ -1468,7 +1468,7 @@ export function createView(canvas, hooks = {}) {
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     const vHalf = (camera.fov * Math.PI) / 360, hHalf = Math.atan(Math.tan(vHalf) * camera.aspect);
-    orbit.base = ((P && P.duo ? 3.0 : 3.45) * (N / 3)) / Math.sin(Math.min(vHalf, hHalf));
+    orbit.base = ((P && P.tetra ? 3.0 : 3.45) * (N / 3)) / Math.sin(Math.min(vHalf, hHalf));
     camera.updateProjectionMatrix();
     invalidate();
   }
@@ -1481,7 +1481,7 @@ export function createView(canvas, hooks = {}) {
   const moveAxisVec = (move) => (move.axisVector ? new T.Vector3(...move.axisVector).normalize() : axisVec[move.axis]);
   const moveAngle = (move) => (move.angle != null ? move.angle : move.turns * HALF_PI);
   function grabMove(move) {
-    if (P && (P.tower || P.duo) && shownF && shownF.length === P.STATE_SIZE) {
+    if (P && P.tower && shownF && shownF.length === P.STATE_SIZE) {
       const ids = new Set(P.movePieces(shownF, move.name));
       for (const c of cubies) if (ids.has(c.userData.pieceId)) pivot.add(c);
     } else grab(move.axis, move.layers);
@@ -1497,7 +1497,7 @@ export function createView(canvas, hooks = {}) {
     const hurry = queue.length > 1 ? Math.max(0.3, 2.2 / (queue.length + 1)) : 1;
     const span = it.move.axisVector ? 1.3 : Math.abs(it.move.turns) === 2 ? 1.42 : 1;
     let dur = Math.max(1, it.duration * hurry * span);
-    if (P && P.duo && queue.length === 0) {
+    if (P && P.tetra && queue.length === 0) {
       dur = Math.max(dur, 950); // one clear turn: glow + arrow stay up while the half rotates
       animMoveName = it.move.name;
       if (!hintMove || hintMove.name !== it.move.name) { setHint(it.move); tempHint = true; }
@@ -1545,7 +1545,7 @@ export function createView(canvas, hooks = {}) {
   /** Wiggle the layer of a move without turning it: "this one, this way". */
   function nudge(move) {
     if (anim || queue.length || drag) return;
-    if (P && P.duo) animMoveName = move.name;
+    if (P && P.tetra) animMoveName = move.name;
     grabMove(move);
     refreshSectionGlow();
     anim = { kind: 'nudge', axis: move.axis, axisVec: moveAxisVec(move), amp: Math.sign(moveAngle(move)) * 0.32, t0: performance.now(), dur: 880 };
@@ -1556,7 +1556,7 @@ export function createView(canvas, hooks = {}) {
   let mode = 'turn', drag = null;
   const pointers = new Map();
   function pick(e) {
-    if (P && P.duo) return pickDuo(e);
+    if (P && P.tetra) return pickDuo(e);
     if (P && P.tower) return pickTower(e);
     const rect = canvas.getBoundingClientRect();
     ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
@@ -1691,7 +1691,7 @@ export function createView(canvas, hooks = {}) {
     };
   }
   function beginTurn(g, dx, dy, e) {
-    if (P.duo) return beginDuoTurn(g, dx, dy, e);
+    if (P.tetra) return beginDuoTurn(g, dx, dy, e);
     const cand = [0, 1, 2].filter((k) => k !== g.hit.na).map((k) => {
       const a = toScreen(g.hit.point), b = toScreen(g.hit.point.clone().addScaledVector(axisVec[k], 0.5));
       const sx = b[0] - a[0], sy = b[1] - a[1], len = Math.hypot(sx, sy) || 1;
@@ -1718,13 +1718,12 @@ export function createView(canvas, hooks = {}) {
     if (d.duo) {
       animMoveName = d.base; // glow stays on the half while it settles
       refreshSectionGlow();
-      const step = Math.PI / 2;
       const { q, to } = P.dragSnap(d.angle);
       anim = {
         kind: 'settle', axisVec: d.axisVec, from: d.angle, to, t0: performance.now(),
-        dur: 120 + 380 * Math.min(1, Math.abs(to - d.angle) / step), ease: easeOut,
+        dur: 120 + 380 * Math.min(1, Math.abs(to - d.angle) / (Math.PI / 2)), ease: easeOut,
         done: () => {
-          if (q && hooks.onUserTurn) hooks.onUserTurn(d.base + (Math.abs(q) === 2 ? '2' : q < 0 ? "'" : ''));
+          if (q && hooks.onUserTurn) hooks.onUserTurn(P.dragName(d.base, q));
         },
       };
       invalidate();
@@ -1800,7 +1799,7 @@ export function createView(canvas, hooks = {}) {
       const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
       // Pyramorphix: wait for a clearer direction before choosing among the
       // three candidate sections, so a square-face twist is not misread.
-      if (Math.hypot(dx, dy) < (P.duo && drag.type === 'pending' ? 16 : 7)) return;
+      if (Math.hypot(dx, dy) < (P.tetra && drag.type === 'pending' ? 16 : 7)) return;
       if (drag.type === 'tap') drag = { type: 'orbit', x: e.clientX, y: e.clientY };
       else beginTurn(drag, dx, dy, e);
     }
@@ -1931,7 +1930,7 @@ export function createView(canvas, hooks = {}) {
 
     placeCamera();
     updateHoverMesh();
-    const hintShow = (P && P.duo) || (!(anim && anim.kind === 'move') && !queue.length && !(drag && drag.type === 'turn'));
+    const hintShow = (P && P.tetra) || (!(anim && anim.kind === 'move') && !queue.length && !(drag && drag.type === 'turn'));
     hint.visible = hintShow && hint.children.length > 0;
     if (hint.visible && !wasHintVisible) hintRevealT0 = now;
     wasHintVisible = hint.visible;

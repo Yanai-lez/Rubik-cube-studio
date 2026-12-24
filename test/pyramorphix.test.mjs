@@ -152,7 +152,7 @@ test('clarity: moving half tinted, RTL next-step line isolated (he + ar)', async
   assert.match(view, /hintMove = move \|\| null;\s+hintBadge = nextBadge;\s+refreshSectionGlow\(\);/);
   // Pyramorphix sentences omit the move letter (glyph shows it), so RTL order
   // cannot drop it mid-sentence.
-  assert.match(app, /const nameHtml = p\.c\.P\.duo \? '' :/);
+  assert.match(app, /const nameHtml = p\.c\.P\.tetra \? '' :/);
   // Next-step sentence follows page direction in RTL; notation/counter isolated.
   assert.match(css, /html\[dir="rtl"\] \.transport \.next-line \{ direction: rtl; \}/);
   assert.match(css, /\.transport \.next-line :is\(b, \.n, \.cd-pill\)[^{]*\{ unicode-bidi: isolate; direction: ltr; \}/);

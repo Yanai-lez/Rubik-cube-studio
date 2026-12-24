@@ -9,6 +9,7 @@ import * as four from './solve4.js';
 import { solveBig } from './solve-big.js';
 import { TOWER } from './tower-puzzle.js';
 import { DUO } from './pyraminx-duo.js';
+import { PYRAMINX } from './pyraminx.js';
 import { solveCuboid, solveCuboidShort } from './solve-cuboid.js';
 import { warmOptimal } from './cuboid-optimal.js';
 import { heldName } from './tower-state.js';
@@ -60,6 +61,7 @@ function solveTower(input, t0) {
 export function warm(size = 3) {
   if (size === 224) warmOptimal();
   else if (size === DUO.N) DUO.warm();
+  else if (size === PYRAMINX.N) PYRAMINX.warm();
   else if (size === 2) two.init();
   else { twophase.init(); cfop.init(); if (size === 4) four.init(); }
 }
@@ -87,6 +89,15 @@ function check3(f3) {
  */
 export function solveCube(facelets, opts = {}) {
   const f = Uint8Array.from(facelets);
+  if (opts.size === PYRAMINX.N || f.length === PYRAMINX.SIZE || f.length === PYRAMINX.STATE_SIZE) {
+    const t0 = performance.now();
+    const state = f.length === PYRAMINX.STATE_SIZE ? f : PYRAMINX.fromFacelets(f);
+    if (!state) return { ok: false, error: 'This position is impossible on a real Pyraminx. Check the painting.' };
+    if (PYRAMINX.isSolved(state)) return { ok: true, stages: [], moves: [], ms: 0 };
+    const moves = PYRAMINX.solve(state);
+    if (!moves) return { ok: false, error: 'This position is impossible on a real Pyraminx. Check the painting.' };
+    return { ok: true, stages: [{ id: 'solution', label: 'Shortest route found', moves }], moves, ms: performance.now() - t0 };
+  }
   if (opts.size === DUO.N || f.length === DUO.SIZE) { // state length 24 would collide with 2x2 facelets
     const t0 = performance.now();
     const state = f.length === DUO.STATE_SIZE ? f : DUO.fromFacelets(f);

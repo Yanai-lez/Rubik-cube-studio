@@ -311,6 +311,48 @@ export function faceGridDuo(P, face, upCorner) {
   return Int16Array.from(slots);
 }
 
+/** The four views of a Pyraminx scan: same plan as the Pyramorphix. */
+export const SCAN_STEPS_PYRAMINX = [
+  { face: 0, upCorner: 'U', say: 'Hold the Pyraminx with one triangular face to the camera and one corner pointing straight up.', turn: null },
+  { face: 2, upCorner: 'U', say: 'Turn the whole puzzle to your left by a third of a turn, so the side that was on your left now faces the camera. Keep the same corner pointing up.', turn: 'y' },
+  { face: 1, upCorner: 'U', say: 'Turn the whole puzzle to your left by another third of a turn, so the last side face now faces the camera. Keep the same corner pointing up.', turn: 'y' },
+  { face: 3, upCorner: 'L', say: 'Tip the top corner away from the camera until the underside faces the camera. The corner that was at the back should now point straight up.', turn: 'tip' },
+];
+/**
+ * Where to sample a Pyraminx face inside the guide triangle, in the slot
+ * order faceGridPyraminx maps to facelets: for each corner (top, bottom-left,
+ * bottom-right) its tip, its centre triangle, then the edge triangle to the
+ * next corner. Points are the stickers' centroids in barycentric coords.
+ */
+export const PYRAMINX_SAMPLE_POINTS = (() => {
+  const tri = [DUO_GUIDE_TRIANGLE[0], DUO_GUIDE_TRIANGLE[1], DUO_GUIDE_TRIANGLE[2]];
+  const bary = [
+    [7, 1, 1], [5, 2, 2], [4, 4, 1],
+    [1, 7, 1], [2, 5, 2], [1, 4, 4],
+    [1, 1, 7], [2, 2, 5], [4, 1, 4],
+  ];
+  return bary.map((w) => ({
+    x: w.reduce((a, x, i) => a + (x / 9) * tri[i].x, 0),
+    y: w.reduce((a, x, i) => a + (x / 9) * tri[i].y, 0),
+  }));
+})();
+/** Facelet index at each Pyraminx sample slot when `face` faces the camera
+ *  with corner `upCorner` at the top. */
+export function faceGridPyraminx(P, face, upCorner) {
+  const corners = P.FACELETS.filter((fl) => fl.face === face && fl.kind === 'tip').map((fl) => fl.corner);
+  const up = typeof upCorner === 'number' ? P.CORNERS[upCorner] : upCorner;
+  const k = corners.indexOf(up);
+  if (corners.length !== 3 || k < 0) throw new Error(`faceGridPyraminx: corner ${upCorner} is not on face ${face}`);
+  const cs = [0, 1, 2].map((i) => corners[(k + i) % 3]);
+  const slots = [];
+  cs.forEach((corner, i) => {
+    slots.push(P.faceletIndex(face, 'tip', corner));
+    slots.push(P.faceletIndex(face, 'axial', corner));
+    slots.push(P.faceletIndex(face, 'edge', [corner, cs[(i + 1) % 3]]));
+  });
+  return Int16Array.from(slots);
+}
+
 // ---------- watching turns ----------
 /** The colours on the side facing the camera (F, with U on top), in camera grid order. */
 export function frontColours(P, f) {
@@ -404,13 +446,13 @@ export function classifyTower(rgbs, validate, means = PROTOS) {
  * (16 stickers), as assembled from the four scan steps via faceGridDuo.
  * Returns { f, total, valid, means } like classifyTower.
  */
-export function classifyDuo(rgbs, validate, means = PROTOS) {
+export function classifyDuo(rgbs, validate, means = PROTOS, per = 4) {
   const labs = rgbs.map(rgbToLab);
   let best = null;
   for (let c1 = 0; c1 < 6; c1++) for (let c2 = c1 + 1; c2 < 6; c2++)
   for (let c3 = c2 + 1; c3 < 6; c3++) for (let c4 = c3 + 1; c4 < 6; c4++) {
     const slots = [];
-    for (const c of [c1, c2, c3, c4]) for (let k = 0; k < 4; k++) slots.push(c);
+    for (const c of [c1, c2, c3, c4]) for (let k = 0; k < per; k++) slots.push(c);
     const cost = labs.map((l) => slots.map((c) => dist(l, means[c])));
     const pick = hungarian(cost);
     const f = Uint8Array.from(pick, (j) => slots[j]);
