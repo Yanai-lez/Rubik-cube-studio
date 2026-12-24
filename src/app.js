@@ -1055,7 +1055,13 @@ function updateSolveProgress() {
     else b.hidden = true;
   }
   if (solveUI.transport) solveUI.transport.update();
-  if (p.index >= p.length && !p.playing) resetCaption(); // no giant last-move caption left behind
+  if (p.index >= p.length) {
+    // No giant last-move caption left behind. The state reaches the end
+    // before the final animation starts, so showMove overwrites an immediate
+    // reset; clear again once the view is idle (manual step and playback).
+    if (!p.playing) resetCaption();
+    view.whenIdle().then(() => { if (solveP === p && tab === 'solve' && p.index >= p.length && !p.playing) resetCaption(); });
+  }
   const now = solveUI.rows.find((r) => p.index >= r.from && p.index < r.to);
   if (now && p.playing) now.row.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
   refreshHint();
@@ -1314,8 +1320,10 @@ function paintAt(i) {
   if (draft[i] === paintColor) return;
   const P = main.P;
   // nothing a real puzzle can't have: say why instead of painting it
-  const why = P.tower ? P.paintError(draft, i, paintColor)
-    : paintColor < 6 && draft.filter((c) => c === paintColor).length >= P.S ? `All ${P.S} stickers of this color are already used. Erase one first.` : null;
+  const why = P.tetra && paintColor < 6 && draft.filter((c) => c === paintColor).length >= P.S
+    ? `All ${P.S} stickers of this color are already used. Erase one first.`
+    : P.tower && !P.tetra ? P.paintError(draft, i, paintColor)
+    : !P.tower && paintColor < 6 && draft.filter((c) => c === paintColor).length >= P.S ? `All ${P.S} stickers of this color are already used. Erase one first.` : null;
   if (why) { toast(why); return; }
   draft[i] = paintColor; draftDirty = true;
   renderSetup(); display();
@@ -1338,9 +1346,12 @@ function renderSetup() {
   $('edPatternsSec').hidden = P.N !== 3;
   const pal = $('palette');
   pal.innerHTML = '';
-  // Tetrahedra have only four colours: never offer white/orange (or a white
-  // default selection) on a Pyraminx/Pyramorphix painting.
-  const palette = P.tetra ? [...P.FACE_COLOURS, 6] : PALETTE;
+  // Tetrahedra have only four colours: offer exactly the four colours of
+  // the user's own scheme (the draft is drawn through it), plus the eraser.
+  // Never the six cube colours, and never a stale palette from another size:
+  // renderSetup rebuilds this on every tab/size/draft entry point.
+  const palette = P.tetra ? [...P.FACE_COLOURS.map((c) => (main.scheme ? main.scheme[c] : c)), 6] : PALETTE;
+  pal.style.gridTemplateColumns = `repeat(${palette.length}, minmax(0, 1fr))`;
   if (!palette.includes(paintColor)) paintColor = palette[0];
   for (const c of palette) {
     const n = c === 6 ? v.blanks : v.counts[c];
