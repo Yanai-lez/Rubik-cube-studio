@@ -211,7 +211,8 @@ export function createView(canvas, hooks = {}) {
       });
     }
     bodyMat.needsUpdate = true;
-    const tScale = id === 'stickerless' ? 1.085 : 1.0;
+    styleDuoMats(id); // Pyramorphix tiles have their own materials; finish must reach them too
+    const tScale = id === 'stickerless' ? (P && P.duo ? 1.03 : 1.085) : 1.0;
     for (const tile of tiles) if (tile) tile.scale.set(tScale, tScale, 1);
     invalidate();
   }
@@ -227,7 +228,7 @@ export function createView(canvas, hooks = {}) {
   let explodeTarget = 0, explodeCur = 0;
   let buildAnim = null; // { t0, dur }
   function positionCubies(now) {
-    const spread = P && P.duo ? 1 : 1 + explodeCur * 0.36; // Duo: never exploded at rest, it must stay a solid tetrahedron
+    const spread = 1 + explodeCur * 0.36; // radial from centre for every puzzle; 0 = solid, pieces only separate as the slider rises
     let building = false;
     let prog = 1;
     if (buildAnim) {
@@ -356,6 +357,7 @@ export function createView(canvas, hooks = {}) {
       for (const list of towerTiles) for (const { tile, facelet } of list) {
         tile.material = f[facelet] > 5 ? blankMat : tileMats[f[facelet]];
       }
+      positionCubies(performance.now()); // keep exploded-view spread
       return;
     }
     const pieces = P.decode(f);
@@ -372,6 +374,7 @@ export function createView(canvas, hooks = {}) {
       g.quaternion.copy(g.userData.quat);
       for (const { tile, color } of towerTiles[pc.id]) tile.material = tileMats[color];
     }
+    positionCubies(performance.now()); // keep exploded-view spread
   }
 
 
@@ -403,6 +406,34 @@ export function createView(canvas, hooks = {}) {
     color: new T.Color(hex).multiplyScalar(0.45),
     roughness: 0.65, metalness: 0, envMapIntensity: 0.12, specularIntensity: 0.2,
   }));
+  /** Apply a studio finish to the Pyramorphix tile materials (normal, glowing
+   *  moving half, dimmed still half), keeping envMapIntensity low so the big
+   *  flat triangles stay saturated instead of washing pastel. */
+  function styleDuoMats(id) {
+    const conf = {
+      matte:       { hex: STICKER_HEX, rough: 0.42, metal: 0,    clear: 0.25, clearRough: 0.4,  env: 0.22, spec: 0.35, glow: 0 },
+      glossy:      { hex: STICKER_HEX, rough: 0.12, metal: 0,    clear: 0.95, clearRough: 0.1,  env: 0.5,  spec: 0.85, glow: 0 },
+      stickerless: { hex: STICKER_HEX, rough: 0.26, metal: 0,    clear: 0.62, clearRough: 0.2,  env: 0.3,  spec: 0.6,  glow: 0 },
+      carbon:      { hex: STICKER_HEX, rough: 0.32, metal: 0.16, clear: 0.56, clearRough: 0.2,  env: 0.35, spec: 0.62, glow: 0, carbon: true },
+      cyber:       { hex: CYBER_HEX,   rough: 0.22, metal: 0.24, clear: 0.82, clearRough: 0.16, env: 0.4,  spec: 0.68, glow: 0.18 },
+    }[id] || null;
+    if (!conf) return;
+    const sets = [
+      [duoTileMats, 1, conf.glow],
+      [duoTileMatsGlow, 1, Math.max(0.38, conf.glow)],
+      [duoTileMatsDim, 0.45, 0],
+    ];
+    for (const [mats, dim, glow] of sets) mats.forEach((m, i) => {
+      m.map = conf.carbon ? carbonTextures[i] : null;
+      if (conf.carbon) m.color.setScalar(dim); else m.color.set(conf.hex[i]).multiplyScalar(dim);
+      m.emissive.set(conf.hex[i]);
+      m.emissiveIntensity = i === 0 && conf.glow ? glow * 0.2 : glow;
+      m.roughness = dim < 1 ? Math.min(0.85, conf.rough + 0.25) : conf.rough;
+      m.metalness = conf.metal; m.clearcoat = conf.clear; m.clearcoatRoughness = conf.clearRough;
+      m.envMapIntensity = conf.env * (dim < 1 ? 0.55 : 1); m.specularIntensity = conf.spec;
+      m.needsUpdate = true;
+    });
+  }
   function roundedTriShape(pts, r, PathClass = T.Shape) {
     const s = new PathClass();
     for (let i = 0; i < pts.length; i++) {
@@ -437,7 +468,7 @@ export function createView(canvas, hooks = {}) {
   }
   function buildDuo(animateIntro = false) {
     cubies = []; tiles = new Array(P.SIZE); towerTiles = [];
-    const tScale = currentFinish === 'stickerless' ? 1.085 : 1.0;
+    const tScale = currentFinish === 'stickerless' ? 1.03 : 1.0;
     const V3 = (a) => new T.Vector3(a[0], a[1], a[2]);
     const solved = P.solvedState();
     for (const piece of P.PIECES) {
@@ -517,6 +548,7 @@ export function createView(canvas, hooks = {}) {
       for (let i = 0; i < tiles.length; i++) {
         if (tiles[i]) { tiles[i].userData.colour = f[i]; tiles[i].material = f[i] > 5 ? blankMat : duoTileMats[f[i]]; }
       }
+      positionCubies(performance.now()); // keep exploded-view spread
       refreshSectionGlow();
       return;
     }
@@ -534,6 +566,7 @@ export function createView(canvas, hooks = {}) {
       const piece = P.PIECES[pc.id];
       piece.slots.forEach((slot, k) => { if (tiles[slot]) { tiles[slot].userData.colour = pc.colours[k]; tiles[slot].material = duoTileMats[pc.colours[k]]; } });
     }
+    positionCubies(performance.now()); // keep exploded-view spread
     refreshSectionGlow();
   }
 
