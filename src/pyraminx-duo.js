@@ -96,24 +96,23 @@ const PIECES = [
   ...FACE_DEFS.map((fd, f) => ({ id: 4 + f, kind: 'centre', face: f, slots: [centreSlot(f)] })),
 ];
 
-// ---------- deep-cut piece solids (the physical turn) ----------
-// A Duo turn is NOT a small corner spinning in place. Like a Skewb it is a deep cut:
-// the plane through the puzzle centre perpendicular to the corner axis splits the
-// tetrahedron into two halves, and one whole half rotates about that axis, so the
-// puzzle visibly changes shape mid-turn and only comes back to a tetrahedron after a
-// third of a turn. The 8 pieces are the 8 sign regions of the 4 corner axes inside the
-// tetrahedron: a corner piece is on its own corner's side of that corner's cut plane
-// and on the far side of the other three; a centre piece is the opposite pattern for
-// the corner opposite its face. So the 4 pieces with a + sign for corner C (corner C
-// plus the 3 centres around it — exactly movePieces) union to the half
-// {p : p . VERTEX_POS[C] > 0}, and rotating them is rotating that half. Their stickers
-// are the traces on the faces: a small central triangle for a centre, and a
-// quadrilateral (vertex, two points on the edges, one point towards the face centre)
-// for a corner — not 4 equal triangles per face.
+// ---------- piece solids: a solid tetrahedron, 4 triangles per face ----------
+// The physical Duo Yanai holds is a solid tetrahedron. Every face is divided by the
+// segments joining its edge midpoints into 4 congruent triangles: one corner triangle
+// at each vertex and the inverted central triangle. The stickers are exactly that
+// tiling, large, with only a thin black border between them — not small tiles floating
+// on a wedge. Piece bodies match the tiling: a corner piece is the small tetrahedron
+// at its vertex (vertex + the 3 midpoints of the edges meeting there), and a centre
+// piece is the pyramid from the central triangle to the puzzle centre. Together their
+// outer faces are the whole tetrahedron surface, with no gaps. A turn rotates the
+// corner piece plus the 3 centre pieces around it as one group about the corner axis
+// (the deep cut): the group stays together and solid against the rest, the shape
+// breaks mid-turn like the real puzzle, and after a third of a turn every piece lands
+// exactly on a piece position again.
 const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-/** Sign of a piece w.r.t. each corner's cut plane: +1 = in the half that rotates when
- *  that corner turns. Keyed by corner letter. */
+const midpoint = (a, b) => a.map((v, i) => (v + b[i]) / 2);
+/** Which side of a corner turn a piece is on: +1 = rotates with that corner. */
 function pieceSigns(piece) {
   const distinguished = piece.kind === 'corner' ? piece.corner : FACE_DEFS[piece.face].opposite;
   const signs = {};
@@ -124,52 +123,49 @@ function pieceSigns(piece) {
   }
   return signs;
 }
-function solve3(planes) {
-  const [a, b, c] = planes.map((p) => p.n);
-  const det = dot3(a, cross3(b, c));
-  if (Math.abs(det) < 1e-12) return null;
-  const [da, db, dc] = planes.map((p) => p.d);
-  const x = cross3(b, c).map((v) => (v * da) / det);
-  const y = cross3(c, a).map((v) => (v * db) / det);
-  const z = cross3(a, b).map((v) => (v * dc) / det);
-  return [x[0] + y[0] + z[0], x[1] + y[1] + z[1], x[2] + y[2] + z[2]];
-}
 /** Convex solid of one piece: { vertices, faces } with faces as index polygons wound
- *  counter-clockwise seen from outside. Vertices are in the unit tetrahedron above. */
+ *  counter-clockwise seen from outside. Vertices are in the unit tetrahedron above.
+ *  Outer faces carry their tetrahedron face index; inner faces have face: null. */
 function pieceSolid(piece) {
-  const signs = pieceSigns(piece);
-  const planes = [
-    // tetrahedron faces: -VERTEX_POS[opposite] . p <= 1/3
-    ...FACE_DEFS.map((fd, f) => ({ n: VERTEX_POS[fd.opposite].map((v) => -v), d: 1 / 3, face: f })),
-    // cut planes through the centre: signs[c] * VERTEX_POS[c] . p >= 0
-    ...CORNERS.map((c) => ({ n: VERTEX_POS[c].map((v) => -signs[c] * v), d: 0, cut: c })),
-  ];
-  const vertices = [];
-  for (let i = 0; i < planes.length; i++) for (let j = i + 1; j < planes.length; j++) for (let k = j + 1; k < planes.length; k++) {
-    const p = solve3([planes[i], planes[j], planes[k]]);
-    if (!p || planes.some((pl) => dot3(pl.n, p) > pl.d + 1e-9)) continue;
-    if (!vertices.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 1e-9)) vertices.push(p);
+  let vertices, outer; // outer: [faceIndex, [vertex indices]] per outer triangle
+  if (piece.kind === 'corner') {
+    const others = CORNERS.filter((c) => c !== piece.corner);
+    vertices = [[...VERTEX_POS[piece.corner]],
+      ...others.map((c) => midpoint(VERTEX_POS[piece.corner], VERTEX_POS[c]))];
+    outer = FACE_DEFS.map((fd, f) => [fd, f]).filter(([fd]) => fd.vertices.includes(piece.corner))
+      .map(([fd, f]) => {
+        const [a, b] = fd.vertices.filter((c) => c !== piece.corner);
+        return [f, [0, 1 + others.indexOf(a), 1 + others.indexOf(b)]];
+      });
+  } else {
+    const fd = FACE_DEFS[piece.face];
+    const [a, b, c] = fd.vertices;
+    vertices = [
+      midpoint(VERTEX_POS[a], VERTEX_POS[b]),
+      midpoint(VERTEX_POS[b], VERTEX_POS[c]),
+      midpoint(VERTEX_POS[c], VERTEX_POS[a]),
+      [0, 0, 0],
+    ];
+    outer = [[piece.face, [0, 1, 2]]];
   }
-  const faces = [];
-  for (const pl of planes) {
-    const idx = vertices.map((p, i) => i).filter((i) => Math.abs(dot3(pl.n, vertices[i]) - pl.d) < 1e-9);
-    if (idx.length < 3) continue;
-    const centroid = idx.reduce((a, i) => a.map((v, ax) => v + vertices[i][ax] / idx.length), [0, 0, 0]);
-    const ref = Math.abs(pl.n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
-    const u = cross3(ref, pl.n), ul = Math.hypot(...u);
-    const uu = u.map((v) => v / ul), vv = cross3(pl.n, uu); // uu x vv = pl.n (outward)
-    idx.sort((a, b) => {
-      const pa = vertices[a].map((v, ax) => v - centroid[ax]);
-      const pb = vertices[b].map((v, ax) => v - centroid[ax]);
-      return Math.atan2(dot3(pa, vv), dot3(pa, uu)) - Math.atan2(dot3(pb, vv), dot3(pb, uu));
-    });
-    faces.push({ polygon: idx, normal: pl.n, face: pl.face ?? null, cut: pl.cut ?? null });
+  const centre = vertices.reduce((acc, v) => acc.map((x, i) => x + v[i] / vertices.length), [0, 0, 0]);
+  const wind = (idx) => {
+    const [p, q, r] = idx.map((i) => vertices[i]);
+    const n = cross3(q.map((v, i) => v - p[i]), r.map((v, i) => v - p[i]));
+    const fc = p.map((v, i) => (v + q[i] + r[i]) / 3 - centre[i]);
+    return dot3(n, fc) < 0 ? [idx[0], idx[2], idx[1]] : idx;
+  };
+  const faces = outer.map(([face, idx]) => ({ polygon: wind(idx), face, cut: null }));
+  const outerKeys = new Set(outer.map(([, idx]) => [...idx].sort().join(',')));
+  for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) for (let k = j + 1; k < 4; k++) {
+    if (outerKeys.has([i, j, k].join(','))) continue;
+    faces.push({ polygon: wind([i, j, k]), face: null, cut: null });
   }
-  return { vertices, faces, signs };
+  return { vertices, faces, signs: pieceSigns(piece) };
 }
 const PIECE_SOLIDS = PIECES.map((piece) => pieceSolid(piece));
-/** Sticker polygon of a facelet on its face (3D points, CCW from outside): a triangle
- *  for a centre, a quadrilateral for a corner. */
+/** Sticker polygon of a facelet on its face (3D points): the corner or central
+ *  triangle of the 4-triangle tiling of that face. */
 const FACELET_POLYGONS = FACELETS.map((fl, i) => {
   const piece = PIECES.find((p) => p.slots.includes(i));
   const solid = PIECE_SOLIDS[piece.id];
