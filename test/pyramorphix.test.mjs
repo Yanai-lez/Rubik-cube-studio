@@ -1,0 +1,100 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DUO as P } from '../src/pyraminx-duo.js';
+
+function mulberry32(seed) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+test('interface: Pyramorphix in the old Duo slot', () => {
+  assert.equal(P.N, 220);
+  assert.equal(P.label, 'Pyramorphix');
+  assert.equal(P.kind, 'pyramorphix');
+  assert.equal(P.SIZE, 16);
+  assert.equal(P.STATE_SIZE, 24);
+  assert.deepEqual(P.BASE_NAMES, ['R', 'L', 'U', 'D', 'F', 'B']);
+  assert.equal(Object.keys(P.MOVES).length, 18);
+  assert.deepEqual([...P.facelets(P.solvedState())], [2,2,2,2, 1,1,1,1, 5,5,5,5, 3,3,3,3]);
+  assert.ok(P.isSolved(P.solvedState()));
+  assert.ok(P.isInShape(P.solvedState()));
+  assert.equal(P.STATE_COUNT, 136080);
+});
+
+test('section turns: order 4, half turn keeps pyramid shape, quarter shifts it', () => {
+  const s = P.solvedState();
+  for (const base of P.BASE_NAMES) {
+    assert.ok(P.equal(P.applyAll(s, [base, base, base, base]), s), `${base} x4`);
+    assert.ok(P.equal(P.applyAll(s, [base, base]), P.apply(s, base + '2')), `${base} ${base} = ${base}2`);
+    assert.ok(P.equal(P.applyAll(s, [base, base + "'"]), s), `${base} inverse`);
+    assert.equal(P.isInShape(P.apply(s, base)), false, `${base} quarter turn shape-shifts`);
+    assert.equal(P.isInShape(P.apply(s, base + '2')), true, `${base}2 keeps pyramid shape`);
+    assert.equal(P.movePieces(s, base).length, 4, `${base} carries half the puzzle`);
+  }
+});
+
+test('shape restore returns to a pyramid in at most a few turns', () => {
+  const rng = mulberry32(7);
+  for (let i = 0; i < 50; i++) {
+    const st = P.applyAll(P.solvedState(), P.randomScramble(14, rng));
+    const restore = P.shapeRestore(st);
+    assert.ok(restore && restore.length <= 4);
+    assert.ok(P.isInShape(P.applyAll(st, restore)));
+  }
+});
+
+test('solver solves scrambles in at most 9 turns', () => {
+  const rng = mulberry32(42);
+  for (let i = 0; i < 30; i++) {
+    const st = P.applyAll(P.solvedState(), P.randomScramble(16, rng));
+    const sol = P.solve(st);
+    assert.ok(sol, 'solution exists');
+    assert.ok(sol.length <= 9, `length ${sol.length}`);
+    assert.ok(P.isSolved(P.applyAll(st, sol)));
+  }
+});
+
+test('painting round-trips and rejects impossible paintings', () => {
+  const rng = mulberry32(3);
+  for (let i = 0; i < 30; i++) {
+    let st = P.applyAll(P.solvedState(), P.randomScramble(10, rng));
+    st = P.applyAll(st, P.shapeRestore(st));
+    const f = P.facelets(st);
+    if (!f) continue; // dual orientation has no F/R/L/D painting
+    assert.ok(P.validate(f).ok, [...f].join(','));
+    const back = P.fromFacelets(f);
+    assert.ok(back);
+    assert.deepEqual([...P.facelets(back)], [...f]);
+  }
+  const bad = P.facelets(P.solvedState());
+  bad[0] = bad[4]; bad[4] = 2; // swap two corner stickers
+  assert.equal(P.validate(bad).ok, false);
+});
+
+test('piece bodies fill the tetrahedron and section halves are solid', () => {
+  const vol = (solid) => {
+    let v = 0;
+    for (const f of solid.faces) for (let k = 1; k + 1 < f.polygon.length; k++) {
+      const a = solid.vertices[f.polygon[0]], b = solid.vertices[f.polygon[k]], c = solid.vertices[f.polygon[k + 1]];
+      v += a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]);
+    }
+    return Math.abs(v) / 6;
+  };
+  const total = P.PIECE_SOLIDS.reduce((t, s) => t + vol(s), 0);
+  const tetra = vol({ vertices: [P.VERTEX_POS.U, P.VERTEX_POS.L, P.VERTEX_POS.R, P.VERTEX_POS.B], faces: [[0,2,1],[0,1,3],[0,3,2],[1,2,3]].map((polygon) => ({ polygon })) });
+  assert.ok(Math.abs(total - tetra) < 1e-9, `${total} vs ${tetra}`);
+  for (const s of P.PIECE_SOLIDS.slice(0, 4)) assert.ok(Math.abs(vol(s) - (3 * tetra) / 16) < 1e-9);
+  for (const s of P.PIECE_SOLIDS.slice(4)) assert.ok(Math.abs(vol(s) - tetra / 16) < 1e-9);
+});
+
+test('notation parses section moves with half and prime', () => {
+  assert.deepEqual(P.parseAlg("R U' F2 L D' B2").moves, ['R', "U'", 'F2', 'L', "D'", 'B2']);
+  assert.ok(P.parseAlg('X').error);
+  assert.deepEqual(P.simplify(['R', 'R', "U'", "U'"]), ['R2', 'U2']);
+  assert.equal(P.describe('R'), 'Right section, clockwise');
+  assert.equal(P.describe("F'"), 'Front section, counter-clockwise');
+});

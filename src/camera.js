@@ -75,7 +75,7 @@ export function createCamera(video) {
     },
     /**
      * Colours at arbitrary points inside the guide square, for faces that are not a grid
-     * (the Pyraminx Duo's triangle). Each point is {x, y} or [x, y], normalised to the
+     * (the Pyramorphix's triangle). Each point is {x, y} or [x, y], normalised to the
      * guide square: 0..1 across it, origin at its top-left — the same square guide(1, 1)
      * returns, so an overlay drawn from guide() lines up with the sampling. Each colour is
      * the median of a small box around the point, `box` of the guide's side across

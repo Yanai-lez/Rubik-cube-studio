@@ -375,14 +375,13 @@ export function createView(canvas, hooks = {}) {
   }
 
 
-  // ---- the Pyraminx Duo: a tetrahedron apex-up, 8 deep-cut pieces, 16 tiles ----
-  // A turn is a Skewb-like deep cut: the plane through the centre perpendicular to the
-  // corner axis splits the tetrahedron and one side (the corner + the 3 centres around
-  // it, via movePieces) rotates about that axis, so the shape visibly breaks mid-turn.
-  // Piece bodies are the model's PIECE_SOLIDS (corner = small tetrahedron at the
-  // vertex, centre = pyramid to the central triangle), and the tiles are the
-  // 4-triangle tiling of each face: big corner triangles + inverted central triangle,
-  // covering the face with only a thin black border, like the real puzzle.
+  // ---- the Pyramorphix: a tetrahedron apex-up, 8 pieces, 16 tiles ----
+  // A 2x2 mechanism in a tetrahedron: 4 corner pieces (3 colours) at the
+  // vertices and 4 flat pieces (1 colour) at the face centres. A move turns one
+  // section — half the puzzle — by a quarter/half turn about an axis through
+  // opposite edge midpoints, so the shape shifts like Yanai's photos. Piece
+  // bodies are the medial subdivision (corner tetrahedra + flat pyramids);
+  // tiles are the 4-large-triangles tiling of each face.
   const DUO_SCALE = 2.3;
   // Duo tiles get their own saturated materials: the shared studio finish washes
   // the big flat triangles out to pastel under the softbox environment.
@@ -483,18 +482,41 @@ export function createView(canvas, hooks = {}) {
     hitBox.geometry = new T.BoxGeometry(3, 3, 3);
     hitBox.updateMatrixWorld();
     shadow.position.y = -1.42; stageRing.position.y = -1.44;
-    shownF = P.solvedState(); shownMask = new Uint8Array(P.SIZE);
+    shownF = P.solvedState(); shownMask = new Uint8Array(P.STATE_SIZE);
     if (animateIntro && !prefersReducedMotion()) buildAnim = { t0: performance.now(), dur: 440 };
     else { buildAnim = null; positionCubies(performance.now()); }
     if (width > 1) resize();
     rebuildSliceBand();
   }
-  /** Colour the 16 Duo tiles from a 16-facelet state (state and facelets are the same). */
+  /** Show a Pyramorphix state (24 bytes: pieces placed/oriented, tile colours
+   *  fixed to their pieces), or a painting draft (16 facelets, home shape). */
   function paintDuo(f, mask) {
-    if (!f || f.length !== P.SIZE) return;
     shownF = f; shownMask = mask;
-    for (let i = 0; i < tiles.length; i++) {
-      if (tiles[i]) tiles[i].material = mask && mask[i] ? dimMat : f[i] > 5 ? blankMat : duoTileMats[f[i]];
+    if (f.length === P.SIZE) {
+      for (const g of cubies) {
+        g.userData.pos = [...g.userData.c];
+        g.userData.quat.identity();
+        g.position.set(...g.userData.pos);
+        g.quaternion.identity();
+      }
+      for (let i = 0; i < tiles.length; i++) {
+        if (tiles[i]) tiles[i].material = f[i] > 5 ? blankMat : duoTileMats[f[i]];
+      }
+      return;
+    }
+    for (const pc of P.decode(f)) {
+      const g = cubies[pc.id];
+      if (!g) continue;
+      const pos = pc.p.map((v) => v * DUO_SCALE);
+      g.userData.pos = pos;
+      const basis = new T.Matrix4().makeBasis(
+        new T.Vector3(...pc.o[0]), new T.Vector3(...pc.o[1]), new T.Vector3(...pc.o[2]),
+      );
+      g.userData.quat.setFromRotationMatrix(basis);
+      g.position.set(...pos);
+      g.quaternion.copy(g.userData.quat);
+      const piece = P.PIECES[pc.id];
+      piece.slots.forEach((slot, k) => { if (tiles[slot]) tiles[slot].material = duoTileMats[pc.colours[k]]; });
     }
   }
 
@@ -1227,8 +1249,8 @@ export function createView(canvas, hooks = {}) {
         const vV = new T.Vector3().crossVectors(axisV, uV); // uV x vV = axisV
         const g = new T.Group();
         g.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(uV, vV, axisV));
-        g.position.copy(axisV).multiplyScalar(DUO_SCALE * 0.86);
-        const ccw = move.angle > 0, r = 0.82;
+        g.position.copy(axisV).multiplyScalar(DUO_SCALE * 0.62);
+        const ccw = move.angle > 0, r = 1.05;
         const sub = new T.Group();
         if (!ccw) sub.scale.set(1, -1, 1);
         const shMesh = new T.Mesh(new T.ShapeGeometry(arcShape(r, SW + 3.4 * e, HW + 3.6 * e, HL, e * 1.4, 2.2 * e)), arrowShadowMat);
@@ -1246,7 +1268,7 @@ export function createView(canvas, hooks = {}) {
         let badgeObj = null;
         if (badgeLabel) {
           badgeObj = badge(badgeLabel);
-          badgeObj.position.copy(axisV).multiplyScalar(DUO_SCALE + 0.38);
+          badgeObj.position.copy(axisV).multiplyScalar(DUO_SCALE * 0.62 + 0.55);
           badgeObj.userData.basePos = badgeObj.position.clone();
           badgeObj.userData.nV = axisV.clone();
           badgeObj.userData.label = badgeLabel;
@@ -1476,10 +1498,13 @@ export function createView(canvas, hooks = {}) {
     const hit = raycaster.intersectObjects(tiles.filter(Boolean), false)[0];
     if (!hit) return null;
     const facelet = hit.object.userData.facelet;
+    const nrm = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+    const quat = new T.Quaternion();
+    hit.object.getWorldQuaternion(quat);
     return {
-      facelet, point: hit.point.clone(), n: [...P.FACELETS[facelet].n],
-      c: [...hit.object.userData.centroid], na: -1,
-      pieceId: hit.object.userData.pieceId, quat: hit.object.quaternion.clone(), hoverGeo: hit.object.userData.hoverGeo,
+      facelet, point: hit.point.clone(), n: [nrm.x, nrm.y, nrm.z],
+      c: [hit.point.x, hit.point.y, hit.point.z], na: -1,
+      pieceId: hit.object.userData.pieceId, quat, hoverGeo: hit.object.userData.hoverGeo,
     };
   }
   const toScreen = (v) => { const p = v.clone().project(camera); return [(p.x * 0.5 + 0.5) * width, (-p.y * 0.5 + 0.5) * height]; };
@@ -1515,15 +1540,17 @@ export function createView(canvas, hooks = {}) {
     if (Math.hypot(pt.dot(u), pt.dot(v)) < 0.22) return null;
     return Math.atan2(pt.dot(v), pt.dot(u));
   }
-  /** Duo drag: candidate corners are the grabbed sticker's own corner, or the 3 corners of
-   *  a grabbed centre's face; the drag direction picks the one whose tangent best matches. */
+  /** Pyramorphix drag: candidate sections are the three section turns carrying
+   *  the grabbed piece (one per axis, the side its slot is on); the drag
+   *  direction picks the one whose tangent best matches. */
   function beginDuoTurn(g, dx, dy, e) {
-    const fl = P.FACELETS[g.hit.facelet];
-    const cands = fl.corner ? [fl.corner] : P.FACELETS.slice(fl.face * 4, fl.face * 4 + 3).map((x) => x.corner);
+    const slot = shownF && shownF.length === P.STATE_SIZE ? shownF.indexOf(g.hit.pieceId) : g.hit.pieceId;
+    const cube = P.SLOT_CUBE[slot < 0 ? g.hit.pieceId : slot];
+    const bases = ['R', 'U', 'F'].map((b, axis) => (cube[axis] > 0 ? b : 'LDB'[axis]));
     let best = null;
-    for (const base of cands) {
+    for (const base of bases) {
       const axisV = new T.Vector3(...P.MOVES[base].axisVector).normalize();
-      const tangent = new T.Vector3().crossVectors(axisV, g.hit.point); // velocity per radian
+      const tangent = new T.Vector3().crossVectors(axisV, g.hit.point);
       const a = toScreen(g.hit.point), b = toScreen(g.hit.point.clone().add(tangent));
       const sx = b[0] - a[0], sy = b[1] - a[1], len = Math.hypot(sx, sy) || 1;
       const score = Math.abs((dx * sx + dy * sy) / len);
@@ -1564,12 +1591,14 @@ export function createView(canvas, hooks = {}) {
   function endTurn() {
     const d = drag; drag = null;
     if (d.duo) {
-      const step = (2 * Math.PI) / 3;
+      const step = Math.PI / 2;
       const { q, to } = P.dragSnap(d.angle);
       anim = {
         kind: 'settle', axisVec: d.axisVec, from: d.angle, to, t0: performance.now(),
         dur: 120 + 380 * Math.min(1, Math.abs(to - d.angle) / step), ease: easeOut,
-        done: () => { if (q && hooks.onUserTurn) hooks.onUserTurn(q > 0 ? d.base + "'" : d.base); },
+        done: () => {
+          if (q && hooks.onUserTurn) hooks.onUserTurn(d.base + (Math.abs(q) === 2 ? '2' : q < 0 ? "'" : ''));
+        },
       };
       invalidate();
       return;
@@ -1653,12 +1682,12 @@ export function createView(canvas, hooks = {}) {
         while (da > Math.PI) da -= 2 * Math.PI;
         while (da < -Math.PI) da += 2 * Math.PI;
         if (drag.duo && Math.abs(da) > 0.65) da = 0; // ray crossing the axis plane: no jump
-        drag.angle = clamp(drag.angle + da, drag.duo ? -2.2 : -Math.PI, drag.duo ? 2.2 : Math.PI);
+        drag.angle = clamp(drag.angle + da, -Math.PI, Math.PI);
         drag.lastA = a;
       } else {
         if (a != null) drag.lastA = a;
         const along = (e.clientX - drag.x0) * drag.t.ux + (e.clientY - drag.y0) * drag.t.uy;
-        drag.angle = clamp((drag.sign * along) / drag.t.pxPerUnit, drag.duo ? -2.2 : -Math.PI, drag.duo ? 2.2 : Math.PI);
+        drag.angle = clamp((drag.sign * along) / drag.t.pxPerUnit, -Math.PI, Math.PI);
       }
       pivot.quaternion.setFromAxisAngle(drag.axisVec || axisVec[drag.axis], drag.angle);
       invalidate();
