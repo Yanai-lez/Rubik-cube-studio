@@ -133,3 +133,22 @@ test('solved painting: net and solver 3D identical, F second row green not orang
     }
   }
 });
+
+test('painting -> Solve tab transfer is identity, no shifted second row', async () => {
+  const { schemeOf, throughScheme } = await import('../src/scheme.js');
+  const fs = await import('node:fs');
+  // Live state before the fix: main was a 2U' state in a red/blue-swapped
+  // scheme (net second row L blue, F orange, R green, B red) while the
+  // painting draft was solved; switching to Solve showed the old main state.
+  const scheme = [0, 5, 2, 3, 4, 1];
+  const draft = throughScheme(P.facelets(P.solvedState()), scheme); // solved painting
+  assert.ok(P.validate(draft).ok);
+  // The transfer commitDraft performs on leaving Set up:
+  const state = P.fromFacelets(draft);
+  const sch = schemeOf(P, draft, state);
+  assert.ok(P.isSolved(state), 'Solve tab state is solved, as painted');
+  assert.deepEqual([...throughScheme(P.facelets(state), sch)], [...draft], 'net identical to painting');
+  // And setTab must actually perform that commit for a valid dirty draft.
+  const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /tab === 'setup' && name !== 'setup' && draftDirty && draft && main\.P\.validate\(draft, COLOR_NAMES\)\.ok\) commitDraft\(\)/);
+});

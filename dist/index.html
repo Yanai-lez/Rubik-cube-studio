@@ -21838,6 +21838,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
   }
   function setTab(name) {
     if (name === tab) return;
+    if (tab === "setup" && name !== "setup" && draftDirty && draft && main.P.validate(draft, COLOR_NAMES4).ok) commitDraft();
     for (const p of [solveP, learnP, guideP]) if (p) p.pause();
     tab = name;
     for (const b of document.querySelectorAll(".tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === name));
