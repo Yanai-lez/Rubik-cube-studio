@@ -234,3 +234,46 @@ test('netFacelets: actual colours out of shape, exact facelets in shape', () => 
   assert.ok([...nf].every((c) => c <= 5));
   assert.notDeepEqual([...nf], [...P.facelets(P.solvedState())]);
 });
+
+test('initial load: counter, net and label agree with persisted state', async () => {
+  const { repairPersisted, displayedSolved, historyForState, uniformFacelets, throughScheme } = await import('../src/scheme.js');
+  // Legacy save: shifted state, no history. Must not open at 0 turns over
+  // an out-of-shape 3D with a solved-looking net.
+  const shifted = P.applyAll(P.solvedState(), ['R', 'U']);
+  let r = repairPersisted(P, [...shifted], null);
+  assert.equal(r.repaired, false);
+  assert.ok(P.equal(r.state, shifted));
+  assert.equal(P.isInShape(r.state), false, 'label: out of shape');
+  assert.equal(displayedSolved(P, r.state, r.scheme), false, 'label: not solved');
+  assert.equal(uniformFacelets(P, P.netFacelets(r.state)), false, 'net: not uniform/solved');
+  let hist = historyForState(P, r.state, null);
+  assert.ok(P.countMoves(hist) > 0, 'counter: nonzero');
+  assert.ok(P.equal(P.applyAll(P.solvedState(), hist), r.state), 'history replays to the loaded state');
+  // Saved history that matches is kept; one that does not is replaced.
+  hist = historyForState(P, shifted, ['R', 'U']);
+  assert.deepEqual(hist, ['R', 'U']);
+  hist = historyForState(P, shifted, ['F']);
+  assert.ok(P.equal(P.applyAll(P.solvedState(), hist), shifted));
+  assert.notDeepEqual(hist, ['F']);
+  // Solved save loads as a pyramid: uniform net, 0 turns, solved label.
+  r = repairPersisted(P, [...P.solvedState()], null);
+  assert.ok(P.isInShape(r.state) && displayedSolved(P, r.state, r.scheme));
+  assert.ok(uniformFacelets(P, throughScheme(P.facelets(r.state), r.scheme)));
+  assert.deepEqual(historyForState(P, r.state, ['R']), []);
+  // Dual-tetrahedron "solved" and unreachable twists are corrupt saves:
+  // both repair to the normal solved pyramid.
+  const dual = P.applyAll(P.solvedState(), ['R', "L'"]);
+  assert.ok(P.isSolved(dual) && !P.facelets(dual));
+  r = repairPersisted(P, [...dual], null);
+  assert.ok(P.equal(r.state, P.solvedState()) && displayedSolved(P, r.state, r.scheme));
+  const twisted = P.solvedState(); twisted[8] = 1;
+  assert.ok(P.validate(twisted).ok && !P.solve(twisted));
+  r = repairPersisted(P, [...twisted], null);
+  assert.equal(r.repaired, true);
+  assert.ok(P.equal(r.state, P.solvedState()));
+  // App wiring: history is restored on load and persisted with the state.
+  const fs = await import('node:fs');
+  const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /c\.history = historyForState\(P, c\.f, store\.get\(cubeKey\(n\) \+ 'History', null\)\)/);
+  assert.match(app, /store\.set\(cubeKey\(c\.P\.N\) \+ 'History', c\.history\)/);
+});

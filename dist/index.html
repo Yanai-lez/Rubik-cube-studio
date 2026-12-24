@@ -9243,7 +9243,28 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
     if (!P4.duo && P4.isInShape(state) && !f) return reset();
     const uniform = !!f && uniformFacelets(P4, throughScheme(f, sch));
     if (P4.isSolved(state) !== uniform && (P4.isSolved(state) || f)) return reset();
+    if (P4.duo && !P4.solve(state)) return reset();
     return { state, scheme: sch, repaired: false };
+  }
+  function historyForState(P4, state, savedHistory) {
+    const replay = (names) => {
+      try {
+        return P4.applyAll(P4.solvedState(), names);
+      } catch (_) {
+        return null;
+      }
+    };
+    const same2 = (a, b) => !!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]);
+    if (Array.isArray(savedHistory) && savedHistory.length <= 4e3 && savedHistory.every((n) => typeof n === "string" && P4.MOVES[n]) && same2(replay(savedHistory), state)) return [...savedHistory];
+    if (same2(state, P4.solvedState())) return [];
+    if (P4.solve && P4.invert) {
+      const sol = P4.solve(state);
+      if (sol) {
+        const hist = P4.invert(sol);
+        if (same2(replay(hist), state)) return hist;
+      }
+    }
+    return [];
   }
   function schemeOf(P4, draft2, state) {
     const back = P4.facelets(state);
@@ -20013,10 +20034,12 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
         c.f = r.state;
         c.scheme = r.scheme;
         c.solved = displayedSolved(P4, c.f, c.scheme);
+        c.history = historyForState(P4, c.f, store.get(cubeKey(n) + "History", null));
         if (r.repaired) {
           store.set(cubeKey(n), Array.from(c.f));
           store.set(cubeKey(n) + "Scheme", c.scheme);
         }
+        store.set(cubeKey(n) + "History", c.history);
       } else if (Array.isArray(f) && f.length === (P4.stateSize || P4.SIZE) && P4.validate(Uint8Array.from(f)).ok) {
         c.f = Uint8Array.from(f);
         c.solved = P4.isSolved(c.f);
@@ -20552,13 +20575,17 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
     resetCaption();
   }
   var persistTimer = 0;
+  function persistNow(c = main) {
+    store.set(cubeKey(c.P.N), Array.from(c.f));
+    if (c.P.tower) {
+      store.set(cubeKey(c.P.N) + "Scheme", c.scheme);
+      store.set(cubeKey(c.P.N) + "History", c.history);
+    }
+  }
   function persist() {
     clearTimeout(persistTimer);
     const c = main;
-    persistTimer = setTimeout(() => {
-      store.set(cubeKey(c.P.N), Array.from(c.f));
-      if (c.P.tower) store.set(cubeKey(c.P.N) + "Scheme", c.scheme);
-    }, 400);
+    persistTimer = setTimeout(() => persistNow(c), 400);
   }
   var Player = class {
     constructor(c, moves2, onChange, { allowLoop = false } = {}) {
@@ -21985,8 +22012,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
     for (const p of [solveP, learnP, guideP]) if (p) p.pause();
     persist();
     clearTimeout(persistTimer);
-    store.set(cubeKey(main.P.N), Array.from(main.f));
-    if (main.P.tower) store.set(cubeKey(main.P.N) + "Scheme", main.scheme);
+    persistNow();
     settings.size = n;
     saveSettings();
     main = mainFor(n);
