@@ -8,6 +8,7 @@ import * as two from './solve2.js';
 import * as four from './solve4.js';
 import { solveBig } from './solve-big.js';
 import { TOWER } from './tower-puzzle.js';
+import { DUO } from './pyraminx-duo.js';
 import { solveCuboid, solveCuboidShort } from './solve-cuboid.js';
 import { warmOptimal } from './cuboid-optimal.js';
 import { heldName } from './tower-state.js';
@@ -85,6 +86,13 @@ function check3(f3) {
  */
 export function solveCube(facelets, opts = {}) {
   const f = Uint8Array.from(facelets);
+  if (opts.size === DUO.N || f.length === DUO.SIZE) {
+    const t0 = performance.now();
+    if (DUO.isSolved(f)) return { ok: true, stages: [], moves: [], ms: 0 };
+    const moves = DUO.solve(f);
+    if (!moves) return { ok: false, error: 'This position is impossible on a real Pyraminx Duo. Check the painting.' };
+    return { ok: true, stages: [{ id: 'solution', label: 'Shortest route found', moves }], moves, ms: performance.now() - t0 };
+  }
   if (opts.size === TOWER.N || f.length === TOWER.STATE_SIZE || f.length === TOWER.SIZE) return solveTower(f, performance.now());
   const N = f.length === 24 ? 2 : f.length === 96 ? 4 : f.length === 150 ? 5 : f.length === 216 ? 6 : 3;
   const P = puzzle(N);

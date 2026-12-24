@@ -2,11 +2,24 @@
 // Frames are read as the camera sends them (not mirrored), so the grid is the face as seen from the front.
 
 const CELL = 24; // pixels per sticker when sampling
+const POINT_PX = CELL * 8; // the guide square is drawn this big when sampling points in it
 
 export function createCamera(video) {
   let stream = null;
   const canvas = document.createElement('canvas');
   const g = canvas.getContext('2d', { willReadFrequently: true });
+  const ch = [[], [], []];
+  /** Median colour of the box [x0,x1)×[y0,y1) of a drawn frame, and how uneven it is. */
+  function boxColour(data, width, x0, x1, y0, y1) {
+    ch[0].length = ch[1].length = ch[2].length = 0;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const k = (y * width + x) * 4;
+      ch[0].push(data[k]); ch[1].push(data[k + 1]); ch[2].push(data[k + 2]);
+    }
+    const med = ch.map((a) => { a.sort((p, q) => p - q); return a[a.length >> 1]; });
+    const iq = ch.map((a) => a[Math.floor(a.length * 0.85)] - a[Math.floor(a.length * 0.15)]);
+    return { rgb: med, rough: Math.max(...iq) };
+  }
   const api = {
     get on() { return !!stream; },
     get ready() { return !!stream && video.readyState >= 2 && video.videoWidth > 0; },
@@ -54,16 +67,35 @@ export function createCamera(video) {
       g.drawImage(video, gd.x, gd.y, gd.wide, gd.tall, 0, 0, px, py);
       const data = g.getImageData(0, 0, px, py).data;
       const rgbs = [], rough = [], lo = Math.round(CELL * 0.27), hi = Math.round(CELL * 0.73);
-      const ch = [[], [], []];
       for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-        ch[0].length = ch[1].length = ch[2].length = 0;
-        for (let y = r * CELL + lo; y < r * CELL + hi; y++) for (let x = c * CELL + lo; x < c * CELL + hi; x++) {
-          const k = (y * px + x) * 4;
-          ch[0].push(data[k]); ch[1].push(data[k + 1]); ch[2].push(data[k + 2]);
-        }
-        const med = ch.map((a) => { a.sort((p, q) => p - q); return a[a.length >> 1]; });
-        const iq = ch.map((a) => a[Math.floor(a.length * 0.85)] - a[Math.floor(a.length * 0.15)]);
-        rgbs.push(med); rough.push(Math.max(...iq));
+        const cell = boxColour(data, px, c * CELL + lo, c * CELL + hi, r * CELL + lo, r * CELL + hi);
+        rgbs.push(cell.rgb); rough.push(cell.rough);
+      }
+      return { rgbs, rough };
+    },
+    /**
+     * Colours at arbitrary points inside the guide square, for faces that are not a grid
+     * (the Pyraminx Duo's triangle). Each point is {x, y} or [x, y], normalised to the
+     * guide square: 0..1 across it, origin at its top-left — the same square guide(1, 1)
+     * returns, so an overlay drawn from guide() lines up with the sampling. Each colour is
+     * the median of a small box around the point, `box` of the guide's side across
+     * (default a tenth). Returns { rgbs, rough } in point order, like sample().
+     */
+    samplePoints(points, box = 0.1) {
+      if (!api.ready) return null;
+      const gd = api.guide(1, 1);
+      if (canvas.width !== POINT_PX || canvas.height !== POINT_PX) { canvas.width = POINT_PX; canvas.height = POINT_PX; }
+      g.drawImage(video, gd.x, gd.y, gd.wide, gd.tall, 0, 0, POINT_PX, POINT_PX);
+      const data = g.getImageData(0, 0, POINT_PX, POINT_PX).data;
+      const rgbs = [], rough = [], half = Math.max(2, Math.round(box * POINT_PX / 2));
+      for (const p of points) {
+        const px = Array.isArray(p) ? p[0] : p.x, py = Array.isArray(p) ? p[1] : p.y;
+        const cx = Math.max(0, Math.min(POINT_PX - 1, Math.round(px * POINT_PX)));
+        const cy = Math.max(0, Math.min(POINT_PX - 1, Math.round(py * POINT_PX)));
+        const cell = boxColour(data, POINT_PX,
+          Math.max(0, cx - half), Math.min(POINT_PX, cx + half),
+          Math.max(0, cy - half), Math.min(POINT_PX, cy + half));
+        rgbs.push(cell.rgb); rough.push(cell.rough);
       }
       return { rgbs, rough };
     },

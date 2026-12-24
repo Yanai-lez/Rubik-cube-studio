@@ -201,14 +201,19 @@ function repair(f, labs, means, validate, pinned) {
   return best;
 }
 
-/** Read one face live: the nearest known colour for each cell, and how sure that is (0 unsure … 1 sure). */
-export function readCells(labs, means = PROTOS) {
+/**
+ * Read one face live: the nearest known colour for each cell, and how sure that is (0 unsure … 1 sure).
+ * `only` optionally restricts the answer to those colour indices (e.g. the Pyraminx Duo's
+ * standard four, [1, 2, 3, 5]); the default considers all six, as before.
+ */
+export function readCells(labs, means = PROTOS, only = null) {
+  const allowed = only && only.length ? only : [0, 1, 2, 3, 4, 5];
   return labs.map((l) => {
-    let b = 0, b2 = -1;
+    let b = allowed[0], b2 = -1;
     const d = means.map((m) => dist(l, m));
-    for (let g = 1; g < 6; g++) if (d[g] < d[b]) b = g;
-    for (let g = 0; g < 6; g++) if (g !== b && (b2 < 0 || d[g] < d[b2])) b2 = g;
-    const sure = Math.max(0, Math.min(1, (d[b2] - d[b]) / (d[b2] + 1e-6) * 2.2)) * (d[b] < 42 ? 1 : 0.4);
+    for (const g of allowed) if (d[g] < d[b]) b = g;
+    for (const g of allowed) if (g !== b && (b2 < 0 || d[g] < d[b2])) b2 = g;
+    const sure = (b2 < 0 ? 1 : Math.max(0, Math.min(1, (d[b2] - d[b]) / (d[b2] + 1e-6) * 2.2))) * (d[b] < 42 ? 1 : 0.4);
     return { c: b, sure };
   });
 }
@@ -255,6 +260,56 @@ export const SCAN_STEPS = [
   { face: 0, up: 5, say: 'Turn it once more so the first side faces the camera, then tip the top towards the camera.', more: 'The top side now faces the camera.', turn: 'tip' },
   { face: 3, up: 2, say: 'Tip it the same way twice more.', more: 'The bottom side now faces the camera.', turn: 'tip2' },
 ];
+
+/**
+ * The four views of a Pyraminx Duo scan. Faces are DUO's F, R, L, D numbered 0..3, but the
+ * scan visits them front, left, right, base — the same "turn to your left, so the side that
+ * was on your left comes round to the camera" convention as SCAN_STEPS, a third of a turn at
+ * a time with the apex corner kept pointing up. The last step tips that apex away from the
+ * camera so the underside faces it; the corner that was at the back (L, opposite the last
+ * side face) ends up pointing up. `upCorner` is the corner letter at the top of the
+ * triangular face in the camera view. Starting with any face to the camera is fine: the
+ * steps just name that face F, and classifyDuo/validate accept any colour scheme.
+ */
+export const SCAN_STEPS_DUO = [
+  { face: 0, upCorner: 'U', say: 'Hold the Pyraminx Duo with one triangular face to the camera and one corner pointing straight up.', turn: null },
+  { face: 2, upCorner: 'U', say: 'Turn the whole puzzle to your left by a third of a turn, so the side that was on your left now faces the camera. Keep the same corner pointing up.', turn: 'y' },
+  { face: 1, upCorner: 'U', say: 'Turn the whole puzzle to your left by another third of a turn, so the last side face now faces the camera. Keep the same corner pointing up.', turn: 'y' },
+  { face: 3, upCorner: 'L', say: 'Tip the top corner away from the camera until the underside faces the camera. The corner that was at the back should now point straight up.', turn: 'tip' },
+];
+
+/**
+ * Where to sample a Duo face inside the camera guide square, in the slot order
+ * [topCorner, bottomLeft, bottomRight, centre] that faceGridDuo maps to facelets.
+ * Coordinates are normalised to the guide square (0..1, origin top-left), matching
+ * camera.samplePoints. The face is the medial subdivision of the guide triangle below:
+ * the centre sticker sits at the triangle's centroid and each corner sticker's middle is
+ * halfway from the centroid to its vertex, so these points land well inside the stickers.
+ */
+export const DUO_GUIDE_TRIANGLE = [{ x: 0.5, y: 0.14 }, { x: 0.1, y: 0.83 }, { x: 0.9, y: 0.83 }];
+export const DUO_SAMPLE_POINTS = [
+  { x: 0.5, y: 0.37 },   // top corner
+  { x: 0.3, y: 0.715 },  // bottom-left corner
+  { x: 0.7, y: 0.715 },  // bottom-right corner
+  { x: 0.5, y: 0.6 },    // centre
+];
+
+/**
+ * Facelet index at each Duo sample slot [topCorner, bottomLeft, bottomRight, centre] when
+ * `face` (0 F, 1 R, 2 L, 3 D) faces the camera with corner `upCorner` (a letter 'U'/'L'/'R'/'B',
+ * or its index in P.CORNERS) at the top. The model stores each face's corners
+ * counter-clockwise as seen from outside, so starting at the top corner the next corner
+ * counter-clockwise is the bottom-left one and the one after that is the bottom-right.
+ */
+export function faceGridDuo(P, face, upCorner) {
+  const corners = P.FACELETS.filter((fl) => fl.face === face && !fl.centre).map((fl) => fl.corner);
+  const up = typeof upCorner === 'number' ? P.CORNERS[upCorner] : upCorner;
+  const k = corners.indexOf(up);
+  if (corners.length !== 3 || k < 0) throw new Error(`faceGridDuo: corner ${upCorner} is not on face ${face}`);
+  const slots = [0, 1, 2].map((i) => P.cornerSlot(corners[(k + i) % 3], face));
+  slots.push(P.centreSlot(face));
+  return Int16Array.from(slots);
+}
 
 // ---------- watching turns ----------
 /** The colours on the side facing the camera (F, with U on top), in camera grid order. */
@@ -336,6 +391,31 @@ export function classifyTower(rgbs, validate, means = PROTOS) {
     const f = Uint8Array.from(pick, (j) => slots[j]);
     const total = pick.reduce((a, j, i) => a + cost[i][j], 0);
     const valid = validate(f);
+    if (!best || (valid && !best.valid) || (valid === best.valid && total < best.total)) best = { f, total, valid, means };
+  }
+  return best;
+}
+
+/**
+ * The Pyraminx Duo's colours: four colours with 4 stickers each, but which four depends on
+ * the puzzle's colour scheme (the standard one is green/red/blue/yellow), so try every
+ * choice of four of the six colours and keep the assignment that fits what was seen best,
+ * preferring one validate() accepts as a real Duo position. `rgbs` is in facelet order
+ * (16 stickers), as assembled from the four scan steps via faceGridDuo.
+ * Returns { f, total, valid, means } like classifyTower.
+ */
+export function classifyDuo(rgbs, validate, means = PROTOS) {
+  const labs = rgbs.map(rgbToLab);
+  let best = null;
+  for (let c1 = 0; c1 < 6; c1++) for (let c2 = c1 + 1; c2 < 6; c2++)
+  for (let c3 = c2 + 1; c3 < 6; c3++) for (let c4 = c3 + 1; c4 < 6; c4++) {
+    const slots = [];
+    for (const c of [c1, c2, c3, c4]) for (let k = 0; k < 4; k++) slots.push(c);
+    const cost = labs.map((l) => slots.map((c) => dist(l, means[c])));
+    const pick = hungarian(cost);
+    const f = Uint8Array.from(pick, (j) => slots[j]);
+    const total = pick.reduce((a, j, i) => a + cost[i][j], 0);
+    const valid = validate ? validate(f) : undefined;
     if (!best || (valid && !best.valid) || (valid === best.valid && total < best.total)) best = { f, total, valid, means };
   }
   return best;

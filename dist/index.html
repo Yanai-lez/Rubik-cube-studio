@@ -298,6 +298,9 @@ button, summary, label { -webkit-tap-highlight-color: transparent; }
 svg.net { display: block; width: 100%; height: auto; }
 svg.net rect { transition: opacity .1s; }
 svg.net rect.s6 { fill: #3b414d; } svg.net rect.sd { fill: #2a2f39; }
+svg.net polygon { stroke: rgba(0, 0, 0, .35); stroke-width: .7; stroke-linejoin: round; transition: opacity .1s; }
+svg.net polygon.s6 { fill: #3b414d; } svg.net polygon.sd { fill: #2a2f39; }
+.duo-net-label { fill: var(--ink-3); font: 600 6px var(--font-ui); }
 svg.dia { display: block; width: 100%; height: 100%; }
 .dia-body { fill: var(--cbody); }
 .dia .s0, .dia .s1, .dia .s2, .dia .s3, .dia .s4, .dia .s5 { stroke: none; }
@@ -607,8 +610,8 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 .swatch[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); color: var(--ink); }
 .swatch.full { color: var(--good); } .swatch.over { color: var(--bad); }
 .net-wrap { padding: 14px; border-radius: 15px; background: var(--cbody); border: 1px solid rgba(255, 255, 255, .06); }
-.net-wrap svg rect { cursor: pointer; }
-.net-wrap svg rect:not(.ctr):hover { opacity: .82; }
+.net-wrap svg rect, .net-wrap svg polygon { cursor: pointer; }
+.net-wrap svg rect:not(.ctr):hover, .net-wrap svg polygon:hover { opacity: .82; }
 .net-wrap svg rect.ctr { cursor: not-allowed; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip {
@@ -930,6 +933,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
           <button type="button" data-size="5" aria-pressed="false" title="Professor cube">5×5</button>
           <button type="button" data-size="6" aria-pressed="false" title="Master cube">6×6</button>
           <button type="button" data-size="224" data-no-i18n dir="ltr" aria-pressed="false" title="Tower cuboid">2×2×4</button>
+          <button type="button" data-size="220" data-no-i18n dir="ltr" aria-pressed="false" title="Pyraminx Duo">Duo</button>
         </div>
         <label class="switch cam-switch" title="Use your webcam to scan your cube and follow your turns">
           <input type="checkbox" role="switch" id="camSwitch">
@@ -1552,7 +1556,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return cache.get(N);
   }
   function build(N) {
-    const S = N * N, SIZE2 = 6 * S, M = N - 1;
+    const S = N * N, SIZE3 = 6 * S, M = N - 1;
     const gens = [
       (r, c) => [2 * c - M, M, 2 * r - M],
       (r, c) => [M, M - 2 * r, M - 2 * c],
@@ -1561,11 +1565,11 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       (r, c) => [-M, M - 2 * r, 2 * c - M],
       (r, c) => [M - 2 * c, M - 2 * r, -M]
     ];
-    const FACELETS3 = [];
-    for (let f = 0; f < 6; f++) for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) FACELETS3.push({ p: gens[f](r, c), n: NORMALS2[f], face: f, r, c });
+    const FACELETS4 = [];
+    for (let f = 0; f < 6; f++) for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) FACELETS4.push({ p: gens[f](r, c), n: NORMALS2[f], face: f, r, c });
     const key = (p, face) => ((p[0] + M) * (2 * N) * (2 * N) + (p[1] + M) * (2 * N) + (p[2] + M)) * 6 + face;
     const LOOKUP2 = /* @__PURE__ */ new Map();
-    FACELETS3.forEach((fl, i) => LOOKUP2.set(key(fl.p, fl.face), i));
+    FACELETS4.forEach((fl, i) => LOOKUP2.set(key(fl.p, fl.face), i));
     const faceletAt2 = (p, face) => {
       const i = LOOKUP2.get(key(p, face));
       return i == null ? -1 : i;
@@ -1598,21 +1602,21 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     addBase("x", 0, all, -1);
     addBase("y", 1, all, -1);
     addBase("z", 2, all, -1);
-    const compose3 = (a, b) => {
-      const out = new Uint16Array(SIZE2);
-      for (let i = 0; i < SIZE2; i++) out[i] = b[a[i]];
+    const compose4 = (a, b) => {
+      const out = new Uint16Array(SIZE3);
+      for (let i = 0; i < SIZE3; i++) out[i] = b[a[i]];
       return out;
     };
-    const MOVES4 = {};
+    const MOVES5 = {};
     for (const [name, b] of Object.entries(base)) {
       const coords = b.idx.map((i) => 2 * i - M);
-      const d1 = new Uint16Array(SIZE2);
-      FACELETS3.forEach((fl, i) => {
+      const d1 = new Uint16Array(SIZE3);
+      FACELETS4.forEach((fl, i) => {
         d1[i] = coords.includes(fl.p[b.axis]) ? faceletAt2(rot2(fl.p, b.axis, b.dir), faceOfNormal2(rot2(fl.n, b.axis, b.dir))) : i;
       });
-      const d2 = compose3(d1, d1), d3 = compose3(d2, d1);
+      const d2 = compose4(d1, d1), d3 = compose4(d2, d1);
       const mk = (suffix, amount, dest) => {
-        MOVES4[name + suffix] = {
+        MOVES5[name + suffix] = {
           name: name + suffix,
           base: name,
           amount,
@@ -1628,38 +1632,38 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       mk("2", 2, d2);
       mk("'", 3, d3);
     }
-    const BASE_NAMES3 = Object.keys(base);
+    const BASE_NAMES4 = Object.keys(base);
     const layerName = [[], [], []];
     for (const [name, b] of Object.entries(base)) if (b.idx.length === 1 && !/^[a-z]$/.test(name)) layerName[b.axis][b.idx[0]] = [name, b.dir];
-    function turnName2(axis, layer, q) {
+    function turnName3(axis, layer, q) {
       const [nm, dir] = layerName[axis][Math.round(layer + M / 2)];
       if (Math.abs(q) === 2) return nm + "2";
       return nm + (q * dir === 1 ? "" : "'");
     }
-    const solvedState4 = () => {
-      const f = new Uint8Array(SIZE2);
-      for (let i = 0; i < SIZE2; i++) f[i] = i / S | 0;
+    const solvedState5 = () => {
+      const f = new Uint8Array(SIZE3);
+      for (let i = 0; i < SIZE3; i++) f[i] = i / S | 0;
       return f;
     };
-    function apply3(f, move) {
-      const d = (typeof move === "string" ? MOVES4[move] : move).dest;
-      const out = new Uint8Array(SIZE2);
-      for (let i = 0; i < SIZE2; i++) out[d[i]] = f[i];
+    function apply4(f, move) {
+      const d = (typeof move === "string" ? MOVES5[move] : move).dest;
+      const out = new Uint8Array(SIZE3);
+      for (let i = 0; i < SIZE3; i++) out[d[i]] = f[i];
       return out;
     }
-    const applyAll4 = (f, names) => {
-      for (const n of names) f = apply3(f, MOVES4[n]);
+    const applyAll5 = (f, names) => {
+      for (const n of names) f = apply4(f, MOVES5[n]);
       return f;
     };
-    const equal2 = (a, b) => {
-      for (let i = 0; i < SIZE2; i++) if (a[i] !== b[i]) return false;
+    const equal3 = (a, b) => {
+      for (let i = 0; i < SIZE3; i++) if (a[i] !== b[i]) return false;
       return true;
     };
-    function isSolved4(f) {
-      for (let s = 0; s < SIZE2; s += S) for (let i = 1; i < S; i++) if (f[s + i] !== f[s]) return false;
+    function isSolved5(f) {
+      for (let s = 0; s < SIZE3; s += S) for (let i = 1; i < S; i++) if (f[s + i] !== f[s]) return false;
       return true;
     }
-    function parseAlg3(text) {
+    function parseAlg4(text) {
       if (N === 3) return parseAlg(text);
       let s = String(text || "").replace(/[’′`ʼ‘]/g, "'").replace(/\/\/.*$/gm, " ");
       for (let guard = 0; guard < 40 && /\(([^()]*)\)/.test(s); guard++) {
@@ -1696,15 +1700,15 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       }
       return { moves: moves2, error: null };
     }
-    const invertMove3 = (n) => n.endsWith("'") ? n.slice(0, -1) : n.endsWith("2") ? n : n + "'";
-    const invert2 = (names) => names.slice().reverse().map(invertMove3);
-    function simplify4(names) {
+    const invertMove4 = (n) => n.endsWith("'") ? n.slice(0, -1) : n.endsWith("2") ? n : n + "'";
+    const invert3 = (names) => names.slice().reverse().map(invertMove4);
+    function simplify5(names) {
       const out = [];
       for (const n of names) {
         out.push(n);
         for (; ; ) {
           if (out.length < 2) break;
-          const a = MOVES4[out[out.length - 2]], b = MOVES4[out[out.length - 1]];
+          const a = MOVES5[out[out.length - 2]], b = MOVES5[out[out.length - 1]];
           if (a.base === b.base) {
             out.length -= 2;
             const amt = (a.amount + b.amount) % 4;
@@ -1714,7 +1718,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
           if (N >= 4 && a.axis === b.axis && a.turns === b.turns && !a.isRotation && !b.isRotation) {
             const layers2 = [...a.lidx, ...b.lidx];
             if (new Set(layers2).size === layers2.length) {
-              const hit = BASE_NAMES3.find((nm) => {
+              const hit = BASE_NAMES4.find((nm) => {
                 const x = base[nm];
                 return x.axis === a.axis && x.idx.length === layers2.length && layers2.every((l) => x.idx.includes(l));
               });
@@ -1731,8 +1735,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       }
       return out;
     }
-    const countMoves2 = (names) => names.reduce((k, n) => k + (MOVES4[n].isRotation ? 0 : 1), 0);
-    function randomScramble3(len = N === 2 ? 11 : N === 3 ? 25 : 40, rng = Math.random) {
+    const countMoves3 = (names) => names.reduce((k, n) => k + (MOVES5[n].isRotation ? 0 : 1), 0);
+    function randomScramble4(len = N === 2 ? 11 : N === 3 ? 25 : 40, rng = Math.random) {
       if (N === 3) return randomScramble(len, rng);
       const pool = N === 2 ? ["U", "R", "F", "D", "L", "B"] : ["U", "R", "F", "D", "L", "B", "Uw", "Rw", "Fw"];
       const out = [];
@@ -1750,11 +1754,11 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       }
       return out;
     }
-    function randomState3(rng = Math.random) {
+    function randomState4(rng = Math.random) {
       if (N === 3) return randomState(rng);
-      const turns = BASE_NAMES3.filter((b) => !base[b].idx.length || base[b].idx.length < N);
-      let f = solvedState4();
-      for (let i = 0; i < 160; i++) f = apply3(f, MOVES4[turns[Math.floor(rng() * turns.length)] + ["", "'", "2"][Math.floor(rng() * 3)]]);
+      const turns = BASE_NAMES4.filter((b) => !base[b].idx.length || base[b].idx.length < N);
+      let f = solvedState5();
+      for (let i = 0; i < 160; i++) f = apply4(f, MOVES5[turns[Math.floor(rng() * turns.length)] + ["", "'", "2"][Math.floor(rng() * 3)]]);
       return f;
     }
     const map32 = (k) => k === 0 ? 0 : k === 2 ? M : -1;
@@ -1762,17 +1766,17 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const f = i3 / 9 | 0, r = map32(i3 % 9 / 3 | 0), c = map32(i3 % 3);
       return f * S + r * N + c;
     };
-    const CORNER_FACELETS2 = CORNER_FACELETS.map((a) => a.map(fromC3));
-    const CENTRES = [];
-    const isFixedCentre = (i) => N === 3 && i % 9 === 4;
-    for (let i = 0; i < SIZE2; i++) {
-      const { r, c } = FACELETS3[i];
-      if (r > 0 && r < M && c > 0 && c < M) CENTRES.push(i);
+    const CORNER_FACELETS3 = CORNER_FACELETS.map((a) => a.map(fromC3));
+    const CENTRES2 = [];
+    const isFixedCentre2 = (i) => N === 3 && i % 9 === 4;
+    for (let i = 0; i < SIZE3; i++) {
+      const { r, c } = FACELETS4[i];
+      if (r > 0 && r < M && c > 0 && c < M) CENTRES2.push(i);
     }
     const WINGS = [];
     if (N >= 4) {
       const byCubie = /* @__PURE__ */ new Map();
-      FACELETS3.forEach((fl, i) => {
+      FACELETS4.forEach((fl, i) => {
         const k = fl.p.join();
         if (!byCubie.has(k)) byCubie.set(k, []);
         byCubie.get(k).push(i);
@@ -1784,7 +1788,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         slotOf.set(a[0], s);
         slotOf.set(a[1], s);
       });
-      const gensM = BASE_NAMES3.filter((b) => base[b].idx.length < N).map((b) => MOVES4[b]);
+      const gensM = BASE_NAMES4.filter((b) => base[b].idx.length < N).map((b) => MOVES5[b]);
       first.set(pairs[0][0], true);
       first.set(pairs[0][1], false);
       const queue = [pairs[0][0]];
@@ -1815,7 +1819,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     const OPP3 = [3, 4, 5, 0, 1, 2];
     const C_COLORS = CORNER_COLORS;
     function frameFromDBL(f) {
-      const [d, b, l] = CORNER_FACELETS2[6].map((i) => f[i]);
+      const [d, b, l] = CORNER_FACELETS3[6].map((i) => f[i]);
       if ([d, b, l].some((v) => v > 5)) return null;
       const map = new Int8Array(7).fill(-1);
       const set = (c, face) => {
@@ -1835,7 +1839,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     function readCorners(fn) {
       const cp = new Int8Array(8).fill(-1), co = new Int8Array(8), bad = [];
       for (let i = 0; i < 8; i++) {
-        const c = CORNER_FACELETS2[i].map((k) => fn[k]);
+        const c = CORNER_FACELETS3[i].map((k) => fn[k]);
         const ori = c.findIndex((v) => v === 0 || v === 3);
         let j = -1;
         if (ori >= 0) j = C_COLORS.findIndex((cc) => cc[0] === c[ori] && cc[1] === c[(ori + 1) % 3] && cc[2] === c[(ori + 2) % 3]);
@@ -1855,7 +1859,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     }
     const WING_KEY = /* @__PURE__ */ new Map();
     if (N >= 4) {
-      const sf = solvedState4();
+      const sf = solvedState5();
       WINGS.forEach(([a, b], w) => WING_KEY.set(sf[a] + "," + sf[b], w));
     }
     function readWings(fn) {
@@ -1874,11 +1878,11 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       return { wp, bad, dup: [...new Set(dup)] };
     }
     const edgeNameOfWing = (s) => EDGE_NAMES[EDGE_WINGS.findIndex((pair) => pair.includes(s))];
-    function validate3(f, colorNames = COLOR_NAMES) {
+    function validate4(f, colorNames = COLOR_NAMES) {
       if (N === 3) return validate(f, colorNames);
       const counts = [0, 0, 0, 0, 0, 0];
       let blanks = 0;
-      for (let i = 0; i < SIZE2; i++) {
+      for (let i = 0; i < SIZE3; i++) {
         if (f[i] > 5) blanks++;
         else counts[f[i]]++;
       }
@@ -1907,24 +1911,24 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         if (wings.bad.length) messages.push(`Edge${wings.bad.length > 1 ? "s" : ""} ${enames(wings.bad)}: those two colours can’t share an edge. Check them against your cube.`);
         if (wings.dup.length) messages.push(`Edges ${enames(wings.dup)}: an edge piece appears twice. One is probably painted the wrong way round.`);
         const cc = [0, 0, 0, 0, 0, 0];
-        for (const i of CENTRES) cc[f[i]]++;
+        for (const i of CENTRES2) cc[f[i]]++;
         const k = (N - 2) * (N - 2);
         if (!messages.length && cc.some((v) => v !== k)) messages.push(`Each colour needs exactly ${k} centre stickers.`);
       }
       if (!messages.length && corners.co.reduce((a, b) => a + b, 0) % 3) messages.push("One corner is twisted in place. Re-check the corner colours; on a real cube, twist one corner back.");
       return { ok: messages.length === 0, messages, counts, blanks };
     }
-    const ROTATIONS4 = [];
+    const ROTATIONS5 = [];
     {
-      const id = new Uint16Array(SIZE2).map((_, i) => i);
+      const id = new Uint16Array(SIZE3).map((_, i) => i);
       const seen = /* @__PURE__ */ new Set([id.join()]);
-      ROTATIONS4.push({ moves: [], dest: id });
-      for (let i = 0; i < ROTATIONS4.length; i++) {
+      ROTATIONS5.push({ moves: [], dest: id });
+      for (let i = 0; i < ROTATIONS5.length; i++) {
         for (const g of ["x", "y", "z", "x'", "y'", "z'"]) {
-          const dest = compose3(ROTATIONS4[i].dest, MOVES4[g].dest), k = dest.join();
+          const dest = compose4(ROTATIONS5[i].dest, MOVES5[g].dest), k = dest.join();
           if (!seen.has(k)) {
             seen.add(k);
-            ROTATIONS4.push({ moves: simplify4([...ROTATIONS4[i].moves, g]), dest });
+            ROTATIONS5.push({ moves: simplify5([...ROTATIONS5[i].moves, g]), dest });
           }
         }
       }
@@ -1939,8 +1943,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       y: ["Spin the whole cube, front goes left", "Spin the whole cube, front goes right", "Spin the whole cube half way round"],
       z: ["Roll the whole cube clockwise", "Roll the whole cube counter-clockwise", "Roll the whole cube upside down"]
     };
-    function describe2(name) {
-      const m = MOVES4[name];
+    function describe3(name) {
+      const m = MOVES5[name];
       if (!m) return "";
       const way = m.amount === 1 ? "clockwise" : m.amount === 3 ? "counter-clockwise" : "half turn";
       const b = m.base;
@@ -1956,39 +1960,39 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       if (/^3/.test(b)) return `${FACE_WORD[X]} three layers, ${way}`;
       return way;
     }
-    for (const m of Object.values(MOVES4)) m.words = describe2(m.name);
+    for (const m of Object.values(MOVES5)) m.words = describe3(m.name);
     return {
       N,
       S,
-      SIZE: SIZE2,
+      SIZE: SIZE3,
       FACES: FACES2,
-      FACELETS: FACELETS3,
-      MOVES: MOVES4,
-      BASE_NAMES: BASE_NAMES3,
-      ROTATIONS: ROTATIONS4,
-      CORNER_FACELETS: CORNER_FACELETS2,
-      CENTRES,
+      FACELETS: FACELETS4,
+      MOVES: MOVES5,
+      BASE_NAMES: BASE_NAMES4,
+      ROTATIONS: ROTATIONS5,
+      CORNER_FACELETS: CORNER_FACELETS3,
+      CENTRES: CENTRES2,
       WINGS,
       EDGE_WINGS,
       faceletAt: faceletAt2,
       faceletAtView: faceletAtView2,
-      turnName: turnName2,
-      compose: compose3,
-      solvedState: solvedState4,
-      apply: apply3,
-      applyAll: applyAll4,
-      equal: equal2,
-      isSolved: isSolved4,
-      parseAlg: parseAlg3,
-      invertMove: invertMove3,
-      invert: invert2,
-      simplify: simplify4,
-      countMoves: countMoves2,
-      randomScramble: randomScramble3,
-      randomState: randomState3,
-      validate: validate3,
-      describe: describe2,
-      isFixedCentre,
+      turnName: turnName3,
+      compose: compose4,
+      solvedState: solvedState5,
+      apply: apply4,
+      applyAll: applyAll5,
+      equal: equal3,
+      isSolved: isSolved5,
+      parseAlg: parseAlg4,
+      invertMove: invertMove4,
+      invert: invert3,
+      simplify: simplify5,
+      countMoves: countMoves3,
+      randomScramble: randomScramble4,
+      randomState: randomState4,
+      validate: validate4,
+      describe: describe3,
+      isFixedCentre: isFixedCentre2,
       frameFromDBL,
       readCorners,
       readWings
@@ -3841,7 +3845,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       }
       return p;
     };
-    const compose3 = (moves2) => {
+    const compose4 = (moves2) => {
       let p = Int16Array.from(ids);
       for (const m of moves2) {
         const q = permOf2(m);
@@ -3857,7 +3861,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       centre[f] = [];
       for (let r = 1; r < n - 1; r++) for (let c = 1; c < n - 1; c++) centre[f].push(at(f, r, c));
     }
-    const e = { n, size, permOf: permOf2, compose: compose3, at, centre, unit: (id, moves2) => ({ id, moves: moves2, perm: compose3(moves2) }) };
+    const e = { n, size, permOf: permOf2, compose: compose4, at, centre, unit: (id, moves2) => ({ id, moves: moves2, perm: compose4(moves2) }) };
     engines.set(n, e);
     return e;
   }
@@ -4543,9 +4547,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       out = next;
     }
   }
-  function reduction(P3, facelets2) {
+  function reduction(P3, facelets3) {
     const n = P3.N;
-    const res = guideBig({ n, facelets: () => Array.from(facelets2, (v) => LETTERS[v]) });
+    const res = guideBig({ n, facelets: () => Array.from(facelets3, (v) => LETTERS[v]) });
     if (!res.ok) return null;
     const { fold } = toolsFor(P3);
     const turned = [], stages = [];
@@ -4582,9 +4586,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       return m ? slices(m[1].toUpperCase(), m[2] || "") : [t];
     });
   }
-  function finish(P3, facelets2, red) {
+  function finish(P3, facelets3, red) {
     const n = P3.N;
-    let f = facelets2;
+    let f = facelets3;
     const stages = red.stages.slice();
     for (const s of stages) f = P3.applyAll(f, s.moves);
     for (let guard = 0; guard < 2; guard++) {
@@ -4601,10 +4605,10 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       stages.push({ id: "solution", label: "Finish as a 3×3", moves: solve(normalize(f3), { maxTime: 300 }) });
     }
     const moves2 = stages.flatMap((s) => s.moves);
-    if (!P3.isSolved(P3.applyAll(facelets2, moves2))) return null;
+    if (!P3.isSolved(P3.applyAll(facelets3, moves2))) return null;
     return { stages, moves: moves2 };
   }
-  function solveBig(n, facelets2, { searchMs = 2500 } = {}) {
+  function solveBig(n, facelets3, { searchMs = 2500 } = {}) {
     const P3 = puzzle(n);
     const kicks = Object.keys(P3.MOVES).filter((m) => !isRotation(m));
     const tries = [];
@@ -4613,7 +4617,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     const random = () => (seed = seed * 48271 % 2147483647) / 2147483647;
     for (let i = 0; i < 2e3 && (i < 3 || Date.now() < deadline); i++) {
       const kick = i ? Array.from({ length: 1 + i % 3 }, () => kicks[random() * kicks.length | 0]) : [];
-      const red = reduction(P3, P3.applyAll(facelets2, kick));
+      const red = reduction(P3, P3.applyAll(facelets3, kick));
       if (!red) continue;
       if (kick.length) red.stages.unshift({ id: "setup", label: "Opening turns", moves: kick });
       tries.push({ ...red, length: red.length + kick.length });
@@ -4625,7 +4629,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     tries.sort((a, b) => a.length - b.length);
     let best = null;
     for (const red of tries.slice(0, 4)) {
-      const out = finish(P3, Uint8Array.from(facelets2), red);
+      const out = finish(P3, Uint8Array.from(facelets3), red);
       if (out && (!best || out.moves.length < best.moves.length)) best = out;
     }
     if (!best) return { ok: false, error: "The solver could not finish this state." };
@@ -5306,6 +5310,428 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     isFixedCentre: () => false
   };
 
+  // src/pyraminx-duo.js
+  var SIZE2 = 16;
+  var STATE_SIZE2 = 16;
+  var RADIUS = 2 * Math.SQRT2 / 3;
+  var VERTEX_POS = {
+    U: [0, 1, 0],
+    L: [-RADIUS * Math.sin(Math.PI / 3), -1 / 3, RADIUS * Math.cos(Math.PI / 3)],
+    R: [RADIUS * Math.sin(Math.PI / 3), -1 / 3, RADIUS * Math.cos(Math.PI / 3)],
+    B: [0, -1 / 3, -RADIUS]
+  };
+  var CORNERS = ["U", "L", "R", "B"];
+  var CORNER_WORD = { U: "Top corner", L: "Front-left corner", R: "Front-right corner", B: "Back corner" };
+  var FACE_DEFS = [
+    { name: "F", word: "Front", colour: 2, vertices: ["U", "L", "R"], opposite: "B" },
+    { name: "R", word: "Right", colour: 1, vertices: ["U", "R", "B"], opposite: "L" },
+    { name: "L", word: "Left", colour: 5, vertices: ["U", "B", "L"], opposite: "R" },
+    { name: "D", word: "Bottom", colour: 3, vertices: ["L", "B", "R"], opposite: "U" }
+  ];
+  var FACES5 = FACE_DEFS.map((f) => f.name);
+  var FACE_COLOURS = FACE_DEFS.map((f) => f.colour);
+  var FACE_START2 = [0, 4, 8, 12];
+  var FACE_SHAPE2 = FACE_DEFS.map(() => ({ rows: 2, cols: 2, triangular: true }));
+  var CENTRES = [3, 7, 11, 15];
+  var centreSlot = (face) => face * 4 + 3;
+  function cornerSlot(corner, face) {
+    const k = FACE_DEFS[face].vertices.indexOf(corner);
+    return k < 0 ? -1 : face * 4 + k;
+  }
+  var CORNER_FACELETS2 = {};
+  for (const c of CORNERS) {
+    CORNER_FACELETS2[c] = [0, 1, 2, 3].map((f) => cornerSlot(c, f)).filter((i) => i >= 0);
+  }
+  var FACELETS3 = [];
+  FACE_DEFS.forEach((fd, face) => {
+    const n = VERTEX_POS[fd.opposite].map((v) => -v);
+    fd.vertices.forEach((corner, k) => {
+      FACELETS3.push({
+        face,
+        corner,
+        centre: false,
+        r: k / 2 | 0,
+        c: k % 2,
+        p: [...VERTEX_POS[corner]],
+        n: [...n]
+      });
+    });
+    FACELETS3.push({
+      face,
+      corner: null,
+      centre: true,
+      r: 1,
+      c: 1,
+      p: n.map((v) => v / 3),
+      n: [...n]
+      // face centroid direction
+    });
+  });
+  var PIECES2 = [
+    ...CORNERS.map((corner, id) => ({ id, kind: "corner", corner, slots: CORNER_FACELETS2[corner] })),
+    ...FACE_DEFS.map((fd, f) => ({ id: 4 + f, kind: "centre", face: f, slots: [centreSlot(f)] }))
+  ];
+  function rotateAbout(v, axis, angle) {
+    const cos = Math.cos(angle), sin = Math.sin(angle);
+    const dot3 = v[0] * axis[0] + v[1] * axis[1] + v[2] * axis[2];
+    const cross2 = [
+      axis[1] * v[2] - axis[2] * v[1],
+      axis[2] * v[0] - axis[0] * v[2],
+      axis[0] * v[1] - axis[1] * v[0]
+    ];
+    return v.map((x, i) => x * cos + cross2[i] * sin + axis[i] * dot3 * (1 - cos));
+  }
+  var faceNormal = (f) => VERTEX_POS[FACE_DEFS[f].opposite].map((v) => -v);
+  function faceWithNormal(n) {
+    let best = -1, bestDot = -Infinity;
+    for (let f = 0; f < 4; f++) {
+      const m = faceNormal(f);
+      const d = n[0] * m[0] + n[1] * m[1] + n[2] * m[2];
+      if (d > bestDot) {
+        bestDot = d;
+        best = f;
+      }
+    }
+    return best;
+  }
+  var compose3 = (a, b) => {
+    const out = new Uint8Array(SIZE2);
+    for (let i = 0; i < SIZE2; i++) out[i] = b[a[i]];
+    return out;
+  };
+  function twistDest(corner) {
+    const dest = new Uint8Array(SIZE2).map((_, i) => i);
+    const axis = VERTEX_POS[corner];
+    for (let f = 0; f < 4; f++) {
+      if (FACE_DEFS[f].opposite === corner) continue;
+      const g = faceWithNormal(rotateAbout(faceNormal(f), axis, -2 * Math.PI / 3));
+      dest[centreSlot(f)] = centreSlot(g);
+      dest[cornerSlot(corner, f)] = cornerSlot(corner, g);
+    }
+    return dest;
+  }
+  var BASE_NAMES3 = [...CORNERS];
+  var MOVES4 = {};
+  for (const corner of CORNERS) {
+    const cw = twistDest(corner);
+    const ccw = compose3(cw, cw);
+    MOVES4[corner] = {
+      name: corner,
+      base: corner,
+      amount: 1,
+      corner,
+      cornerIndex: CORNERS.indexOf(corner),
+      axis: null,
+      axisVector: [...VERTEX_POS[corner]],
+      angle: -2 * Math.PI / 3,
+      layers: [],
+      turns: 1,
+      dest: cw,
+      isRotation: false
+    };
+    MOVES4[corner + "'"] = {
+      name: corner + "'",
+      base: corner,
+      amount: 2,
+      corner,
+      cornerIndex: CORNERS.indexOf(corner),
+      axis: null,
+      axisVector: [...VERTEX_POS[corner]],
+      angle: 2 * Math.PI / 3,
+      layers: [],
+      turns: -1,
+      dest: ccw,
+      isRotation: false
+    };
+  }
+  function apply3(state, move) {
+    const m = typeof move === "string" ? MOVES4[move] : move;
+    if (!m || !m.dest) throw new Error(`Unknown Pyraminx Duo move: ${move}`);
+    const out = new Uint8Array(SIZE2);
+    for (let i = 0; i < SIZE2; i++) out[m.dest[i]] = state[i];
+    return out;
+  }
+  var applyAll4 = (state, names) => names.reduce((s, n) => apply3(s, n), Uint8Array.from(state));
+  var equal2 = (a, b) => !!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]);
+  var solvedState4 = () => Uint8Array.from(FACELETS3, (fl) => FACE_COLOURS[fl.face]);
+  function isSolved4(state) {
+    if (!state || state.length !== SIZE2) return false;
+    return FACE_DEFS.every((_, f) => [0, 1, 2, 3].every((k) => state[f * 4 + k] === state[f * 4]));
+  }
+  var isLegal2 = (state, name) => !!MOVES4[name];
+  function movePieces2(state, name) {
+    const m = MOVES4[name];
+    if (!m) return [];
+    const centres = FACE_DEFS.map((fd, f) => fd.opposite === m.corner ? -1 : 4 + f).filter((i) => i >= 0);
+    return [m.cornerIndex, ...centres];
+  }
+  function parseAlg3(text) {
+    let s = String(text || "").replace(/[’′`ʼ‘]/g, "'").replace(/\/\/.*$/gm, " ");
+    for (let guard = 0; guard < 40 && /\(([^()]*)\)/.test(s); guard++) {
+      s = s.replace(/\(([^()]*)\)\s*(\d*)/g, (_, inner, n) => (" " + inner + " ").repeat(n ? Math.max(1, Math.min(+n, 20)) : 1));
+    }
+    s = s.replace(/[\[\],;:.]/g, " ");
+    const moves2 = [];
+    const re = /\s*([ULRB])(2'|'2|2|')?/y;
+    let pos2 = 0;
+    while (pos2 < s.length) {
+      if (/^\s*$/.test(s.slice(pos2))) break;
+      re.lastIndex = pos2;
+      const m = re.exec(s);
+      if (!m) {
+        const bad = s.slice(pos2).trim().split(/\s+/)[0];
+        return { moves: moves2, error: `Can't read "${bad}" on a Pyraminx Duo. Use corner moves like U, L', R, B'.` };
+      }
+      moves2.push(m[1] + (m[2] ? "'" : ""));
+      pos2 = re.lastIndex;
+    }
+    return { moves: moves2, error: null };
+  }
+  var invertMove3 = (n) => n.endsWith("'") ? n.slice(0, -1) : n + "'";
+  var invert2 = (names) => names.slice().reverse().map(invertMove3);
+  function simplify3(names) {
+    const out = [];
+    for (const n of names) {
+      const m = MOVES4[n], prev = out.length && MOVES4[out[out.length - 1]];
+      if (prev && prev.base === m.base) {
+        out.pop();
+        const amt = (prev.amount + m.amount) % 3;
+        if (amt) out.push(m.base + (amt === 1 ? "" : "'"));
+      } else out.push(n);
+    }
+    return out;
+  }
+  var countMoves2 = (names) => names.length;
+  function describe2(name) {
+    const m = MOVES4[name];
+    if (!m) return "";
+    return `${CORNER_WORD[m.base]}, ${m.amount === 1 ? "clockwise" : "counter-clockwise"}`;
+  }
+  for (const m of Object.values(MOVES4)) m.words = describe2(m.name);
+  var keyOf2 = (state) => state.join(",");
+  var TABLE = /* @__PURE__ */ new Map();
+  {
+    const start = solvedState4();
+    TABLE.set(keyOf2(start), []);
+    let frontier = [start];
+    while (frontier.length) {
+      const next = [];
+      for (const state of frontier) {
+        const path = TABLE.get(keyOf2(state));
+        for (const name of Object.keys(MOVES4)) {
+          if (path.length && MOVES4[path[path.length - 1]].base === MOVES4[name].base) continue;
+          const moved2 = apply3(state, name);
+          const k = keyOf2(moved2);
+          if (TABLE.has(k)) continue;
+          TABLE.set(k, [...path, name]);
+          next.push(moved2);
+        }
+      }
+      frontier = next;
+    }
+  }
+  var STATE_COUNT = TABLE.size;
+  var GOD_NUMBER = Math.max(...[...TABLE.values()].map((p) => p.length));
+  function autoFix2(f) {
+    if (!f || f.length !== SIZE2 || [...f].some((c) => c > 5)) return null;
+    if (TABLE.has(keyOf2(f))) return null;
+    const used = [...new Set(f)];
+    if (used.length !== 4) return null;
+    const perms2 = [];
+    const gen = (a, l) => {
+      if (l === a.length) {
+        perms2.push([...a]);
+        return;
+      }
+      for (let i = l; i < a.length; i++) {
+        [a[l], a[i]] = [a[i], a[l]];
+        gen(a, l + 1);
+        [a[l], a[i]] = [a[i], a[l]];
+      }
+    };
+    gen([...FACE_COLOURS], 0);
+    for (const p of perms2) {
+      const map = new Map(used.map((c, i) => [c, p[i]]));
+      const g = Uint8Array.from(f, (c) => map.get(c));
+      if (TABLE.has(keyOf2(g))) return g;
+    }
+    return null;
+  }
+  function solve4(state) {
+    if (!state || state.length !== SIZE2) return null;
+    if (isSolved4(state)) return [];
+    const standard = TABLE.has(keyOf2(state)) ? state : autoFix2(state);
+    if (!standard) return null;
+    return simplify3(invert2(TABLE.get(keyOf2(standard))));
+  }
+  function randomScramble3(len = 10, rng = Math.random) {
+    for (let attempt = 0; attempt < 100; attempt++) {
+      const out = [];
+      for (let guard = 0; out.length < len && guard < len * 50; guard++) {
+        const base = BASE_NAMES3[Math.floor(rng() * BASE_NAMES3.length)];
+        if (out.length && MOVES4[out[out.length - 1]].base === base) continue;
+        out.push(base + (rng() < 0.5 ? "" : "'"));
+      }
+      if (out.length < len) continue;
+      if (!isSolved4(applyAll4(solvedState4(), out))) return out;
+    }
+    return ["U"];
+  }
+  var ALL_STATES = [...TABLE.keys()].map((k) => Uint8Array.from(k.split(",").map(Number)));
+  var randomState3 = (rng = Math.random) => Uint8Array.from(ALL_STATES[Math.floor(rng() * ALL_STATES.length)]);
+  var randomFacelets2 = (rng = Math.random) => randomState3(rng);
+  var paintError2 = () => null;
+  function validate3(f, colorNames = ["white", "red", "green", "yellow", "orange", "blue"]) {
+    const counts = [0, 0, 0, 0, 0, 0];
+    let blanks = 0;
+    if (!f || f.length !== SIZE2) {
+      return { ok: false, messages: ["A Pyraminx Duo painting needs 16 stickers."], counts, blanks: SIZE2 };
+    }
+    for (const c of f) {
+      if (c > 5) blanks++;
+      else counts[c]++;
+    }
+    const messages = [];
+    if (blanks) messages.push(`${blanks} sticker${blanks === 1 ? " is" : "s are"} still blank.`);
+    const used = counts.map((c, k) => [c, k]).filter(([c]) => c > 0);
+    if (!blanks && (used.length !== 4 || used.some(([c]) => c !== 4))) {
+      const detail = used.map(([c, k]) => `${c} ${colorNames[k]}`).join(", ");
+      messages.push(`A Pyraminx Duo has exactly 4 colours with 4 stickers each; this painting has ${detail}.`);
+    }
+    if (messages.length) return { ok: false, messages, counts, blanks };
+    const centreColours = CENTRES.map((i) => f[i]);
+    if (new Set(centreColours).size !== 4) {
+      messages.push("The four face centres must all be different colours.");
+      return { ok: false, messages, counts, blanks };
+    }
+    const triples = CORNERS.map((c) => CORNER_FACELETS2[c].map((i) => f[i]));
+    const badCorner = CORNERS.filter((c, i) => new Set(triples[i]).size !== 3);
+    const tripleSets = new Set(triples.map((t) => [...t].sort().join(",")));
+    if (badCorner.length || tripleSets.size !== 4) {
+      const where = badCorner.length ? ` Corner${badCorner.length > 1 ? "s" : ""} ${badCorner.join(", ")} ${badCorner.length > 1 ? "have" : "has"} a repeated colour.` : "";
+      messages.push(`Each corner must show three different colours, and no two corners are the same piece.${where} Check the painting against your Duo.`);
+      return { ok: false, messages, counts, blanks };
+    }
+    if (!TABLE.has(keyOf2(f)) && !autoFix2(f)) {
+      messages.push("That arrangement can't be reached by turning a real Pyraminx Duo: two centres are probably swapped, or a corner is twisted the wrong way. Re-check the painting.");
+    }
+    return { ok: messages.length === 0, messages, counts, blanks };
+  }
+  var facelets2 = (state) => state && state.length === SIZE2 ? Uint8Array.from(state) : null;
+  function fromFacelets2(f) {
+    return validate3(f).ok ? Uint8Array.from(f) : null;
+  }
+  var ROTATIONS4 = [];
+  {
+    const seen = /* @__PURE__ */ new Set();
+    const perms2 = [];
+    const gen = (a, l) => {
+      if (l === a.length) {
+        perms2.push([...a]);
+        return;
+      }
+      for (let i = l; i < a.length; i++) {
+        [a[l], a[i]] = [a[i], a[l]];
+        gen(a, l + 1);
+        [a[l], a[i]] = [a[i], a[l]];
+      }
+    };
+    gen([0, 1, 2, 3], 0);
+    const parity = (p) => {
+      let inv = 0;
+      for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) if (p[i] > p[j]) inv++;
+      return inv % 2;
+    };
+    for (const p of perms2) {
+      if (parity(p)) continue;
+      const faceOf2 = FACE_DEFS.map((fd) => CORNERS.indexOf(fd.opposite));
+      const dest = new Uint8Array(SIZE2);
+      FACELETS3.forEach((fl, i) => {
+        const newFace = faceOf2.indexOf(p[faceOf2[fl.face]]);
+        dest[i] = fl.centre ? centreSlot(newFace) : cornerSlot(CORNERS[p[CORNERS.indexOf(fl.corner)]], newFace);
+      });
+      const k = dest.join(",");
+      if (seen.has(k)) continue;
+      seen.add(k);
+      ROTATIONS4.push({ moves: [], dest });
+    }
+  }
+  var isInShape2 = () => true;
+  var shapeRestore2 = () => [];
+  var outsideCount2 = () => 0;
+  var shapeKey2 = () => "in-shape";
+  var isFixedCentre = () => false;
+  var dragMove2 = () => null;
+  var dragLayers2 = (axis, layer) => [layer];
+  var halfOnly2 = () => false;
+  var turnName2 = () => null;
+  function decode2(state) {
+    return PIECES2.map((piece) => ({ ...piece, colours: piece.slots.map((i) => state[i]) }));
+  }
+  var DUO = {
+    // N=220 sits next to the tower's 224 in app.js SIZES without colliding with 2..6.
+    // tower:true because the app uses .tower to mean "not a cube"; `duo`/`kind` let
+    // integration tell the Duo apart from the actual tower where behaviour differs.
+    N: 220,
+    tower: true,
+    duo: true,
+    kind: "pyraminx-duo",
+    label: "Pyraminx Duo",
+    S: 4,
+    SIZE: SIZE2,
+    STATE_SIZE: STATE_SIZE2,
+    stateSize: STATE_SIZE2,
+    STATE_COUNT,
+    GOD_NUMBER,
+    FACES: FACES5,
+    FACE_COLOURS,
+    FACELETS: FACELETS3,
+    FACE_START: FACE_START2,
+    FACE_SHAPE: FACE_SHAPE2,
+    CENTRES,
+    CORNERS,
+    CORNER_FACELETS: CORNER_FACELETS2,
+    MOVES: MOVES4,
+    BASE_NAMES: BASE_NAMES3,
+    ROTATIONS: ROTATIONS4,
+    PIECES: PIECES2,
+    cornerSlot,
+    centreSlot,
+    compose: compose3,
+    decode: decode2,
+    dragMove: dragMove2,
+    dragLayers: dragLayers2,
+    halfOnly: halfOnly2,
+    turnName: turnName2,
+    solvedState: solvedState4,
+    apply: apply3,
+    applyAll: applyAll4,
+    equal: equal2,
+    isSolved: isSolved4,
+    isInShape: isInShape2,
+    isLegal: isLegal2,
+    movePieces: movePieces2,
+    facelets: facelets2,
+    fromFacelets: fromFacelets2,
+    shapeKey: shapeKey2,
+    outsideCount: outsideCount2,
+    shapeRestore: shapeRestore2,
+    parseAlg: parseAlg3,
+    invertMove: invertMove3,
+    invert: invert2,
+    simplify: simplify3,
+    countMoves: countMoves2,
+    randomScramble: randomScramble3,
+    randomState: randomState3,
+    randomFacelets: randomFacelets2,
+    validate: validate3,
+    describe: describe2,
+    paintError: paintError2,
+    autoFix: autoFix2,
+    solve: solve4,
+    isFixedCentre
+  };
+
   // src/cuboid-optimal.js
   var NAMES2 = ["F", "F'", "F2", "B", "B'", "B2", "Fw", "Fw'", "Fw2", "Bw", "Bw'", "Bw2", "R2", "L2", "U2", "D2"];
   var KEYS = [];
@@ -5451,25 +5877,25 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   var NAMES3 = ["F", "F'", "F2", "B", "B'", "B2", "Fw", "Fw'", "Fw2", "Bw", "Bw'", "Bw2", "R2", "L2", "U2", "D2"];
   var inverseName = (m) => m.endsWith("2") ? m : m.endsWith("'") ? m.slice(0, -1) : m + "'";
   var inverseSeq = (seq) => seq.slice().reverse().map(inverseName);
-  var PIECES2 = [];
+  var PIECES3 = [];
   var PIECE_OF_STICKER2 = new Array(STICKERS.length);
   STICKERS.forEach((s, i) => {
     const key = s.p.join(",");
-    let idx = PIECES2.findIndex((p) => p.key === key);
+    let idx = PIECES3.findIndex((p) => p.key === key);
     if (idx < 0) {
-      idx = PIECES2.length;
-      PIECES2.push({ key, p: s.p, stickers: [] });
+      idx = PIECES3.length;
+      PIECES3.push({ key, p: s.p, stickers: [] });
     }
-    PIECES2[idx].stickers.push(i);
+    PIECES3[idx].stickers.push(i);
     PIECE_OF_STICKER2[i] = idx;
   });
-  var END_POSITIONS = PIECES2.map((p, i) => i).filter((i) => Math.abs(PIECES2[i].p[2]) === 3);
-  var MID_POSITIONS = PIECES2.map((p, i) => i).filter((i) => Math.abs(PIECES2[i].p[2]) === 1);
+  var END_POSITIONS = PIECES3.map((p, i) => i).filter((i) => Math.abs(PIECES3[i].p[2]) === 3);
+  var MID_POSITIONS = PIECES3.map((p, i) => i).filter((i) => Math.abs(PIECES3[i].p[2]) === 1);
   function piecePermOfSeq(seq) {
-    let perm = PIECES2.map((_, i) => i);
+    let perm = PIECES3.map((_, i) => i);
     for (const m of seq) {
       const map = MOVES2[m];
-      perm = perm.map((pos2) => PIECE_OF_STICKER2[map[PIECES2[pos2].stickers[0]]]);
+      perm = perm.map((pos2) => PIECE_OF_STICKER2[map[PIECES3[pos2].stickers[0]]]);
     }
     return perm;
   }
@@ -5489,7 +5915,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   ];
   function generatorsFor(algs, group) {
     const groupIndex = new Map(group.map((pos2, i) => [pos2, i]));
-    const other = PIECES2.map((_, i) => i).filter((i) => !groupIndex.has(i));
+    const other = PIECES3.map((_, i) => i).filter((i) => !groupIndex.has(i));
     const best = /* @__PURE__ */ new Map();
     for (const alg of algs) {
       const perm = piecePermOfSeq(alg);
@@ -5559,11 +5985,11 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return tables2;
   }
   var COLOUR_AXIS_SIGN = [[1, 1], [0, 1], [2, 1], [1, -1], [0, -1], [2, -1]];
-  var PIECE_BY_HOME = new Map(PIECES2.map((p, i) => [`${Math.sign(p.p[0])},${Math.sign(p.p[1])},${Math.sign(p.p[2])},${Math.abs(p.p[2])}`, i]));
+  var PIECE_BY_HOME = new Map(PIECES3.map((p, i) => [`${Math.sign(p.p[0])},${Math.sign(p.p[1])},${Math.sign(p.p[2])},${Math.abs(p.p[2])}`, i]));
   function pieceAtPosition(state) {
-    const at = new Array(PIECES2.length);
-    for (let pos2 = 0; pos2 < PIECES2.length; pos2++) {
-      const piece = PIECES2[pos2];
+    const at = new Array(PIECES3.length);
+    for (let pos2 = 0; pos2 < PIECES3.length; pos2++) {
+      const piece = PIECES3[pos2];
       const isEnd3 = Math.abs(piece.p[2]) === 3;
       const homeSign = [0, 0, 0];
       let swapped = false;
@@ -5583,7 +6009,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       if (found === void 0) throw new Error("invalid cuboid state: unknown piece at position " + pos2);
       at[pos2] = found;
     }
-    if (new Set(at).size !== PIECES2.length) throw new Error("invalid cuboid state: pieces are duplicated or missing");
+    if (new Set(at).size !== PIECES3.length) throw new Error("invalid cuboid state: pieces are duplicated or missing");
     return at;
   }
   function parityOf2(at, group) {
@@ -5605,7 +6031,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     if (!table.parent.has(code2)) throw new Error("cuboid state is not reachable: odd permutation in a group");
     return seq;
   }
-  function simplify3(seq) {
+  function simplify4(seq) {
     const out = [];
     for (const m of seq) {
       const base = m.replace(/['2]$/, "");
@@ -5639,7 +6065,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     const { end, mid } = getTables();
     doSeq(solveGroup(current, end));
     doSeq(solveGroup(current, mid));
-    const result = simplify3(solution);
+    const result = simplify4(solution);
     if (!isSolved2(applyAll2(state, result))) {
       throw new Error("invalid cuboid state: position is not reachable");
     }
@@ -5721,8 +6147,15 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     const kinds = analyze(n).problems.map((p) => p.kind);
     return kinds.includes("flip") ? "flip" : kinds.includes("parity") ? "parity" : kinds[0] || null;
   }
-  function solveCube(facelets2, opts = {}) {
-    const f = Uint8Array.from(facelets2);
+  function solveCube(facelets3, opts = {}) {
+    const f = Uint8Array.from(facelets3);
+    if (opts.size === DUO.N || f.length === DUO.SIZE) {
+      const t02 = performance.now();
+      if (DUO.isSolved(f)) return { ok: true, stages: [], moves: [], ms: 0 };
+      const moves2 = DUO.solve(f);
+      if (!moves2) return { ok: false, error: "This position is impossible on a real Pyraminx Duo. Check the painting." };
+      return { ok: true, stages: [{ id: "solution", label: "Shortest route found", moves: moves2 }], moves: moves2, ms: performance.now() - t02 };
+    }
     if (opts.size === TOWER.N || f.length === TOWER.STATE_SIZE || f.length === TOWER.SIZE) return solveTower(f, performance.now());
     const N = f.length === 24 ? 2 : f.length === 96 ? 4 : f.length === 150 ? 5 : f.length === 216 ? 6 : 3;
     const P3 = puzzle(N);
@@ -6146,7 +6579,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return cache.get(N);
   }
   function build(N) {
-    const S = N * N, SIZE2 = 6 * S, M = N - 1;
+    const S = N * N, SIZE3 = 6 * S, M = N - 1;
     const gens = [
       (r, c) => [2 * c - M, M, 2 * r - M],
       (r, c) => [M, M - 2 * r, M - 2 * c],
@@ -6155,11 +6588,11 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       (r, c) => [-M, M - 2 * r, 2 * c - M],
       (r, c) => [M - 2 * c, M - 2 * r, -M]
     ];
-    const FACELETS3 = [];
-    for (let f = 0; f < 6; f++) for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) FACELETS3.push({ p: gens[f](r, c), n: NORMALS2[f], face: f, r, c });
+    const FACELETS4 = [];
+    for (let f = 0; f < 6; f++) for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) FACELETS4.push({ p: gens[f](r, c), n: NORMALS2[f], face: f, r, c });
     const key = (p, face) => ((p[0] + M) * (2 * N) * (2 * N) + (p[1] + M) * (2 * N) + (p[2] + M)) * 6 + face;
     const LOOKUP2 = /* @__PURE__ */ new Map();
-    FACELETS3.forEach((fl, i) => LOOKUP2.set(key(fl.p, fl.face), i));
+    FACELETS4.forEach((fl, i) => LOOKUP2.set(key(fl.p, fl.face), i));
     const faceletAt2 = (p, face) => {
       const i = LOOKUP2.get(key(p, face));
       return i == null ? -1 : i;
@@ -6192,21 +6625,21 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     addBase("x", 0, all, -1);
     addBase("y", 1, all, -1);
     addBase("z", 2, all, -1);
-    const compose3 = (a, b) => {
-      const out = new Uint16Array(SIZE2);
-      for (let i = 0; i < SIZE2; i++) out[i] = b[a[i]];
+    const compose4 = (a, b) => {
+      const out = new Uint16Array(SIZE3);
+      for (let i = 0; i < SIZE3; i++) out[i] = b[a[i]];
       return out;
     };
-    const MOVES4 = {};
+    const MOVES5 = {};
     for (const [name, b] of Object.entries(base)) {
       const coords = b.idx.map((i) => 2 * i - M);
-      const d1 = new Uint16Array(SIZE2);
-      FACELETS3.forEach((fl, i) => {
+      const d1 = new Uint16Array(SIZE3);
+      FACELETS4.forEach((fl, i) => {
         d1[i] = coords.includes(fl.p[b.axis]) ? faceletAt2(rot2(fl.p, b.axis, b.dir), faceOfNormal2(rot2(fl.n, b.axis, b.dir))) : i;
       });
-      const d2 = compose3(d1, d1), d3 = compose3(d2, d1);
+      const d2 = compose4(d1, d1), d3 = compose4(d2, d1);
       const mk = (suffix, amount, dest) => {
-        MOVES4[name + suffix] = {
+        MOVES5[name + suffix] = {
           name: name + suffix,
           base: name,
           amount,
@@ -6222,38 +6655,38 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       mk("2", 2, d2);
       mk("'", 3, d3);
     }
-    const BASE_NAMES3 = Object.keys(base);
+    const BASE_NAMES4 = Object.keys(base);
     const layerName = [[], [], []];
     for (const [name, b] of Object.entries(base)) if (b.idx.length === 1 && !/^[a-z]$/.test(name)) layerName[b.axis][b.idx[0]] = [name, b.dir];
-    function turnName2(axis, layer, q) {
+    function turnName3(axis, layer, q) {
       const [nm, dir] = layerName[axis][Math.round(layer + M / 2)];
       if (Math.abs(q) === 2) return nm + "2";
       return nm + (q * dir === 1 ? "" : "'");
     }
-    const solvedState4 = () => {
-      const f = new Uint8Array(SIZE2);
-      for (let i = 0; i < SIZE2; i++) f[i] = i / S | 0;
+    const solvedState5 = () => {
+      const f = new Uint8Array(SIZE3);
+      for (let i = 0; i < SIZE3; i++) f[i] = i / S | 0;
       return f;
     };
-    function apply3(f, move) {
-      const d = (typeof move === "string" ? MOVES4[move] : move).dest;
-      const out = new Uint8Array(SIZE2);
-      for (let i = 0; i < SIZE2; i++) out[d[i]] = f[i];
+    function apply4(f, move) {
+      const d = (typeof move === "string" ? MOVES5[move] : move).dest;
+      const out = new Uint8Array(SIZE3);
+      for (let i = 0; i < SIZE3; i++) out[d[i]] = f[i];
       return out;
     }
-    const applyAll4 = (f, names) => {
-      for (const n of names) f = apply3(f, MOVES4[n]);
+    const applyAll5 = (f, names) => {
+      for (const n of names) f = apply4(f, MOVES5[n]);
       return f;
     };
-    const equal3 = (a, b) => {
-      for (let i = 0; i < SIZE2; i++) if (a[i] !== b[i]) return false;
+    const equal4 = (a, b) => {
+      for (let i = 0; i < SIZE3; i++) if (a[i] !== b[i]) return false;
       return true;
     };
-    function isSolved4(f) {
-      for (let s = 0; s < SIZE2; s += S) for (let i = 1; i < S; i++) if (f[s + i] !== f[s]) return false;
+    function isSolved5(f) {
+      for (let s = 0; s < SIZE3; s += S) for (let i = 1; i < S; i++) if (f[s + i] !== f[s]) return false;
       return true;
     }
-    function parseAlg3(text) {
+    function parseAlg4(text) {
       if (N === 3) return parseAlg(text);
       let s = String(text || "").replace(/[’′`ʼ‘]/g, "'").replace(/\/\/.*$/gm, " ");
       for (let guard = 0; guard < 40 && /\(([^()]*)\)/.test(s); guard++) {
@@ -6290,15 +6723,15 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       }
       return { moves: moves2, error: null };
     }
-    const invertMove4 = (n) => n.endsWith("'") ? n.slice(0, -1) : n.endsWith("2") ? n : n + "'";
-    const invert3 = (names) => names.slice().reverse().map(invertMove4);
-    function simplify4(names) {
+    const invertMove5 = (n) => n.endsWith("'") ? n.slice(0, -1) : n.endsWith("2") ? n : n + "'";
+    const invert4 = (names) => names.slice().reverse().map(invertMove5);
+    function simplify5(names) {
       const out = [];
       for (const n of names) {
         out.push(n);
         for (; ; ) {
           if (out.length < 2) break;
-          const a = MOVES4[out[out.length - 2]], b = MOVES4[out[out.length - 1]];
+          const a = MOVES5[out[out.length - 2]], b = MOVES5[out[out.length - 1]];
           if (a.base === b.base) {
             out.length -= 2;
             const amt = (a.amount + b.amount) % 4;
@@ -6308,7 +6741,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
           if (N >= 4 && a.axis === b.axis && a.turns === b.turns && !a.isRotation && !b.isRotation) {
             const layers2 = [...a.lidx, ...b.lidx];
             if (new Set(layers2).size === layers2.length) {
-              const hit = BASE_NAMES3.find((nm) => {
+              const hit = BASE_NAMES4.find((nm) => {
                 const x = base[nm];
                 return x.axis === a.axis && x.idx.length === layers2.length && layers2.every((l) => x.idx.includes(l));
               });
@@ -6325,8 +6758,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       }
       return out;
     }
-    const countMoves2 = (names) => names.reduce((k, n) => k + (MOVES4[n].isRotation ? 0 : 1), 0);
-    function randomScramble3(len = N === 2 ? 11 : N === 3 ? 25 : 40, rng = Math.random) {
+    const countMoves3 = (names) => names.reduce((k, n) => k + (MOVES5[n].isRotation ? 0 : 1), 0);
+    function randomScramble4(len = N === 2 ? 11 : N === 3 ? 25 : 40, rng = Math.random) {
       if (N === 3) return randomScramble(len, rng);
       const pool = N === 2 ? ["U", "R", "F", "D", "L", "B"] : ["U", "R", "F", "D", "L", "B", "Uw", "Rw", "Fw"];
       const out = [];
@@ -6344,11 +6777,11 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       }
       return out;
     }
-    function randomState3(rng = Math.random) {
+    function randomState4(rng = Math.random) {
       if (N === 3) return randomState(rng);
-      const turns = BASE_NAMES3.filter((b) => !base[b].idx.length || base[b].idx.length < N);
-      let f = solvedState4();
-      for (let i = 0; i < 160; i++) f = apply3(f, MOVES4[turns[Math.floor(rng() * turns.length)] + ["", "'", "2"][Math.floor(rng() * 3)]]);
+      const turns = BASE_NAMES4.filter((b) => !base[b].idx.length || base[b].idx.length < N);
+      let f = solvedState5();
+      for (let i = 0; i < 160; i++) f = apply4(f, MOVES5[turns[Math.floor(rng() * turns.length)] + ["", "'", "2"][Math.floor(rng() * 3)]]);
       return f;
     }
     const map32 = (k) => k === 0 ? 0 : k === 2 ? M : -1;
@@ -6356,17 +6789,17 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const f = i3 / 9 | 0, r = map32(i3 % 9 / 3 | 0), c = map32(i3 % 3);
       return f * S + r * N + c;
     };
-    const CORNER_FACELETS2 = CORNER_FACELETS.map((a) => a.map(fromC3));
-    const CENTRES = [];
-    const isFixedCentre = (i) => N === 3 && i % 9 === 4;
-    for (let i = 0; i < SIZE2; i++) {
-      const { r, c } = FACELETS3[i];
-      if (r > 0 && r < M && c > 0 && c < M) CENTRES.push(i);
+    const CORNER_FACELETS3 = CORNER_FACELETS.map((a) => a.map(fromC3));
+    const CENTRES2 = [];
+    const isFixedCentre2 = (i) => N === 3 && i % 9 === 4;
+    for (let i = 0; i < SIZE3; i++) {
+      const { r, c } = FACELETS4[i];
+      if (r > 0 && r < M && c > 0 && c < M) CENTRES2.push(i);
     }
     const WINGS = [];
     if (N >= 4) {
       const byCubie = /* @__PURE__ */ new Map();
-      FACELETS3.forEach((fl, i) => {
+      FACELETS4.forEach((fl, i) => {
         const k = fl.p.join();
         if (!byCubie.has(k)) byCubie.set(k, []);
         byCubie.get(k).push(i);
@@ -6378,7 +6811,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         slotOf.set(a[0], s);
         slotOf.set(a[1], s);
       });
-      const gensM = BASE_NAMES3.filter((b) => base[b].idx.length < N).map((b) => MOVES4[b]);
+      const gensM = BASE_NAMES4.filter((b) => base[b].idx.length < N).map((b) => MOVES5[b]);
       first.set(pairs[0][0], true);
       first.set(pairs[0][1], false);
       const queue = [pairs[0][0]];
@@ -6409,7 +6842,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     const OPP3 = [3, 4, 5, 0, 1, 2];
     const C_COLORS = CORNER_COLORS;
     function frameFromDBL(f) {
-      const [d, b, l] = CORNER_FACELETS2[6].map((i) => f[i]);
+      const [d, b, l] = CORNER_FACELETS3[6].map((i) => f[i]);
       if ([d, b, l].some((v) => v > 5)) return null;
       const map = new Int8Array(7).fill(-1);
       const set = (c, face) => {
@@ -6429,7 +6862,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     function readCorners(fn) {
       const cp = new Int8Array(8).fill(-1), co = new Int8Array(8), bad = [];
       for (let i = 0; i < 8; i++) {
-        const c = CORNER_FACELETS2[i].map((k) => fn[k]);
+        const c = CORNER_FACELETS3[i].map((k) => fn[k]);
         const ori = c.findIndex((v) => v === 0 || v === 3);
         let j = -1;
         if (ori >= 0) j = C_COLORS.findIndex((cc) => cc[0] === c[ori] && cc[1] === c[(ori + 1) % 3] && cc[2] === c[(ori + 2) % 3]);
@@ -6449,7 +6882,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     }
     const WING_KEY = /* @__PURE__ */ new Map();
     if (N >= 4) {
-      const sf = solvedState4();
+      const sf = solvedState5();
       WINGS.forEach(([a, b], w) => WING_KEY.set(sf[a] + "," + sf[b], w));
     }
     function readWings(fn) {
@@ -6468,11 +6901,11 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       return { wp, bad, dup: [...new Set(dup)] };
     }
     const edgeNameOfWing = (s) => EDGE_NAMES[EDGE_WINGS.findIndex((pair) => pair.includes(s))];
-    function validate3(f, colorNames = COLOR_NAMES) {
+    function validate4(f, colorNames = COLOR_NAMES) {
       if (N === 3) return validate(f, colorNames);
       const counts = [0, 0, 0, 0, 0, 0];
       let blanks = 0;
-      for (let i = 0; i < SIZE2; i++) {
+      for (let i = 0; i < SIZE3; i++) {
         if (f[i] > 5) blanks++;
         else counts[f[i]]++;
       }
@@ -6501,24 +6934,24 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         if (wings.bad.length) messages.push(`Edge${wings.bad.length > 1 ? "s" : ""} ${enames(wings.bad)}: those two colours can’t share an edge. Check them against your cube.`);
         if (wings.dup.length) messages.push(`Edges ${enames(wings.dup)}: an edge piece appears twice. One is probably painted the wrong way round.`);
         const cc = [0, 0, 0, 0, 0, 0];
-        for (const i of CENTRES) cc[f[i]]++;
+        for (const i of CENTRES2) cc[f[i]]++;
         const k = (N - 2) * (N - 2);
         if (!messages.length && cc.some((v) => v !== k)) messages.push(`Each colour needs exactly ${k} centre stickers.`);
       }
       if (!messages.length && corners.co.reduce((a, b) => a + b, 0) % 3) messages.push("One corner is twisted in place. Re-check the corner colours; on a real cube, twist one corner back.");
       return { ok: messages.length === 0, messages, counts, blanks };
     }
-    const ROTATIONS4 = [];
+    const ROTATIONS5 = [];
     {
-      const id = new Uint16Array(SIZE2).map((_, i) => i);
+      const id = new Uint16Array(SIZE3).map((_, i) => i);
       const seen = /* @__PURE__ */ new Set([id.join()]);
-      ROTATIONS4.push({ moves: [], dest: id });
-      for (let i = 0; i < ROTATIONS4.length; i++) {
+      ROTATIONS5.push({ moves: [], dest: id });
+      for (let i = 0; i < ROTATIONS5.length; i++) {
         for (const g of ["x", "y", "z", "x'", "y'", "z'"]) {
-          const dest = compose3(ROTATIONS4[i].dest, MOVES4[g].dest), k = dest.join();
+          const dest = compose4(ROTATIONS5[i].dest, MOVES5[g].dest), k = dest.join();
           if (!seen.has(k)) {
             seen.add(k);
-            ROTATIONS4.push({ moves: simplify4([...ROTATIONS4[i].moves, g]), dest });
+            ROTATIONS5.push({ moves: simplify5([...ROTATIONS5[i].moves, g]), dest });
           }
         }
       }
@@ -6533,8 +6966,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       y: ["Spin the whole cube, front goes left", "Spin the whole cube, front goes right", "Spin the whole cube half way round"],
       z: ["Roll the whole cube clockwise", "Roll the whole cube counter-clockwise", "Roll the whole cube upside down"]
     };
-    function describe2(name) {
-      const m = MOVES4[name];
+    function describe3(name) {
+      const m = MOVES5[name];
       if (!m) return "";
       const way = m.amount === 1 ? "clockwise" : m.amount === 3 ? "counter-clockwise" : "half turn";
       const b = m.base;
@@ -6550,39 +6983,39 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       if (/^3/.test(b)) return `${FACE_WORD[X]} three layers, ${way}`;
       return way;
     }
-    for (const m of Object.values(MOVES4)) m.words = describe2(m.name);
+    for (const m of Object.values(MOVES5)) m.words = describe3(m.name);
     return {
       N,
       S,
-      SIZE: SIZE2,
+      SIZE: SIZE3,
       FACES: FACES2,
-      FACELETS: FACELETS3,
-      MOVES: MOVES4,
-      BASE_NAMES: BASE_NAMES3,
-      ROTATIONS: ROTATIONS4,
-      CORNER_FACELETS: CORNER_FACELETS2,
-      CENTRES,
+      FACELETS: FACELETS4,
+      MOVES: MOVES5,
+      BASE_NAMES: BASE_NAMES4,
+      ROTATIONS: ROTATIONS5,
+      CORNER_FACELETS: CORNER_FACELETS3,
+      CENTRES: CENTRES2,
       WINGS,
       EDGE_WINGS,
       faceletAt: faceletAt2,
       faceletAtView: faceletAtView2,
-      turnName: turnName2,
-      compose: compose3,
-      solvedState: solvedState4,
-      apply: apply3,
-      applyAll: applyAll4,
-      equal: equal3,
-      isSolved: isSolved4,
-      parseAlg: parseAlg3,
-      invertMove: invertMove4,
-      invert: invert3,
-      simplify: simplify4,
-      countMoves: countMoves2,
-      randomScramble: randomScramble3,
-      randomState: randomState3,
-      validate: validate3,
-      describe: describe2,
-      isFixedCentre,
+      turnName: turnName3,
+      compose: compose4,
+      solvedState: solvedState5,
+      apply: apply4,
+      applyAll: applyAll5,
+      equal: equal4,
+      isSolved: isSolved5,
+      parseAlg: parseAlg4,
+      invertMove: invertMove5,
+      invert: invert4,
+      simplify: simplify5,
+      countMoves: countMoves3,
+      randomScramble: randomScramble4,
+      randomState: randomState4,
+      validate: validate4,
+      describe: describe3,
+      isFixedCentre: isFixedCentre2,
       frameFromDBL,
       readCorners,
       readWings
@@ -6741,24 +7174,24 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     }
     return gain;
   }
-  function classifyCube(rgbs, N, validate3 = null, opts = {}) {
+  function classifyCube(rgbs, N, validate4 = null, opts = {}) {
     const S = N * N, obs = rgbs.map((c) => c.map(lin));
     const plain = readOnce(obs, N, false);
-    if (!validate3 || validate3(plain.f)) return finish(plain, 0, validate3);
+    if (!validate4 || validate4(plain.f)) return finish(plain, 0, validate4);
     const lit = readOnce(obs, N, true);
-    if (validate3(lit.f)) return finish(lit, 0, validate3);
+    if (validate4(lit.f)) return finish(lit, 0, validate4);
     for (const r of opts.repair === false ? [] : [plain, lit]) {
-      const fixed = repair(r.f, r.labs, r.means, validate3, r.pinned);
-      if (fixed) return finish({ ...r, f: fixed.f }, fixed.swaps, validate3);
+      const fixed = repair(r.f, r.labs, r.means, validate4, r.pinned);
+      if (fixed) return finish({ ...r, f: fixed.f }, fixed.swaps, validate4);
     }
-    return finish(lit, 0, validate3);
+    return finish(lit, 0, validate4);
   }
-  function finish(r, repaired, validate3) {
+  function finish(r, repaired, validate4) {
     let spread = 0;
     r.labs.forEach((l, i) => {
       spread = Math.max(spread, dist(l, r.means[r.f[i]]));
     });
-    return { f: r.f, means: r.means, spread, repaired, valid: validate3 ? validate3(r.f) : void 0 };
+    return { f: r.f, means: r.means, spread, repaired, valid: validate4 ? validate4(r.f) : void 0 };
   }
   function readOnce(obs, N, correctLight) {
     const S = N * N, n = obs.length;
@@ -6798,7 +7231,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     });
     return { f, means: byColour, labs, pinned };
   }
-  function repair(f, labs, means, validate3, pinned) {
+  function repair(f, labs, means, validate4, pinned) {
     const n = f.length, swaps = [];
     for (let i = 0; i < n; i++) {
       if (pinned && pinned[i] >= 0) continue;
@@ -6817,7 +7250,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     };
     for (const s of swaps.slice(0, 400)) {
       const g = swapped(f, s);
-      if (validate3(g)) return { f: g, swaps: 1 };
+      if (validate4(g)) return { f: g, swaps: 1 };
     }
     const few = swaps.slice(0, 48);
     let best = null;
@@ -6827,17 +7260,18 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const cost = few[a][0] + few[b][0];
       if (best && cost >= best.cost) continue;
       const g = swapped(swapped(f, few[a]), few[b]);
-      if (validate3(g)) best = { f: g, cost, swaps: 2 };
+      if (validate4(g)) best = { f: g, cost, swaps: 2 };
     }
     return best;
   }
-  function readCells(labs, means = PROTOS) {
+  function readCells(labs, means = PROTOS, only = null) {
+    const allowed = only && only.length ? only : [0, 1, 2, 3, 4, 5];
     return labs.map((l) => {
-      let b = 0, b2 = -1;
+      let b = allowed[0], b2 = -1;
       const d = means.map((m) => dist(l, m));
-      for (let g = 1; g < 6; g++) if (d[g] < d[b]) b = g;
-      for (let g = 0; g < 6; g++) if (g !== b && (b2 < 0 || d[g] < d[b2])) b2 = g;
-      const sure = Math.max(0, Math.min(1, (d[b2] - d[b]) / (d[b2] + 1e-6) * 2.2)) * (d[b] < 42 ? 1 : 0.4);
+      for (const g of allowed) if (d[g] < d[b]) b = g;
+      for (const g of allowed) if (g !== b && (b2 < 0 || d[g] < d[b2])) b2 = g;
+      const sure = (b2 < 0 ? 1 : Math.max(0, Math.min(1, (d[b2] - d[b]) / (d[b2] + 1e-6) * 2.2))) * (d[b] < 42 ? 1 : 0.4);
       return { c: b, sure };
     });
   }
@@ -6872,11 +7306,37 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     { face: 0, up: 5, say: "Turn it once more so the first side faces the camera, then tip the top towards the camera.", more: "The top side now faces the camera.", turn: "tip" },
     { face: 3, up: 2, say: "Tip it the same way twice more.", more: "The bottom side now faces the camera.", turn: "tip2" }
   ];
+  var SCAN_STEPS_DUO = [
+    { face: 0, upCorner: "U", say: "Hold the Pyraminx Duo with one triangular face to the camera and one corner pointing straight up.", turn: null },
+    { face: 2, upCorner: "U", say: "Turn the whole puzzle to your left by a third of a turn, so the side that was on your left now faces the camera. Keep the same corner pointing up.", turn: "y" },
+    { face: 1, upCorner: "U", say: "Turn the whole puzzle to your left by another third of a turn, so the last side face now faces the camera. Keep the same corner pointing up.", turn: "y" },
+    { face: 3, upCorner: "L", say: "Tip the top corner away from the camera until the underside faces the camera. The corner that was at the back should now point straight up.", turn: "tip" }
+  ];
+  var DUO_GUIDE_TRIANGLE = [{ x: 0.5, y: 0.14 }, { x: 0.1, y: 0.83 }, { x: 0.9, y: 0.83 }];
+  var DUO_SAMPLE_POINTS = [
+    { x: 0.5, y: 0.37 },
+    // top corner
+    { x: 0.3, y: 0.715 },
+    // bottom-left corner
+    { x: 0.7, y: 0.715 },
+    // bottom-right corner
+    { x: 0.5, y: 0.6 }
+    // centre
+  ];
+  function faceGridDuo(P4, face, upCorner) {
+    const corners = P4.FACELETS.filter((fl) => fl.face === face && !fl.centre).map((fl) => fl.corner);
+    const up = typeof upCorner === "number" ? P4.CORNERS[upCorner] : upCorner;
+    const k = corners.indexOf(up);
+    if (corners.length !== 3 || k < 0) throw new Error(`faceGridDuo: corner ${upCorner} is not on face ${face}`);
+    const slots = [0, 1, 2].map((i) => P4.cornerSlot(corners[(k + i) % 3], face));
+    slots.push(P4.centreSlot(face));
+    return Int16Array.from(slots);
+  }
   function frontColours(P4, f) {
     if (P4.tower && f.length === P4.STATE_SIZE) {
-      const facelets2 = P4.facelets(f);
-      if (!facelets2) return new Array(P4.FACE_SHAPE[2].rows * P4.FACE_SHAPE[2].cols).fill(-1);
-      f = facelets2;
+      const facelets3 = P4.facelets(f);
+      if (!facelets3) return new Array(P4.FACE_SHAPE[2].rows * P4.FACE_SHAPE[2].cols).fill(-1);
+      f = facelets3;
     }
     return Array.from(faceGrid(P4, 2, 0), (i) => f[i]);
   }
@@ -6893,8 +7353,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   }
   function explain(P4, f, seen, path, allow = 0) {
     if (P4.tower && f.length === P4.STATE_SIZE) {
-      const facelets2 = P4.facelets(f);
-      if (!facelets2) return { kind: "lost" };
+      const facelets3 = P4.facelets(f);
+      if (!facelets3) return { kind: "lost" };
       const shim = {
         ...P4,
         apply: (g, m) => {
@@ -6904,8 +7364,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         },
         applyAll: (g, names2) => names2.reduce((h, n) => shim.apply(h, P4.MOVES[n]), g)
       };
-      const pathF = path ? path.map((st) => P4.facelets(st) || facelets2) : null;
-      return explain(shim, facelets2, seen, pathF, allow);
+      const pathF = path ? path.map((st) => P4.facelets(st) || facelets3) : null;
+      return explain(shim, facelets3, seen, pathF, allow);
     }
     const now2 = frontColours(P4, f);
     if (sameFace(seen, now2, allow)) return { kind: "same" };
@@ -6928,7 +7388,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     if (plain.length === 1) return { kind: "move", name: plain[0] };
     return { kind: "unclear", names };
   }
-  function classifyTower(rgbs, validate3, means = PROTOS) {
+  function classifyTower(rgbs, validate4, means = PROTOS) {
     const labs = rgbs.map(rgbToLab);
     let best = null;
     for (let e1 = 0; e1 < 6; e1++) for (let e2 = e1 + 1; e2 < 6; e2++) {
@@ -6938,9 +7398,25 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const pick = hungarian(cost);
       const f = Uint8Array.from(pick, (j) => slots[j]);
       const total = pick.reduce((a, j, i) => a + cost[i][j], 0);
-      const valid = validate3(f);
+      const valid = validate4(f);
       if (!best || valid && !best.valid || valid === best.valid && total < best.total) best = { f, total, valid, means };
     }
+    return best;
+  }
+  function classifyDuo(rgbs, validate4, means = PROTOS) {
+    const labs = rgbs.map(rgbToLab);
+    let best = null;
+    for (let c1 = 0; c1 < 6; c1++) for (let c2 = c1 + 1; c2 < 6; c2++)
+      for (let c3 = c2 + 1; c3 < 6; c3++) for (let c4 = c3 + 1; c4 < 6; c4++) {
+        const slots = [];
+        for (const c of [c1, c2, c3, c4]) for (let k = 0; k < 4; k++) slots.push(c);
+        const cost = labs.map((l) => slots.map((c) => dist(l, means[c])));
+        const pick = hungarian(cost);
+        const f = Uint8Array.from(pick, (j) => slots[j]);
+        const total = pick.reduce((a, j, i) => a + cost[i][j], 0);
+        const valid = validate4 ? validate4(f) : void 0;
+        if (!best || valid && !best.valid || valid === best.valid && total < best.total) best = { f, total, valid, means };
+      }
     return best;
   }
 
@@ -7581,6 +8057,428 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     isFixedCentre: () => false
   };
 
+  // src/pyraminx-duo.js
+  var SIZE2 = 16;
+  var STATE_SIZE2 = 16;
+  var RADIUS = 2 * Math.SQRT2 / 3;
+  var VERTEX_POS = {
+    U: [0, 1, 0],
+    L: [-RADIUS * Math.sin(Math.PI / 3), -1 / 3, RADIUS * Math.cos(Math.PI / 3)],
+    R: [RADIUS * Math.sin(Math.PI / 3), -1 / 3, RADIUS * Math.cos(Math.PI / 3)],
+    B: [0, -1 / 3, -RADIUS]
+  };
+  var CORNERS = ["U", "L", "R", "B"];
+  var CORNER_WORD = { U: "Top corner", L: "Front-left corner", R: "Front-right corner", B: "Back corner" };
+  var FACE_DEFS = [
+    { name: "F", word: "Front", colour: 2, vertices: ["U", "L", "R"], opposite: "B" },
+    { name: "R", word: "Right", colour: 1, vertices: ["U", "R", "B"], opposite: "L" },
+    { name: "L", word: "Left", colour: 5, vertices: ["U", "B", "L"], opposite: "R" },
+    { name: "D", word: "Bottom", colour: 3, vertices: ["L", "B", "R"], opposite: "U" }
+  ];
+  var FACES4 = FACE_DEFS.map((f) => f.name);
+  var FACE_COLOURS = FACE_DEFS.map((f) => f.colour);
+  var FACE_START2 = [0, 4, 8, 12];
+  var FACE_SHAPE2 = FACE_DEFS.map(() => ({ rows: 2, cols: 2, triangular: true }));
+  var CENTRES = [3, 7, 11, 15];
+  var centreSlot = (face) => face * 4 + 3;
+  function cornerSlot(corner, face) {
+    const k = FACE_DEFS[face].vertices.indexOf(corner);
+    return k < 0 ? -1 : face * 4 + k;
+  }
+  var CORNER_FACELETS2 = {};
+  for (const c of CORNERS) {
+    CORNER_FACELETS2[c] = [0, 1, 2, 3].map((f) => cornerSlot(c, f)).filter((i) => i >= 0);
+  }
+  var FACELETS3 = [];
+  FACE_DEFS.forEach((fd, face) => {
+    const n = VERTEX_POS[fd.opposite].map((v) => -v);
+    fd.vertices.forEach((corner, k) => {
+      FACELETS3.push({
+        face,
+        corner,
+        centre: false,
+        r: k / 2 | 0,
+        c: k % 2,
+        p: [...VERTEX_POS[corner]],
+        n: [...n]
+      });
+    });
+    FACELETS3.push({
+      face,
+      corner: null,
+      centre: true,
+      r: 1,
+      c: 1,
+      p: n.map((v) => v / 3),
+      n: [...n]
+      // face centroid direction
+    });
+  });
+  var PIECES2 = [
+    ...CORNERS.map((corner, id) => ({ id, kind: "corner", corner, slots: CORNER_FACELETS2[corner] })),
+    ...FACE_DEFS.map((fd, f) => ({ id: 4 + f, kind: "centre", face: f, slots: [centreSlot(f)] }))
+  ];
+  function rotateAbout(v, axis, angle) {
+    const cos = Math.cos(angle), sin = Math.sin(angle);
+    const dot4 = v[0] * axis[0] + v[1] * axis[1] + v[2] * axis[2];
+    const cross3 = [
+      axis[1] * v[2] - axis[2] * v[1],
+      axis[2] * v[0] - axis[0] * v[2],
+      axis[0] * v[1] - axis[1] * v[0]
+    ];
+    return v.map((x, i) => x * cos + cross3[i] * sin + axis[i] * dot4 * (1 - cos));
+  }
+  var faceNormal = (f) => VERTEX_POS[FACE_DEFS[f].opposite].map((v) => -v);
+  function faceWithNormal(n) {
+    let best = -1, bestDot = -Infinity;
+    for (let f = 0; f < 4; f++) {
+      const m = faceNormal(f);
+      const d = n[0] * m[0] + n[1] * m[1] + n[2] * m[2];
+      if (d > bestDot) {
+        bestDot = d;
+        best = f;
+      }
+    }
+    return best;
+  }
+  var compose2 = (a, b) => {
+    const out = new Uint8Array(SIZE2);
+    for (let i = 0; i < SIZE2; i++) out[i] = b[a[i]];
+    return out;
+  };
+  function twistDest(corner) {
+    const dest = new Uint8Array(SIZE2).map((_, i) => i);
+    const axis = VERTEX_POS[corner];
+    for (let f = 0; f < 4; f++) {
+      if (FACE_DEFS[f].opposite === corner) continue;
+      const g = faceWithNormal(rotateAbout(faceNormal(f), axis, -2 * Math.PI / 3));
+      dest[centreSlot(f)] = centreSlot(g);
+      dest[cornerSlot(corner, f)] = cornerSlot(corner, g);
+    }
+    return dest;
+  }
+  var BASE_NAMES3 = [...CORNERS];
+  var MOVES4 = {};
+  for (const corner of CORNERS) {
+    const cw = twistDest(corner);
+    const ccw = compose2(cw, cw);
+    MOVES4[corner] = {
+      name: corner,
+      base: corner,
+      amount: 1,
+      corner,
+      cornerIndex: CORNERS.indexOf(corner),
+      axis: null,
+      axisVector: [...VERTEX_POS[corner]],
+      angle: -2 * Math.PI / 3,
+      layers: [],
+      turns: 1,
+      dest: cw,
+      isRotation: false
+    };
+    MOVES4[corner + "'"] = {
+      name: corner + "'",
+      base: corner,
+      amount: 2,
+      corner,
+      cornerIndex: CORNERS.indexOf(corner),
+      axis: null,
+      axisVector: [...VERTEX_POS[corner]],
+      angle: 2 * Math.PI / 3,
+      layers: [],
+      turns: -1,
+      dest: ccw,
+      isRotation: false
+    };
+  }
+  function apply3(state, move) {
+    const m = typeof move === "string" ? MOVES4[move] : move;
+    if (!m || !m.dest) throw new Error(`Unknown Pyraminx Duo move: ${move}`);
+    const out = new Uint8Array(SIZE2);
+    for (let i = 0; i < SIZE2; i++) out[m.dest[i]] = state[i];
+    return out;
+  }
+  var applyAll4 = (state, names) => names.reduce((s, n) => apply3(s, n), Uint8Array.from(state));
+  var equal3 = (a, b) => !!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]);
+  var solvedState4 = () => Uint8Array.from(FACELETS3, (fl) => FACE_COLOURS[fl.face]);
+  function isSolved4(state) {
+    if (!state || state.length !== SIZE2) return false;
+    return FACE_DEFS.every((_, f) => [0, 1, 2, 3].every((k) => state[f * 4 + k] === state[f * 4]));
+  }
+  var isLegal2 = (state, name) => !!MOVES4[name];
+  function movePieces2(state, name) {
+    const m = MOVES4[name];
+    if (!m) return [];
+    const centres = FACE_DEFS.map((fd, f) => fd.opposite === m.corner ? -1 : 4 + f).filter((i) => i >= 0);
+    return [m.cornerIndex, ...centres];
+  }
+  function parseAlg3(text) {
+    let s = String(text || "").replace(/[’′`ʼ‘]/g, "'").replace(/\/\/.*$/gm, " ");
+    for (let guard = 0; guard < 40 && /\(([^()]*)\)/.test(s); guard++) {
+      s = s.replace(/\(([^()]*)\)\s*(\d*)/g, (_, inner, n) => (" " + inner + " ").repeat(n ? Math.max(1, Math.min(+n, 20)) : 1));
+    }
+    s = s.replace(/[\[\],;:.]/g, " ");
+    const moves2 = [];
+    const re = /\s*([ULRB])(2'|'2|2|')?/y;
+    let pos2 = 0;
+    while (pos2 < s.length) {
+      if (/^\s*$/.test(s.slice(pos2))) break;
+      re.lastIndex = pos2;
+      const m = re.exec(s);
+      if (!m) {
+        const bad = s.slice(pos2).trim().split(/\s+/)[0];
+        return { moves: moves2, error: `Can't read "${bad}" on a Pyraminx Duo. Use corner moves like U, L', R, B'.` };
+      }
+      moves2.push(m[1] + (m[2] ? "'" : ""));
+      pos2 = re.lastIndex;
+    }
+    return { moves: moves2, error: null };
+  }
+  var invertMove3 = (n) => n.endsWith("'") ? n.slice(0, -1) : n + "'";
+  var invert3 = (names) => names.slice().reverse().map(invertMove3);
+  function simplify3(names) {
+    const out = [];
+    for (const n of names) {
+      const m = MOVES4[n], prev = out.length && MOVES4[out[out.length - 1]];
+      if (prev && prev.base === m.base) {
+        out.pop();
+        const amt = (prev.amount + m.amount) % 3;
+        if (amt) out.push(m.base + (amt === 1 ? "" : "'"));
+      } else out.push(n);
+    }
+    return out;
+  }
+  var countMoves2 = (names) => names.length;
+  function describe2(name) {
+    const m = MOVES4[name];
+    if (!m) return "";
+    return `${CORNER_WORD[m.base]}, ${m.amount === 1 ? "clockwise" : "counter-clockwise"}`;
+  }
+  for (const m of Object.values(MOVES4)) m.words = describe2(m.name);
+  var keyOf2 = (state) => state.join(",");
+  var TABLE = /* @__PURE__ */ new Map();
+  {
+    const start2 = solvedState4();
+    TABLE.set(keyOf2(start2), []);
+    let frontier = [start2];
+    while (frontier.length) {
+      const next = [];
+      for (const state of frontier) {
+        const path = TABLE.get(keyOf2(state));
+        for (const name of Object.keys(MOVES4)) {
+          if (path.length && MOVES4[path[path.length - 1]].base === MOVES4[name].base) continue;
+          const moved2 = apply3(state, name);
+          const k = keyOf2(moved2);
+          if (TABLE.has(k)) continue;
+          TABLE.set(k, [...path, name]);
+          next.push(moved2);
+        }
+      }
+      frontier = next;
+    }
+  }
+  var STATE_COUNT = TABLE.size;
+  var GOD_NUMBER = Math.max(...[...TABLE.values()].map((p) => p.length));
+  function autoFix2(f) {
+    if (!f || f.length !== SIZE2 || [...f].some((c) => c > 5)) return null;
+    if (TABLE.has(keyOf2(f))) return null;
+    const used = [...new Set(f)];
+    if (used.length !== 4) return null;
+    const perms2 = [];
+    const gen = (a, l) => {
+      if (l === a.length) {
+        perms2.push([...a]);
+        return;
+      }
+      for (let i = l; i < a.length; i++) {
+        [a[l], a[i]] = [a[i], a[l]];
+        gen(a, l + 1);
+        [a[l], a[i]] = [a[i], a[l]];
+      }
+    };
+    gen([...FACE_COLOURS], 0);
+    for (const p of perms2) {
+      const map = new Map(used.map((c, i) => [c, p[i]]));
+      const g = Uint8Array.from(f, (c) => map.get(c));
+      if (TABLE.has(keyOf2(g))) return g;
+    }
+    return null;
+  }
+  function solve(state) {
+    if (!state || state.length !== SIZE2) return null;
+    if (isSolved4(state)) return [];
+    const standard = TABLE.has(keyOf2(state)) ? state : autoFix2(state);
+    if (!standard) return null;
+    return simplify3(invert3(TABLE.get(keyOf2(standard))));
+  }
+  function randomScramble3(len = 10, rng = Math.random) {
+    for (let attempt = 0; attempt < 100; attempt++) {
+      const out = [];
+      for (let guard = 0; out.length < len && guard < len * 50; guard++) {
+        const base = BASE_NAMES3[Math.floor(rng() * BASE_NAMES3.length)];
+        if (out.length && MOVES4[out[out.length - 1]].base === base) continue;
+        out.push(base + (rng() < 0.5 ? "" : "'"));
+      }
+      if (out.length < len) continue;
+      if (!isSolved4(applyAll4(solvedState4(), out))) return out;
+    }
+    return ["U"];
+  }
+  var ALL_STATES = [...TABLE.keys()].map((k) => Uint8Array.from(k.split(",").map(Number)));
+  var randomState3 = (rng = Math.random) => Uint8Array.from(ALL_STATES[Math.floor(rng() * ALL_STATES.length)]);
+  var randomFacelets2 = (rng = Math.random) => randomState3(rng);
+  var paintError2 = () => null;
+  function validate3(f, colorNames = ["white", "red", "green", "yellow", "orange", "blue"]) {
+    const counts = [0, 0, 0, 0, 0, 0];
+    let blanks = 0;
+    if (!f || f.length !== SIZE2) {
+      return { ok: false, messages: ["A Pyraminx Duo painting needs 16 stickers."], counts, blanks: SIZE2 };
+    }
+    for (const c of f) {
+      if (c > 5) blanks++;
+      else counts[c]++;
+    }
+    const messages = [];
+    if (blanks) messages.push(`${blanks} sticker${blanks === 1 ? " is" : "s are"} still blank.`);
+    const used = counts.map((c, k) => [c, k]).filter(([c]) => c > 0);
+    if (!blanks && (used.length !== 4 || used.some(([c]) => c !== 4))) {
+      const detail = used.map(([c, k]) => `${c} ${colorNames[k]}`).join(", ");
+      messages.push(`A Pyraminx Duo has exactly 4 colours with 4 stickers each; this painting has ${detail}.`);
+    }
+    if (messages.length) return { ok: false, messages, counts, blanks };
+    const centreColours = CENTRES.map((i) => f[i]);
+    if (new Set(centreColours).size !== 4) {
+      messages.push("The four face centres must all be different colours.");
+      return { ok: false, messages, counts, blanks };
+    }
+    const triples = CORNERS.map((c) => CORNER_FACELETS2[c].map((i) => f[i]));
+    const badCorner = CORNERS.filter((c, i) => new Set(triples[i]).size !== 3);
+    const tripleSets = new Set(triples.map((t) => [...t].sort().join(",")));
+    if (badCorner.length || tripleSets.size !== 4) {
+      const where = badCorner.length ? ` Corner${badCorner.length > 1 ? "s" : ""} ${badCorner.join(", ")} ${badCorner.length > 1 ? "have" : "has"} a repeated colour.` : "";
+      messages.push(`Each corner must show three different colours, and no two corners are the same piece.${where} Check the painting against your Duo.`);
+      return { ok: false, messages, counts, blanks };
+    }
+    if (!TABLE.has(keyOf2(f)) && !autoFix2(f)) {
+      messages.push("That arrangement can't be reached by turning a real Pyraminx Duo: two centres are probably swapped, or a corner is twisted the wrong way. Re-check the painting.");
+    }
+    return { ok: messages.length === 0, messages, counts, blanks };
+  }
+  var facelets2 = (state) => state && state.length === SIZE2 ? Uint8Array.from(state) : null;
+  function fromFacelets2(f) {
+    return validate3(f).ok ? Uint8Array.from(f) : null;
+  }
+  var ROTATIONS3 = [];
+  {
+    const seen = /* @__PURE__ */ new Set();
+    const perms2 = [];
+    const gen = (a, l) => {
+      if (l === a.length) {
+        perms2.push([...a]);
+        return;
+      }
+      for (let i = l; i < a.length; i++) {
+        [a[l], a[i]] = [a[i], a[l]];
+        gen(a, l + 1);
+        [a[l], a[i]] = [a[i], a[l]];
+      }
+    };
+    gen([0, 1, 2, 3], 0);
+    const parity = (p) => {
+      let inv = 0;
+      for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) if (p[i] > p[j]) inv++;
+      return inv % 2;
+    };
+    for (const p of perms2) {
+      if (parity(p)) continue;
+      const faceOf2 = FACE_DEFS.map((fd) => CORNERS.indexOf(fd.opposite));
+      const dest = new Uint8Array(SIZE2);
+      FACELETS3.forEach((fl, i) => {
+        const newFace = faceOf2.indexOf(p[faceOf2[fl.face]]);
+        dest[i] = fl.centre ? centreSlot(newFace) : cornerSlot(CORNERS[p[CORNERS.indexOf(fl.corner)]], newFace);
+      });
+      const k = dest.join(",");
+      if (seen.has(k)) continue;
+      seen.add(k);
+      ROTATIONS3.push({ moves: [], dest });
+    }
+  }
+  var isInShape2 = () => true;
+  var shapeRestore2 = () => [];
+  var outsideCount2 = () => 0;
+  var shapeKey2 = () => "in-shape";
+  var isFixedCentre = () => false;
+  var dragMove2 = () => null;
+  var dragLayers2 = (axis, layer) => [layer];
+  var halfOnly2 = () => false;
+  var turnName2 = () => null;
+  function decode2(state) {
+    return PIECES2.map((piece) => ({ ...piece, colours: piece.slots.map((i) => state[i]) }));
+  }
+  var DUO = {
+    // N=220 sits next to the tower's 224 in app.js SIZES without colliding with 2..6.
+    // tower:true because the app uses .tower to mean "not a cube"; `duo`/`kind` let
+    // integration tell the Duo apart from the actual tower where behaviour differs.
+    N: 220,
+    tower: true,
+    duo: true,
+    kind: "pyraminx-duo",
+    label: "Pyraminx Duo",
+    S: 4,
+    SIZE: SIZE2,
+    STATE_SIZE: STATE_SIZE2,
+    stateSize: STATE_SIZE2,
+    STATE_COUNT,
+    GOD_NUMBER,
+    FACES: FACES4,
+    FACE_COLOURS,
+    FACELETS: FACELETS3,
+    FACE_START: FACE_START2,
+    FACE_SHAPE: FACE_SHAPE2,
+    CENTRES,
+    CORNERS,
+    CORNER_FACELETS: CORNER_FACELETS2,
+    MOVES: MOVES4,
+    BASE_NAMES: BASE_NAMES3,
+    ROTATIONS: ROTATIONS3,
+    PIECES: PIECES2,
+    cornerSlot,
+    centreSlot,
+    compose: compose2,
+    decode: decode2,
+    dragMove: dragMove2,
+    dragLayers: dragLayers2,
+    halfOnly: halfOnly2,
+    turnName: turnName2,
+    solvedState: solvedState4,
+    apply: apply3,
+    applyAll: applyAll4,
+    equal: equal3,
+    isSolved: isSolved4,
+    isInShape: isInShape2,
+    isLegal: isLegal2,
+    movePieces: movePieces2,
+    facelets: facelets2,
+    fromFacelets: fromFacelets2,
+    shapeKey: shapeKey2,
+    outsideCount: outsideCount2,
+    shapeRestore: shapeRestore2,
+    parseAlg: parseAlg3,
+    invertMove: invertMove3,
+    invert: invert3,
+    simplify: simplify3,
+    countMoves: countMoves2,
+    randomScramble: randomScramble3,
+    randomState: randomState3,
+    randomFacelets: randomFacelets2,
+    validate: validate3,
+    describe: describe2,
+    paintError: paintError2,
+    autoFix: autoFix2,
+    solve,
+    isFixedCentre
+  };
+
   // src/arrows.js
   var NORMALS5 = [[0, 1, 0], [1, 0, 0], [0, 0, 1], [0, -1, 0], [-1, 0, 0], [0, 0, -1]];
   var AXES = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
@@ -7981,6 +8879,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       dims = puz.dims || [puz.N, puz.N, puz.N];
       N = Math.max(...dims);
       H2 = dims.map((d) => (d - 1) / 2);
+      if (puz.duo) {
+        dims = [3, 3, 3];
+        N = 3;
+        H2 = [1, 1, 1];
+        return buildDuo(animateIntro);
+      }
       if (puz.tower) return buildTower(animateIntro);
       cubies2 = [];
       tiles = new Array(P4.SIZE);
@@ -8107,6 +9011,134 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         g.position.set(...g.userData.pos);
         g.quaternion.copy(g.userData.quat);
         for (const { tile, color } of towerTiles[pc.id]) tile.material = tileMats[color];
+      }
+    }
+    const DUO_SCALE = 1.82;
+    function roundedTriShape(pts2, r, PathClass = T4.Shape) {
+      const s = new PathClass();
+      for (let i = 0; i < 3; i++) {
+        const p = pts2[i], prev = pts2[(i + 2) % 3], next = pts2[(i + 1) % 3];
+        const toward = (q) => {
+          const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1;
+          return [p[0] + dx / L * r, p[1] + dy / L * r];
+        };
+        const a = toward(prev), b = toward(next);
+        if (i === 0) s.moveTo(a[0], a[1]);
+        else s.lineTo(a[0], a[1]);
+        s.quadraticCurveTo(p[0], p[1], b[0], b[1]);
+      }
+      s.closePath();
+      return s;
+    }
+    function solidGeometry(verts, faces, centre) {
+      const pos2 = [];
+      for (const [a, b, c] of faces) {
+        let tri = [verts[a], verts[b], verts[c]];
+        const u = tri[1].clone().sub(tri[0]), v = tri[2].clone().sub(tri[0]);
+        const nrm = new T4.Vector3().crossVectors(u, v);
+        const fc = tri[0].clone().add(tri[1]).add(tri[2]).multiplyScalar(1 / 3).sub(centre);
+        if (nrm.dot(fc) < 0) tri = [tri[0], tri[2], tri[1]];
+        for (const q of tri) pos2.push(q.x, q.y, q.z);
+      }
+      const g = new T4.BufferGeometry();
+      g.setAttribute("position", new T4.Float32BufferAttribute(pos2, 3));
+      g.setAttribute("uv", new T4.Float32BufferAttribute(new Float32Array(pos2.length / 3 * 2), 2));
+      g.computeVertexNormals();
+      return g;
+    }
+    function buildDuo(animateIntro = false) {
+      cubies2 = [];
+      tiles = new Array(P4.SIZE);
+      towerTiles = [];
+      const tScale = currentFinish === "stickerless" ? 1.085 : 1;
+      const V3 = (a) => new T4.Vector3(a[0], a[1], a[2]);
+      const vertexOf = {};
+      for (const fl of P4.FACELETS) if (fl.corner) vertexOf[fl.corner] = V3(fl.p).multiplyScalar(DUO_SCALE);
+      const faces = [];
+      for (let f = 0; f < 4; f++) {
+        const fl = P4.FACELETS.slice(f * 4, f * 4 + 4);
+        const v = fl.slice(0, 3).map((x) => V3(x.p).multiplyScalar(DUO_SCALE));
+        const mid = [0, 1, 2].map((k) => v[k].clone().add(v[(k + 1) % 3]).multiplyScalar(0.5));
+        faces.push({ v, mid, n: V3(fl[0].n).normalize() });
+      }
+      const triOf = (i) => {
+        const { v, mid } = faces[i / 4 | 0], k = i % 4;
+        return k < 3 ? [v[k], mid[k], mid[(k + 2) % 3]] : [mid[0], mid[1], mid[2]];
+      };
+      const solved = P4.solvedState();
+      for (const piece of P4.PIECES) {
+        const verts = piece.kind === "corner" ? [
+          vertexOf[piece.corner],
+          ...P4.CORNERS.filter((cn) => cn !== piece.corner).map((cn) => vertexOf[piece.corner].clone().add(vertexOf[cn]).multiplyScalar(0.5))
+        ] : [...faces[piece.face].mid, new T4.Vector3()];
+        const centre = verts.reduce((a, q) => a.add(q), new T4.Vector3()).multiplyScalar(0.25);
+        const g = new T4.Group();
+        g.position.copy(centre);
+        g.userData.c = [centre.x, centre.y, centre.z];
+        g.userData.pos = [...g.userData.c];
+        g.userData.pieceId = piece.id;
+        g.userData.quat = new T4.Quaternion();
+        g.userData.stagger = Math.min(0.32, centre.length() * 0.09);
+        const shrunk = verts.map((q) => q.clone().sub(centre).multiplyScalar(0.965));
+        const body = new T4.Mesh(
+          solidGeometry(shrunk, [[0, 1, 2], [0, 3, 1], [1, 3, 2], [2, 3, 0]], new T4.Vector3()),
+          bodyMat
+        );
+        body.userData.pieceId = piece.id;
+        g.add(body);
+        for (const i of piece.slots) {
+          const tri = triOf(i), n = faces[i / 4 | 0].n;
+          const centroid = tri[0].clone().add(tri[1]).add(tri[2]).multiplyScalar(1 / 3);
+          const u = tri[1].clone().sub(tri[0]).normalize();
+          const w = new T4.Vector3().crossVectors(n, u);
+          const pts2 = tri.map((q) => {
+            const d = q.clone().sub(centroid).multiplyScalar(0.9);
+            return [d.dot(u), d.dot(w)];
+          });
+          const geo = new T4.ExtrudeGeometry(
+            roundedTriShape(pts2, 0.09),
+            { depth: 0.022, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.013, bevelSegments: 3, curveSegments: 6 }
+          );
+          geo.translate(0, 0, 4e-3);
+          const uv = geo.attributes.uv, gp = geo.attributes.position;
+          for (let k = 0; k < gp.count; k++) {
+            uv.setXY(k, clamp(gp.getX(k) / 1.7 + 0.5, 0, 1), clamp(gp.getY(k) / 1.7 + 0.5, 0, 1));
+          }
+          uv.needsUpdate = true;
+          const tile = new T4.Mesh(geo, tileMats[solved[i]]);
+          tile.position.copy(centroid).addScaledVector(n, 0.015).sub(centre);
+          tile.quaternion.setFromRotationMatrix(new T4.Matrix4().makeBasis(u, w, n));
+          tile.scale.set(tScale, tScale, 1);
+          tile.userData.facelet = i;
+          tile.userData.pieceId = piece.id;
+          tile.userData.centroid = [centroid.x, centroid.y, centroid.z];
+          tiles[i] = tile;
+          g.add(tile);
+        }
+        root.add(g);
+        cubies2.push(g);
+      }
+      hitBox.geometry.dispose();
+      hitBox.geometry = new T4.BoxGeometry(3, 3, 3);
+      hitBox.updateMatrixWorld();
+      shadow.position.y = -1.42;
+      stageRing.position.y = -1.44;
+      shownF = P4.solvedState();
+      shownMask = new Uint8Array(P4.SIZE);
+      if (animateIntro && !prefersReducedMotion()) buildAnim = { t0: performance.now(), dur: 440 };
+      else {
+        buildAnim = null;
+        positionCubies(performance.now());
+      }
+      if (width > 1) resize();
+      rebuildSliceBand();
+    }
+    function paintDuo(f, mask) {
+      if (!f || f.length !== P4.SIZE) return;
+      shownF = f;
+      shownMask = mask;
+      for (let i = 0; i < tiles.length; i++) {
+        if (tiles[i]) tiles[i].material = mask && mask[i] ? dimMat : f[i] > 5 ? blankMat : tileMats[f[i]];
       }
     }
     const shadowCanvas = document.createElement("canvas");
@@ -8305,6 +9337,18 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     })();
     hoverMesh.add(hoverTicks);
     scene.add(hoverMesh);
+    const hoverTriMat = new T4.MeshBasicMaterial({ color: 16777215, transparent: true, opacity: 0.75, side: T4.DoubleSide, depthWrite: false, toneMapped: false });
+    const hoverTri = (() => {
+      const s = DUO_SCALE * Math.sqrt(2 / 3), h = s * Math.sqrt(3) / 2;
+      const corners = [[-s / 2, -h / 3], [s / 2, -h / 3], [0, 2 * h / 3]];
+      const shape = roundedTriShape(corners.map(([x, y]) => [x * 0.97, y * 0.97]), 0.1);
+      shape.holes.push(roundedTriShape(corners.map(([x, y]) => [x * 0.8, y * 0.8]), 0.08, T4.Path));
+      const mesh = new T4.Mesh(new T4.ShapeGeometry(shape, 6), hoverTriMat);
+      mesh.visible = false;
+      mesh.renderOrder = 4;
+      scene.add(mesh);
+      return mesh;
+    })();
     const sliceBand = new T4.Group();
     sliceBand.visible = false;
     root.add(sliceBand);
@@ -8382,7 +9426,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     let hoveredHit = null, hoverSlice = null, lastHoverPt = null;
     const hoverMotion = { dx: 0, dy: 0 };
     function resolveHoverSlice(hit) {
-      if (!hit || mode !== "turn") return null;
+      if (!hit || mode !== "turn" || P4 && P4.duo) return null;
       const cands = [0, 1, 2].filter((k) => k !== hit.na).map((k) => {
         const a = toScreen(hit.point), b = toScreen(hit.point.clone().addScaledVector(axisVec[k], 0.5));
         const sx = b[0] - a[0], sy = b[1] - a[1], len = Math.hypot(sx, sy) || 1;
@@ -8409,6 +9453,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       return { axis: chosen.axis, layer: chosen.layer, tAxis: chosen.k, na: hit.na, facelet: hit.facelet };
     }
     function updateHoverMesh() {
+      hoverTri.visible = false;
       const draggingTurn = mode === "turn" && drag && drag.type === "turn" && explodeCur <= 0.02;
       const hoveringSlice = mode === "turn" && hoverSlice && !anim && !queue.length && (!drag || drag.type === "pending") && explodeCur <= 0.02;
       if (draggingTurn) {
@@ -8434,6 +9479,15 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         return;
       }
       const { c, n } = hoveredHit;
+      if (P4.duo) {
+        hoverMesh.visible = false;
+        hoverTri.position.set(c[0] + n[0] * 0.09, c[1] + n[1] * 0.09, c[2] + n[2] * 0.09);
+        if (hoveredHit.quat) hoverTri.quaternion.copy(hoveredHit.quat);
+        hoverTriMat.color.setHex(mode === "paint" ? 6128383 : 16777215);
+        hoverTriMat.opacity = mode === "paint" ? 0.92 : 0.75;
+        hoverTri.visible = true;
+        return;
+      }
       hoverMesh.position.set(c[0] + n[0] * (BODY / 2 + 0.045), c[1] + n[1] * (BODY / 2 + 0.045), c[2] + n[2] * (BODY / 2 + 0.045));
       if (mode === "turn" && hoverSlice) {
         const nV = new T4.Vector3(n[0], n[1], n[2]);
@@ -8456,6 +9510,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     const raycaster = new T4.Raycaster(), ndc = new T4.Vector2();
     let shownF = null, shownMask = null;
     function paint(f, mask) {
+      if (P4 && P4.duo) return paintDuo(f, mask);
       if (P4 && P4.tower) return paintTower(f, mask);
       if (f.length !== tiles.length) return;
       shownF = f;
@@ -8832,6 +9887,56 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
             basePos: g.position.clone(),
             badge: badgeObj
           });
+        } else if (P4.duo && move.axisVector) {
+          const axisV = new T4.Vector3(...move.axisVector).normalize();
+          const ref = Math.abs(axisV.y) < 0.9 ? new T4.Vector3(0, 1, 0) : new T4.Vector3(1, 0, 0);
+          const uV = new T4.Vector3().crossVectors(ref, axisV).normalize();
+          const vV = new T4.Vector3().crossVectors(axisV, uV);
+          const g = new T4.Group();
+          g.quaternion.setFromRotationMatrix(new T4.Matrix4().makeBasis(uV, vV, axisV));
+          g.position.copy(axisV).multiplyScalar(DUO_SCALE * 0.86);
+          const ccw = move.angle > 0, r = 0.82;
+          const sub = new T4.Group();
+          if (!ccw) sub.scale.set(1, -1, 1);
+          const shMesh = new T4.Mesh(new T4.ShapeGeometry(arcShape(r, SW + 3.4 * e, HW + 3.6 * e, HL, e * 1.4, 2.2 * e)), arrowShadowMat);
+          shMesh.position.z = -0.022;
+          shMesh.renderOrder = 3;
+          const rimMesh = new T4.Mesh(new T4.ShapeGeometry(arcShape(r, SW + 1.8 * e, HW + 2.2 * e, HL, e * 0.8, 1.3 * e)), arrowRimMat);
+          rimMesh.position.z = -6e-3;
+          rimMesh.renderOrder = 4;
+          const coreGeo = mapArrowUV(
+            new T4.ExtrudeGeometry(arcShape(r, SW, HW, HL), { depth: 0.024, bevelEnabled: true, bevelThickness: 0.013, bevelSize: 0.011, bevelSegments: 3, curveSegments: 12 }),
+            "arc",
+            0,
+            r
+          );
+          const coreMesh = new T4.Mesh(coreGeo, arrowCoreMat);
+          coreMesh.position.z = 2e-3;
+          coreMesh.renderOrder = 5;
+          sub.add(shMesh, rimMesh, coreMesh);
+          g.add(sub);
+          hint.add(g);
+          let badgeObj = null;
+          if (badgeLabel) {
+            badgeObj = badge(badgeLabel);
+            badgeObj.position.copy(axisV).multiplyScalar(DUO_SCALE + 0.38);
+            badgeObj.userData.basePos = badgeObj.position.clone();
+            badgeObj.userData.nV = axisV.clone();
+            badgeObj.userData.label = badgeLabel;
+            badgeObj.renderOrder = 6;
+            hint.add(badgeObj);
+          }
+          hintItems.push({
+            group: g,
+            sub,
+            kind: "arc",
+            ccw,
+            nV: axisV,
+            moveDirLocal: null,
+            baseSubPos: sub.position.clone(),
+            basePos: g.position.clone(),
+            badge: badgeObj
+          });
         } else {
           let badged = false;
           const items = arrowsFor(P4, move), front = (x) => x.face <= 2;
@@ -8922,7 +10027,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     function placeCamera() {
       const r = orbit.base * orbit.zoom, sp = Math.sin(orbit.phi);
       camera.position.set(r * sp * Math.sin(orbit.theta), r * Math.cos(orbit.phi), r * sp * Math.cos(orbit.theta));
-      camera.lookAt(0, -0.34 * (N / 3), 0);
+      camera.lookAt(0, P4 && P4.duo ? 0.02 : -0.34 * (N / 3), 0);
     }
     function resize() {
       const rect = canvas.getBoundingClientRect();
@@ -8941,6 +10046,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     function grab(axis, layers2) {
       for (const c of cubies2) if (layers2.includes(c.userData.c[axis])) pivot.add(c);
     }
+    const moveAxisVec = (move) => move.axisVector ? new T4.Vector3(...move.axisVector).normalize() : axisVec[move.axis];
+    const moveAngle = (move) => move.angle != null ? move.angle : move.turns * HALF_PI;
     function grabMove(move) {
       if (P4 && P4.tower && shownF && shownF.length === P4.STATE_SIZE) {
         const ids = new Set(P4.movePieces(shownF, move.name));
@@ -8965,11 +10072,11 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       }
       const it = queue.shift();
       const hurry = queue.length > 1 ? Math.max(0.3, 2.2 / (queue.length + 1)) : 1;
-      const span = Math.abs(it.move.turns) === 2 ? 1.42 : 1;
+      const span = it.move.axisVector ? 1.3 : Math.abs(it.move.turns) === 2 ? 1.42 : 1;
       const dur = Math.max(1, it.duration * hurry * span);
       grabMove(it.move);
       const useMagnetic = !prefersReducedMotion() && dur >= 105 && queue.length === 0;
-      anim = { kind: "move", it, axis: it.move.axis, from: 0, to: it.move.turns * HALF_PI, t0: performance.now(), dur, ease: useMagnetic ? easeMagnetic : easeInOut };
+      anim = { kind: "move", it, axis: it.move.axis, axisVec: moveAxisVec(it.move), from: 0, to: moveAngle(it.move), t0: performance.now(), dur, ease: useMagnetic ? easeMagnetic : easeInOut };
       hooks2.onMoveStart && hooks2.onMoveStart(it.move);
       invalidate();
     }
@@ -9031,12 +10138,13 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     function nudge(move) {
       if (anim || queue.length || drag) return;
       grabMove(move);
-      anim = { kind: "nudge", axis: move.axis, amp: Math.sign(move.turns) * 0.32, t0: performance.now(), dur: 880 };
+      anim = { kind: "nudge", axis: move.axis, axisVec: moveAxisVec(move), amp: Math.sign(moveAngle(move)) * 0.32, t0: performance.now(), dur: 880 };
       invalidate();
     }
     let mode = "turn", drag = null;
     const pointers = /* @__PURE__ */ new Map();
     function pick(e) {
+      if (P4 && P4.duo) return pickDuo(e);
       if (P4 && P4.tower) return pickTower(e);
       const rect = canvas.getBoundingClientRect();
       ndc.set((e.clientX - rect.left) / rect.width * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
@@ -9075,6 +10183,24 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         facelet: P4.faceletAtView(c, face)
       };
     }
+    function pickDuo(e) {
+      const rect = canvas.getBoundingClientRect();
+      ndc.set((e.clientX - rect.left) / rect.width * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+      root.updateMatrixWorld(true);
+      const hit = raycaster.intersectObjects(tiles.filter(Boolean), false)[0];
+      if (!hit) return null;
+      const facelet = hit.object.userData.facelet;
+      return {
+        facelet,
+        point: hit.point.clone(),
+        n: [...P4.FACELETS[facelet].n],
+        c: [...hit.object.userData.centroid],
+        na: -1,
+        pieceId: hit.object.userData.pieceId,
+        quat: hit.object.quaternion.clone()
+      };
+    }
     const toScreen = (v) => {
       const p = v.clone().project(camera);
       return [(p.x * 0.5 + 0.5) * width, (-p.y * 0.5 + 0.5) * height];
@@ -9090,7 +10216,48 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       if (Math.hypot(pt.dot(u), pt.dot(v)) < 0.25) return null;
       return Math.atan2(pt.dot(v), pt.dot(u));
     }
+    function pointerAngleVec(e, axisV, throughPoint) {
+      const rect = canvas.getBoundingClientRect();
+      ndc.set((e.clientX - rect.left) / rect.width * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+      const plane2 = new T4.Plane(axisV, -axisV.dot(throughPoint));
+      const pt = new T4.Vector3();
+      if (!raycaster.ray.intersectPlane(plane2, pt)) return null;
+      const ref = Math.abs(axisV.y) < 0.9 ? new T4.Vector3(0, 1, 0) : new T4.Vector3(1, 0, 0);
+      const u = new T4.Vector3().crossVectors(ref, axisV).normalize();
+      const v = new T4.Vector3().crossVectors(axisV, u);
+      if (Math.hypot(pt.dot(u), pt.dot(v)) < 0.22) return null;
+      return Math.atan2(pt.dot(v), pt.dot(u));
+    }
+    function beginDuoTurn(g, dx, dy, e) {
+      const fl = P4.FACELETS[g.hit.facelet];
+      const cands = fl.corner ? [fl.corner] : P4.FACELETS.slice(fl.face * 4, fl.face * 4 + 3).map((x) => x.corner);
+      let best = null;
+      for (const base of cands) {
+        const axisV = new T4.Vector3(...P4.MOVES[base].axisVector).normalize();
+        const tangent = new T4.Vector3().crossVectors(axisV, g.hit.point);
+        const a = toScreen(g.hit.point), b = toScreen(g.hit.point.clone().add(tangent));
+        const sx = b[0] - a[0], sy = b[1] - a[1], len = Math.hypot(sx, sy) || 1;
+        const score = Math.abs((dx * sx + dy * sy) / len);
+        if (!best || score > best.score) best = { base, axisV, score, ux: sx / len, uy: sy / len, pxPerUnit: len };
+      }
+      grabMove(P4.MOVES[best.base]);
+      drag = {
+        type: "turn",
+        duo: true,
+        base: best.base,
+        axisVec: best.axisV,
+        angle: 0,
+        x0: g.x0,
+        y0: g.y0,
+        sign: 1,
+        t: { ux: best.ux, uy: best.uy, pxPerUnit: best.pxPerUnit },
+        throughPoint: g.hit.point.clone(),
+        lastA: e ? pointerAngleVec(e, best.axisV, g.hit.point) : null
+      };
+    }
     function beginTurn(g, dx, dy, e) {
+      if (P4.duo) return beginDuoTurn(g, dx, dy, e);
       const cand = [0, 1, 2].filter((k) => k !== g.hit.na).map((k) => {
         const a = toScreen(g.hit.point), b = toScreen(g.hit.point.clone().addScaledVector(axisVec[k], 0.5));
         const sx = b[0] - a[0], sy = b[1] - a[1], len = Math.hypot(sx, sy) || 1;
@@ -9115,6 +10282,25 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     function endTurn() {
       const d = drag;
       drag = null;
+      if (d.duo) {
+        const step = 2 * Math.PI / 3;
+        const q2 = Math.abs(d.angle) < 0.32 ? 0 : Math.sign(d.angle);
+        const to2 = q2 * step;
+        anim = {
+          kind: "settle",
+          axisVec: d.axisVec,
+          from: d.angle,
+          to: to2,
+          t0: performance.now(),
+          dur: 70 + 150 * Math.min(1, Math.abs(to2 - d.angle) / step),
+          ease: easeOut,
+          done: () => {
+            if (q2 && hooks2.onUserTurn) hooks2.onUserTurn(q2 > 0 ? d.base + "'" : d.base);
+          }
+        };
+        invalidate();
+        return;
+      }
       const mag = Math.abs(d.angle);
       const q = mag < 0.3 ? 0 : Math.sign(d.angle) * Math.max(1, Math.min(2, Math.round(mag / HALF_PI)));
       const to = q * HALF_PI;
@@ -9212,19 +10398,19 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         else beginTurn(drag, dx, dy, e);
       }
       if (drag.type === "turn") {
-        const a = P4.tower ? pointerAngle(e, drag.axis, drag.through) : null;
+        const a = drag.duo ? pointerAngleVec(e, drag.axisVec, drag.throughPoint) : P4.tower ? pointerAngle(e, drag.axis, drag.through) : null;
         if (a != null && drag.lastA != null) {
           let da = a - drag.lastA;
           while (da > Math.PI) da -= 2 * Math.PI;
           while (da < -Math.PI) da += 2 * Math.PI;
-          drag.angle = clamp(drag.angle + da, -Math.PI, Math.PI);
+          drag.angle = clamp(drag.angle + da, drag.duo ? -2.6 : -Math.PI, drag.duo ? 2.6 : Math.PI);
           drag.lastA = a;
         } else {
           if (a != null) drag.lastA = a;
           const along = (e.clientX - drag.x0) * drag.t.ux + (e.clientY - drag.y0) * drag.t.uy;
-          drag.angle = clamp(drag.sign * along / drag.t.pxPerUnit, -Math.PI, Math.PI);
+          drag.angle = clamp(drag.sign * along / drag.t.pxPerUnit, drag.duo ? -2.6 : -Math.PI, drag.duo ? 2.6 : Math.PI);
         }
-        pivot.quaternion.setFromAxisAngle(axisVec[drag.axis], drag.angle);
+        pivot.quaternion.setFromAxisAngle(drag.axisVec || axisVec[drag.axis], drag.angle);
         invalidate();
       } else if (drag.type === "orbit") {
         const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
@@ -9311,10 +10497,10 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       if (anim) {
         const t = clamp((now2 - anim.t0) / anim.dur, 0, 1);
         if (anim.kind === "nudge") {
-          pivot.quaternion.setFromAxisAngle(axisVec[anim.axis], anim.amp * Math.sin(Math.PI * easeInOut(t)));
+          pivot.quaternion.setFromAxisAngle(anim.axisVec || axisVec[anim.axis], anim.amp * Math.sin(Math.PI * easeInOut(t)));
           if (t >= 1) finishAnim();
         } else {
-          pivot.quaternion.setFromAxisAngle(axisVec[anim.axis], anim.from + (anim.to - anim.from) * anim.ease(t));
+          pivot.quaternion.setFromAxisAngle(anim.axisVec || axisVec[anim.axis], anim.from + (anim.to - anim.from) * anim.ease(t));
           if (t >= 1) finishAnim();
         }
         busy = true;
@@ -9476,6 +10662,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   var NET_ORIGIN = [[3, 0], [6, 3], [3, 3], [3, 6], [0, 3], [9, 3]];
   function netSVG({ n = 3, label = "Unfolded cube map" } = {}) {
     if (n === 224) return towerNet(label);
+    if (n === 220) return duoNet(label);
     const c = 30 / n, g = 3 / n, rx = 1.8 * 3 / n;
     let s = `<svg class="net" data-n="${n}" viewBox="-1 -1 ${12 * 10 + 2 + 3} ${9 * 10 + 2 + 2}" role="img" aria-label="${label}">`;
     for (let k = 0; k < 6; k++) {
@@ -9495,8 +10682,26 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     }
     return s + "</svg>";
   }
+  function duoNet(label) {
+    const faces = ["F", "R", "L", "D"];
+    let s = `<svg class="net duo-net" data-n="220" viewBox="-1 -1 88 80" role="img" aria-label="${label}">`;
+    faces.forEach((name, f) => {
+      const ox = f % 2 * 44, oy = (f / 2 | 0) * 40;
+      const v = [[ox + 20, oy + 2], [ox + 2, oy + 36], [ox + 38, oy + 36]];
+      const mid = [0, 1, 2].map((k) => [(v[k][0] + v[(k + 1) % 3][0]) / 2, (v[k][1] + v[(k + 1) % 3][1]) / 2]);
+      const tris = [0, 1, 2].map((k) => [v[k], mid[k], mid[(k + 2) % 3]]);
+      tris.push([mid[0], mid[1], mid[2]]);
+      tris.forEach((tri, k) => {
+        const c = [0, 1].map((a) => (tri[0][a] + tri[1][a] + tri[2][a]) / 3);
+        const pts2 = tri.map(([x, y]) => `${(c[0] + (x - c[0]) * 0.92).toFixed(2)},${(c[1] + (y - c[1]) * 0.92).toFixed(2)}`).join(" ");
+        s += `<polygon class="s6" data-i="${f * 4 + k}" points="${pts2}"/>`;
+      });
+      s += `<text class="duo-net-label" x="${ox + 1}" y="${oy + 8}">${name}</text>`;
+    });
+    return s + "</svg>";
+  }
   function paintNet(svg, f, mask) {
-    const rects = svg.querySelectorAll("rect");
+    const rects = svg.querySelectorAll("[data-i]");
     if (rects.length !== f.length) return;
     for (const r of rects) {
       const i = +r.dataset.i;
@@ -10039,7 +11244,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return T;
   }
   var now = () => typeof performance !== "undefined" ? performance.now() : Date.now();
-  function solve(fn, opts = {}) {
+  function solve2(fn, opts = {}) {
     const { mv, twistMove, flipMove, sliceMove, cpMove, udMove, spMove, prunTS, prunFS, prunCS, prunES } = init();
     const c = toCubie(fn);
     const maxTime = opts.maxTime ?? 250, target = opts.target ?? 20, linger = opts.linger ?? 40;
@@ -10597,7 +11802,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     add2("auf", "Align the top layer", auf);
     return stages;
   }
-  function solve2(f, { method = "fewest", crossColor = 0 } = {}) {
+  function solve22(f, { method = "fewest", crossColor = 0 } = {}) {
     let stages;
     if (method === "layers") stages = layers(f, crossColor);
     else {
@@ -11140,7 +12345,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   };
 
   // src/vendor/big/cube.js
-  var FACES4 = ["U", "R", "F", "D", "L", "B"];
+  var FACES5 = ["U", "R", "F", "D", "L", "B"];
   var NORMALS6 = {
     U: [0, 1, 0],
     R: [1, 0, 0],
@@ -11172,7 +12377,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     ];
   }
   function faceOf(n) {
-    for (const f of FACES4) {
+    for (const f of FACES5) {
       const v = NORMALS6[f];
       if (v[0] === n[0] && v[1] === n[1] && v[2] === n[2]) return f;
     }
@@ -11227,7 +12432,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     const turns = (-sign * q % 4 + 4) % 4;
     return { axis, layers: layers2, turns };
   }
-  function invertMove3(text) {
+  function invertMove4(text) {
     const t = text.trim();
     if (/2'?$|'2$/.test(t)) return t.replace(/'/, "");
     return t.endsWith("'") ? t.slice(0, -1) : t + "'";
@@ -11267,7 +12472,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
           for (let z = -k; z <= k; z += 2) {
             const home = [x, y, z];
             const stickers = [];
-            for (const f of FACES4) {
+            for (const f of FACES5) {
               const v = NORMALS6[f];
               if (home[0] * v[0] + home[1] * v[1] + home[2] * v[2] === k)
                 stickers.push({ normal: v, face: f, color: DEFAULT_COLORS[f] });
@@ -11300,7 +12505,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         for (const s of c.stickers) at.set(p.join(",") + faceOf(rot5(c.m, s.normal)), s[key]);
       }
       const out = [];
-      for (const f of FACES4)
+      for (const f of FACES5)
         for (let r = 0; r < this.n; r++)
           for (let c = 0; c < this.n; c++) out.push(at.get(faceCell(f, r, c, this.n).join(",") + f));
       return out;
@@ -11311,7 +12516,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       if (list.length !== 6 * n * n) throw new Error("Expected " + 6 * n * n + " facelets");
       const at = /* @__PURE__ */ new Map();
       let i = 0;
-      for (const f of FACES4)
+      for (const f of FACES5)
         for (let r = 0; r < n; r++)
           for (let c = 0; c < n; c++) at.set(faceCell(f, r, c, n).join(",") + f, list[i++]);
       for (const c of this.cubies) {
@@ -11327,7 +12532,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       if (this.n !== 3 || list.length !== 54) throw new Error("Expected 54 home faces");
       const at = /* @__PURE__ */ new Map();
       let i = 0;
-      for (const f of FACES4)
+      for (const f of FACES5)
         for (let r = 0; r < 3; r++)
           for (let c = 0; c < 3; c++) at.set(faceCell(f, r, c, 3).join(",") + f, list[i++]);
       const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -11345,7 +12550,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const core = turn3(["R", "U", "F"].map((f) => [NORMALS6[f], NORMALS6[at.get(NORMALS6[f].map((v) => v * 2).join(",") + f)]]));
       const placed2 = /* @__PURE__ */ new Map();
       for (const slot of this.cubies.map((c) => c.home)) {
-        const faces = FACES4.filter((f) => slot[0] * NORMALS6[f][0] + slot[1] * NORMALS6[f][1] + slot[2] * NORMALS6[f][2] === 2);
+        const faces = FACES5.filter((f) => slot[0] * NORMALS6[f][0] + slot[1] * NORMALS6[f][1] + slot[2] * NORMALS6[f][2] === 2);
         let m = core;
         if (faces.length > 1) {
           const pairs = faces.map((f) => [NORMALS6[f], NORMALS6[at.get(slot.join(",") + f)]]);
@@ -11399,7 +12604,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     for (const m of moves2) s = turn(s, permOf(m));
     return s;
   };
-  var compose2 = (moves2) => {
+  var compose3 = (moves2) => {
     let p = Array.from({ length: 54 }, (_, i) => i);
     for (const m of moves2) {
       const q = permOf(m);
@@ -11408,7 +12613,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return p;
   };
   var cells = [];
-  for (const f of FACES4) for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) cells.push(faceCell(f, r, c, 3).join());
+  for (const f of FACES5) for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) cells.push(faceCell(f, r, c, 3).join());
   var stickersAt = (x, y, z) => cells.map((c, i) => c === [x, y, z].join() ? i : -1).filter((i) => i >= 0);
   var centreOf = (i) => Math.floor(i / 9) * 9 + 4;
   var right = (s, piece) => piece.every((i) => s[i] === s[centreOf(i)]);
@@ -11430,7 +12635,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   });
   var expandAlg = (text) => text.replace(/\(([^)]*)\)x(\d+)/g, (_, body, n) => Array(Number(n)).fill(body).join(" ")).trim().split(/\s+/).filter(Boolean);
   var TURNS = (face) => [[], [face], [face + "2"], [face + "'"]];
-  var unit = (id, moves2) => ({ id, moves: moves2, perm: compose2(moves2) });
+  var unit = (id, moves2) => ({ id, moves: moves2, perm: compose3(moves2) });
   function reach(s, units, deep, better) {
     const path = [];
     const dive = (x, left) => {
@@ -11459,7 +12664,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         const path = reach(s, units, deep, (x) => keep.every((p) => right(x, p)) && done.every((p) => right(x, p)) && pieces.filter((p) => right(x, p)).length > done.length);
         if (!path) return null;
         path.forEach((u, i) => out.push({ step: stepId, id: i === path.length - 1 ? u.id : "guide.out", moves: u.moves }));
-        s = turn(s, compose2(path.flatMap((u) => u.moves)));
+        s = turn(s, compose3(path.flatMap((u) => u.moves)));
       }
       return s;
     };
@@ -11470,7 +12675,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const path = reach(s, units, deep, goal);
       if (!path) return null;
       for (const u of path) out.push({ step: stepId, id: u.id, moves: u.moves });
-      return turn(s, compose2(path.flatMap((u) => u.moves)));
+      return turn(s, compose3(path.flatMap((u) => u.moves)));
     };
   }
   var hold = (stepId, id, moves2) => (s, out) => {
@@ -11545,14 +12750,14 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     )(hold("cube2.placed", "guide.flip", ["z2"])(s, out), out)],
     ["cube2.turned", twistCorners("cube2.turned", (x) => top2(x) && bottom2(x))]
   ];
-  var ROTATIONS3 = ["", "y", "y2", "y'", "x", "x y", "x y2", "x y'", "x2", "x2 y", "x2 y2", "x2 y'", "x'", "x' y", "x' y2", "x' y'", "z", "z y", "z y2", "z y'", "z'", "z' y", "z' y2", "z' y'"];
+  var ROTATIONS4 = ["", "y", "y2", "y'", "x", "x y", "x y2", "x y'", "x2", "x2 y", "x2 y2", "x2 y'", "x'", "x' y", "x' y2", "x' y'", "z", "z y", "z y2", "z y'", "z'", "z' y", "z' y2", "z' y'"];
   var CENTRE_ALGS = [
     { id: "cube3.centres.half", moves: expandAlg("(R U R' U)x5") },
     { id: "cube3.centres.two", moves: expandAlg("(M' U M U')x5") },
     { id: "cube3.centres.two", moves: expandAlg("(U M' U' M)x5") }
   ];
   function solve3(s, out, fix) {
-    const r = ROTATIONS3.find((r2) => {
+    const r = ROTATIONS4.find((r2) => {
       const x = playOn(s, r2 ? r2.split(" ") : []);
       return x[4] === "U" && x[22] === "F";
     });
@@ -11600,7 +12805,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       }
       return p;
     };
-    const compose3 = (moves2) => {
+    const compose4 = (moves2) => {
       let p = Int16Array.from(ids);
       for (const m of moves2) {
         const q = permOf2(m);
@@ -11610,13 +12815,13 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       }
       return p;
     };
-    const at = (f, r, c) => FACES4.indexOf(f) * N2 + r * n + c;
+    const at = (f, r, c) => FACES5.indexOf(f) * N2 + r * n + c;
     const centre = {};
-    for (const f of FACES4) {
+    for (const f of FACES5) {
       centre[f] = [];
       for (let r = 1; r < n - 1; r++) for (let c = 1; c < n - 1; c++) centre[f].push(at(f, r, c));
     }
-    const e = { n, size, permOf: permOf2, compose: compose3, at, centre, unit: (id, moves2) => ({ id, moves: moves2, perm: compose3(moves2) }) };
+    const e = { n, size, permOf: permOf2, compose: compose4, at, centre, unit: (id, moves2) => ({ id, moves: moves2, perm: compose4(moves2) }) };
     engines.set(n, e);
     return e;
   }
@@ -11722,9 +12927,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     if (cycleBase.has(e.n)) return cycleBase.get(e.n);
     const { n } = e, cen = new Set(Object.values(e.centre).flat()), base = [];
     for (let c = 2; c < n; c++) for (let k = 2; k < n; k++) for (const q of ["", "2", "'"]) for (const u of ["U", "U'"]) {
-      const B = [u, k + "R" + q, invertMove3(u)];
-      const C2 = [c + "R", ...B, c + "R'", ...B.slice().reverse().map(invertMove3)];
-      for (const moves2 of [C2, C2.slice().reverse().map(invertMove3)]) {
+      const B = [u, k + "R" + q, invertMove4(u)];
+      const C2 = [c + "R", ...B, c + "R'", ...B.slice().reverse().map(invertMove4)];
+      for (const moves2 of [C2, C2.slice().reverse().map(invertMove4)]) {
         const p = e.compose(moves2), pairs = [];
         for (const i of cen) if (p[i] !== i) pairs.push([i, p[i]]);
         if (pairs.length === 3) base.push({ moves: moves2, pairs });
@@ -11780,7 +12985,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     }
     if (best < 0) return null;
     const S = setups[which[2 * best]], b = base[which[2 * best + 1]];
-    return { moves: mergeTurns([...S.moves, ...b.moves, ...S.moves.slice().reverse().map(invertMove3)]) };
+    return { moves: mergeTurns([...S.moves, ...b.moves, ...S.moves.slice().reverse().map(invertMove4)]) };
   }
   function barUnits(e, alg, target, front, ids) {
     const { n } = e, out = [];
@@ -11859,7 +13064,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   function slotsOf(e) {
     if (slotsCache.has(e.n)) return slotsCache.get(e.n);
     const { n } = e, where = /* @__PURE__ */ new Map();
-    for (const f of FACES4) for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    for (const f of FACES5) for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
       const key = faceCell(f, r, c, n).join();
       if (!where.has(key)) where.set(key, []);
       where.get(key).push(e.at(f, r, c));
@@ -11869,7 +13074,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const [f, g] = name, wings = [];
       for (const cells2 of where.values()) {
         if (cells2.length !== 2) continue;
-        const a = cells2.find((i) => FACES4[Math.floor(i / (n * n))] === f), b = cells2.find((i) => FACES4[Math.floor(i / (n * n))] === g);
+        const a = cells2.find((i) => FACES5[Math.floor(i / (n * n))] === f), b = cells2.find((i) => FACES5[Math.floor(i / (n * n))] === g);
         if (a !== void 0 && b !== void 0) wings.push([a, b]);
       }
       slots.push({ name, wings });
@@ -11896,7 +13101,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     }
     return most;
   }
-  var OUTER2 = FACES4.flatMap((f) => [f, f + "2", f + "'"]);
+  var OUTER2 = FACES5.flatMap((f) => [f, f + "2", f + "'"]);
   var tableCache = /* @__PURE__ */ new Map();
   function wingTables(e, slots) {
     if (tableCache.has(e.n)) return tableCache.get(e.n);
@@ -11908,9 +13113,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     }));
     const base = [];
     for (let k = 2; k < n; k++) for (const p of ["", "'", "2"]) for (const X of ["U", "U'"]) for (const Y of ["R", "R'", "R2", "L", "L'", "L2"]) {
-      const A = [k + "R" + p], B = [X, Y, invertMove3(X)];
-      const fwd = [...A, ...B, ...A.map(invertMove3), ...B.slice().reverse().map(invertMove3)];
-      for (const moves2 of [fwd, fwd.slice().reverse().map(invertMove3)]) {
+      const A = [k + "R" + p], B = [X, Y, invertMove4(X)];
+      const fwd = [...A, ...B, ...A.map(invertMove4), ...B.slice().reverse().map(invertMove4)];
+      for (const moves2 of [fwd, fwd.slice().reverse().map(invertMove4)]) {
         const P4 = e.compose(moves2), pairs = [], still = [];
         let ok = true;
         for (let i = 0; i < e.size && ok; i++) {
@@ -11938,7 +13143,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
           for (const [d, src] of b.pairs) next.set(placeOf[S[src]], placeOf[S[d]]);
           if (next.size !== 3) continue;
           const a = Math.min(...next.keys()), key = a + "," + next.get(a) + "," + next.get(next.get(a)), table = tables3[ringOf(a)];
-          if (!table.has(key)) table.set(key, mergeTurns([...setup, ...b.moves, ...setup.slice().reverse().map(invertMove3)]));
+          if (!table.has(key)) table.set(key, mergeTurns([...setup, ...b.moves, ...setup.slice().reverse().map(invertMove4)]));
         }
       }
     }
@@ -12302,9 +13507,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       out = next;
     }
   }
-  function reduction(P4, facelets2) {
+  function reduction(P4, facelets3) {
     const n = P4.N;
-    const res = guideBig({ n, facelets: () => Array.from(facelets2, (v) => LETTERS[v]) });
+    const res = guideBig({ n, facelets: () => Array.from(facelets3, (v) => LETTERS[v]) });
     if (!res.ok) return null;
     const { fold } = toolsFor(P4);
     const turned = [], stages = [];
@@ -12341,9 +13546,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       return m ? slices(m[1].toUpperCase(), m[2] || "") : [t];
     });
   }
-  function finish2(P4, facelets2, red) {
+  function finish2(P4, facelets3, red) {
     const n = P4.N;
-    let f = facelets2;
+    let f = facelets3;
     const stages = red.stages.slice();
     for (const s of stages) f = P4.applyAll(f, s.moves);
     for (let guard = 0; guard < 2; guard++) {
@@ -12357,13 +13562,13 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     const f3 = to3x32(n, f);
     if (!isSolved(f3)) {
       if (problem3(f3)) return null;
-      stages.push({ id: "solution", label: "Finish as a 3×3", moves: solve(normalize(f3), { maxTime: 300 }) });
+      stages.push({ id: "solution", label: "Finish as a 3×3", moves: solve2(normalize(f3), { maxTime: 300 }) });
     }
     const moves2 = stages.flatMap((s) => s.moves);
-    if (!P4.isSolved(P4.applyAll(facelets2, moves2))) return null;
+    if (!P4.isSolved(P4.applyAll(facelets3, moves2))) return null;
     return { stages, moves: moves2 };
   }
-  function solveBig(n, facelets2, { searchMs = 2500 } = {}) {
+  function solveBig(n, facelets3, { searchMs = 2500 } = {}) {
     const P4 = puzzle(n);
     const kicks = Object.keys(P4.MOVES).filter((m) => !isRotation(m));
     const tries = [];
@@ -12372,7 +13577,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     const random = () => (seed = seed * 48271 % 2147483647) / 2147483647;
     for (let i = 0; i < 2e3 && (i < 3 || Date.now() < deadline); i++) {
       const kick = i ? Array.from({ length: 1 + i % 3 }, () => kicks[random() * kicks.length | 0]) : [];
-      const red = reduction(P4, P4.applyAll(facelets2, kick));
+      const red = reduction(P4, P4.applyAll(facelets3, kick));
       if (!red) continue;
       if (kick.length) red.stages.unshift({ id: "setup", label: "Opening turns", moves: kick });
       tries.push({ ...red, length: red.length + kick.length });
@@ -12384,7 +13589,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     tries.sort((a, b) => a.length - b.length);
     let best = null;
     for (const red of tries.slice(0, 4)) {
-      const out = finish2(P4, Uint8Array.from(facelets2), red);
+      const out = finish2(P4, Uint8Array.from(facelets3), red);
       if (out && (!best || out.moves.length < best.moves.length)) best = out;
     }
     if (!best) return { ok: false, error: "The solver could not finish this state." };
@@ -12544,25 +13749,25 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   var NAMES3 = ["F", "F'", "F2", "B", "B'", "B2", "Fw", "Fw'", "Fw2", "Bw", "Bw'", "Bw2", "R2", "L2", "U2", "D2"];
   var inverseName = (m) => m.endsWith("2") ? m : m.endsWith("'") ? m.slice(0, -1) : m + "'";
   var inverseSeq = (seq) => seq.slice().reverse().map(inverseName);
-  var PIECES2 = [];
+  var PIECES3 = [];
   var PIECE_OF_STICKER2 = new Array(STICKERS.length);
   STICKERS.forEach((s, i) => {
     const key = s.p.join(",");
-    let idx = PIECES2.findIndex((p) => p.key === key);
+    let idx = PIECES3.findIndex((p) => p.key === key);
     if (idx < 0) {
-      idx = PIECES2.length;
-      PIECES2.push({ key, p: s.p, stickers: [] });
+      idx = PIECES3.length;
+      PIECES3.push({ key, p: s.p, stickers: [] });
     }
-    PIECES2[idx].stickers.push(i);
+    PIECES3[idx].stickers.push(i);
     PIECE_OF_STICKER2[i] = idx;
   });
-  var END_POSITIONS = PIECES2.map((p, i) => i).filter((i) => Math.abs(PIECES2[i].p[2]) === 3);
-  var MID_POSITIONS = PIECES2.map((p, i) => i).filter((i) => Math.abs(PIECES2[i].p[2]) === 1);
+  var END_POSITIONS = PIECES3.map((p, i) => i).filter((i) => Math.abs(PIECES3[i].p[2]) === 3);
+  var MID_POSITIONS = PIECES3.map((p, i) => i).filter((i) => Math.abs(PIECES3[i].p[2]) === 1);
   function piecePermOfSeq(seq) {
-    let perm = PIECES2.map((_, i) => i);
+    let perm = PIECES3.map((_, i) => i);
     for (const m of seq) {
       const map = MOVES2[m];
-      perm = perm.map((pos2) => PIECE_OF_STICKER2[map[PIECES2[pos2].stickers[0]]]);
+      perm = perm.map((pos2) => PIECE_OF_STICKER2[map[PIECES3[pos2].stickers[0]]]);
     }
     return perm;
   }
@@ -12582,7 +13787,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   ];
   function generatorsFor(algs, group) {
     const groupIndex = new Map(group.map((pos2, i) => [pos2, i]));
-    const other = PIECES2.map((_, i) => i).filter((i) => !groupIndex.has(i));
+    const other = PIECES3.map((_, i) => i).filter((i) => !groupIndex.has(i));
     const best = /* @__PURE__ */ new Map();
     for (const alg of algs) {
       const perm = piecePermOfSeq(alg);
@@ -12652,11 +13857,11 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return tables2;
   }
   var COLOUR_AXIS_SIGN = [[1, 1], [0, 1], [2, 1], [1, -1], [0, -1], [2, -1]];
-  var PIECE_BY_HOME = new Map(PIECES2.map((p, i) => [`${Math.sign(p.p[0])},${Math.sign(p.p[1])},${Math.sign(p.p[2])},${Math.abs(p.p[2])}`, i]));
+  var PIECE_BY_HOME = new Map(PIECES3.map((p, i) => [`${Math.sign(p.p[0])},${Math.sign(p.p[1])},${Math.sign(p.p[2])},${Math.abs(p.p[2])}`, i]));
   function pieceAtPosition(state) {
-    const at = new Array(PIECES2.length);
-    for (let pos2 = 0; pos2 < PIECES2.length; pos2++) {
-      const piece = PIECES2[pos2];
+    const at = new Array(PIECES3.length);
+    for (let pos2 = 0; pos2 < PIECES3.length; pos2++) {
+      const piece = PIECES3[pos2];
       const isEnd3 = Math.abs(piece.p[2]) === 3;
       const homeSign = [0, 0, 0];
       let swapped = false;
@@ -12676,7 +13881,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       if (found === void 0) throw new Error("invalid cuboid state: unknown piece at position " + pos2);
       at[pos2] = found;
     }
-    if (new Set(at).size !== PIECES2.length) throw new Error("invalid cuboid state: pieces are duplicated or missing");
+    if (new Set(at).size !== PIECES3.length) throw new Error("invalid cuboid state: pieces are duplicated or missing");
     return at;
   }
   function parityOf2(at, group) {
@@ -12698,7 +13903,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     if (!table.parent.has(code2)) throw new Error("cuboid state is not reachable: odd permutation in a group");
     return seq;
   }
-  function simplify3(seq) {
+  function simplify4(seq) {
     const out = [];
     for (const m of seq) {
       const base = m.replace(/['2]$/, "");
@@ -12732,7 +13937,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     const { end, mid } = getTables();
     doSeq(solveGroup(current, end));
     doSeq(solveGroup(current, mid));
-    const result = simplify3(solution);
+    const result = simplify4(solution);
     if (!isSolved2(applyAll2(state, result))) {
       throw new Error("invalid cuboid state: position is not reachable");
     }
@@ -12796,7 +14001,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     if (opts.method === "cfop" || opts.method === "beginner") {
       return solveCFOP(f, { crossColor: opts.crossColor ?? 0, twoLook: opts.method === "beginner" });
     }
-    const moves2 = solve(normalize(f), { maxTime: opts.maxTime ?? 350 });
+    const moves2 = solve2(normalize(f), { maxTime: opts.maxTime ?? 350 });
     return { stages: [{ id: "solution", label: "Shortest route found", note: "Found with Kociemba’s two-phase search. God’s number is 20: no position needs more.", moves: moves2 }], moves: moves2 };
   }
   function check3(f3) {
@@ -12805,8 +14010,15 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     const kinds = analyze(n).problems.map((p) => p.kind);
     return kinds.includes("flip") ? "flip" : kinds.includes("parity") ? "parity" : kinds[0] || null;
   }
-  function solveCube(facelets2, opts = {}) {
-    const f = Uint8Array.from(facelets2);
+  function solveCube(facelets3, opts = {}) {
+    const f = Uint8Array.from(facelets3);
+    if (opts.size === DUO.N || f.length === DUO.SIZE) {
+      const t02 = performance.now();
+      if (DUO.isSolved(f)) return { ok: true, stages: [], moves: [], ms: 0 };
+      const moves2 = DUO.solve(f);
+      if (!moves2) return { ok: false, error: "This position is impossible on a real Pyraminx Duo. Check the painting." };
+      return { ok: true, stages: [{ id: "solution", label: "Shortest route found", moves: moves2 }], moves: moves2, ms: performance.now() - t02 };
+    }
     if (opts.size === TOWER.N || f.length === TOWER.STATE_SIZE || f.length === TOWER.SIZE) return solveTower(f, performance.now());
     const N = f.length === 24 ? 2 : f.length === 96 ? 4 : f.length === 150 ? 5 : f.length === 216 ? 6 : 3;
     const P4 = puzzle(N);
@@ -12816,7 +14028,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     if (!v.ok) return { ok: false, error: v.messages[0] };
     try {
       let out;
-      if (N === 2) out = solve2(f, { method: opts.method === "layers" ? "layers" : "fewest", crossColor: opts.crossColor ?? 0 });
+      if (N === 2) out = solve22(f, { method: opts.method === "layers" ? "layers" : "fewest", crossColor: opts.crossColor ?? 0 });
       else if (N === 3) out = solve32(f, opts);
       else if (N >= 5) {
         out = solveBig(N, f);
@@ -12843,10 +14055,27 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
 
   // src/camera.js
   var CELL = 24;
+  var POINT_PX = CELL * 8;
   function createCamera(video) {
     let stream = null;
     const canvas = document.createElement("canvas");
     const g = canvas.getContext("2d", { willReadFrequently: true });
+    const ch = [[], [], []];
+    function boxColour(data, width, x0, x1, y0, y1) {
+      ch[0].length = ch[1].length = ch[2].length = 0;
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+        const k = (y * width + x) * 4;
+        ch[0].push(data[k]);
+        ch[1].push(data[k + 1]);
+        ch[2].push(data[k + 2]);
+      }
+      const med = ch.map((a) => {
+        a.sort((p, q) => p - q);
+        return a[a.length >> 1];
+      });
+      const iq = ch.map((a) => a[Math.floor(a.length * 0.85)] - a[Math.floor(a.length * 0.15)]);
+      return { rgb: med, rough: Math.max(...iq) };
+    }
     const api = {
       get on() {
         return !!stream;
@@ -12909,22 +14138,45 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         g.drawImage(video, gd.x, gd.y, gd.wide, gd.tall, 0, 0, px, py);
         const data = g.getImageData(0, 0, px, py).data;
         const rgbs = [], rough = [], lo = Math.round(CELL * 0.27), hi = Math.round(CELL * 0.73);
-        const ch = [[], [], []];
         for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-          ch[0].length = ch[1].length = ch[2].length = 0;
-          for (let y = r * CELL + lo; y < r * CELL + hi; y++) for (let x = c * CELL + lo; x < c * CELL + hi; x++) {
-            const k = (y * px + x) * 4;
-            ch[0].push(data[k]);
-            ch[1].push(data[k + 1]);
-            ch[2].push(data[k + 2]);
-          }
-          const med = ch.map((a) => {
-            a.sort((p, q) => p - q);
-            return a[a.length >> 1];
-          });
-          const iq = ch.map((a) => a[Math.floor(a.length * 0.85)] - a[Math.floor(a.length * 0.15)]);
-          rgbs.push(med);
-          rough.push(Math.max(...iq));
+          const cell = boxColour(data, px, c * CELL + lo, c * CELL + hi, r * CELL + lo, r * CELL + hi);
+          rgbs.push(cell.rgb);
+          rough.push(cell.rough);
+        }
+        return { rgbs, rough };
+      },
+      /**
+       * Colours at arbitrary points inside the guide square, for faces that are not a grid
+       * (the Pyraminx Duo's triangle). Each point is {x, y} or [x, y], normalised to the
+       * guide square: 0..1 across it, origin at its top-left — the same square guide(1, 1)
+       * returns, so an overlay drawn from guide() lines up with the sampling. Each colour is
+       * the median of a small box around the point, `box` of the guide's side across
+       * (default a tenth). Returns { rgbs, rough } in point order, like sample().
+       */
+      samplePoints(points, box2 = 0.1) {
+        if (!api.ready) return null;
+        const gd = api.guide(1, 1);
+        if (canvas.width !== POINT_PX || canvas.height !== POINT_PX) {
+          canvas.width = POINT_PX;
+          canvas.height = POINT_PX;
+        }
+        g.drawImage(video, gd.x, gd.y, gd.wide, gd.tall, 0, 0, POINT_PX, POINT_PX);
+        const data = g.getImageData(0, 0, POINT_PX, POINT_PX).data;
+        const rgbs = [], rough = [], half = Math.max(2, Math.round(box2 * POINT_PX / 2));
+        for (const p of points) {
+          const px = Array.isArray(p) ? p[0] : p.x, py = Array.isArray(p) ? p[1] : p.y;
+          const cx = Math.max(0, Math.min(POINT_PX - 1, Math.round(px * POINT_PX)));
+          const cy = Math.max(0, Math.min(POINT_PX - 1, Math.round(py * POINT_PX)));
+          const cell = boxColour(
+            data,
+            POINT_PX,
+            Math.max(0, cx - half),
+            Math.min(POINT_PX, cx + half),
+            Math.max(0, cy - half),
+            Math.min(POINT_PX, cy + half)
+          );
+          rgbs.push(cell.rgb);
+          rough.push(cell.rough);
         }
         return { rgbs, rough };
       }
@@ -13740,7 +14992,26 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "Press Take this side when you are ready.": "לחצו על צילום הצד הזה כשאתם מוכנים.",
     "Turn the whole cube to your right, so the side that was on your left now faces the camera.": "סובבו את כל הקובייה ימינה, כך שהצד שהיה משמאל יפנה עכשיו למצלמה.",
     "Keep the same side on top. Do not turn a layer, turn the whole cube.": "שמרו על אותו צד למעלה. אל תסובבו שכבה, סובבו את כל הקובייה.",
-    "Turn the whole cube to your left, so the side that was on your left now faces the camera.": "סובבו את כל הקובייה שמאלה, כך שהצד שהיה משמאל יפנה עכשיו למצלמה."
+    "Turn the whole cube to your left, so the side that was on your left now faces the camera.": "סובבו את כל הקובייה שמאלה, כך שהצד שהיה משמאל יפנה עכשיו למצלמה.",
+    "Pyraminx Duo": "פיראמינקס דו",
+    Corners: "פינות",
+    "Corner cycle": "מחזור פינות",
+    "Twist two": "סובב שתיים",
+    "Copy your Pyraminx Duo: pick a colour, then click stickers on the 3D model or on the map. Hold it with one corner pointing up and one face to the front.": "העתיקו את הפיראמינקס דו שלכם: בחרו צבע, ואז לחצו על מדבקות במודל התלת־ממדי או במפה. החזיקו אותו עם פינה אחת למעלה וצד אחד קדימה.",
+    "That painting is not a real Pyraminx Duo position.": "הצביעה הזאת היא לא מצב אמיתי של פיראמינקס דו.",
+    "The shortest possible route. The Pyraminx Duo has only 324 positions, so no position needs more than 4 turns.": "הדרך הקצרה ביותר. לפיראמינקס דו יש רק 324 מצבים, אז שום מצב לא צריך יותר מ־4 סיבובים.",
+    "Hold the Pyraminx Duo with one triangular face to the camera and one corner pointing straight up.": "החזיקו את הפיראמינקס דו עם צד משולש אחד למצלמה ופינה אחת ישר למעלה.",
+    "Turn the whole puzzle to your left by a third of a turn, so the side that was on your left now faces the camera. Keep the same corner pointing up.": "סובבו את כל הפאזל שמאלה בשליש סיבוב, כך שהצד שהיה משמאל יפנה עכשיו למצלמה. שמרו על אותה פינה למעלה.",
+    "Turn the whole puzzle to your left by another third of a turn, so the last side face now faces the camera. Keep the same corner pointing up.": "סובבו את כל הפאזל שמאלה בעוד שליש סיבוב, כך שהצד האחרון יפנה עכשיו למצלמה. שמרו על אותה פינה למעלה.",
+    "Tip the top corner away from the camera until the underside faces the camera. The corner that was at the back should now point straight up.": "הטו את הפינה העליונה הרחק מהמצלמה עד שהצד התחתון יפנה למצלמה. הפינה שהייתה מאחור צריכה עכשיו להצביע ישר למעלה.",
+    "Top corner, clockwise": "הפינה העליונה, עם כיוון השעון",
+    "Top corner, counterclockwise": "הפינה העליונה, נגד כיוון השעון",
+    "Front-left corner, clockwise": "הפינה הקדמית־שמאלית, עם כיוון השעון",
+    "Front-left corner, counterclockwise": "הפינה הקדמית־שמאלית, נגד כיוון השעון",
+    "Front-right corner, clockwise": "הפינה הקדמית־ימנית, עם כיוון השעון",
+    "Front-right corner, counterclockwise": "הפינה הקדמית־ימנית, נגד כיוון השעון",
+    "Back corner, clockwise": "הפינה האחורית, עם כיוון השעון",
+    "Back corner, counterclockwise": "הפינה האחורית, נגד כיוון השעון"
   };
 
   // src/lang/ar.json
@@ -14551,7 +15822,26 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "Press Take this side when you are ready.": "اضغط التقط هذا الجانب عندما تكون جاهزًا.",
     "Turn the whole cube to your right, so the side that was on your left now faces the camera.": "أدر المكعب كله إلى يمينك، بحيث يواجه الجانب الذي كان على يسارك الكاميرا الآن.",
     "Keep the same side on top. Do not turn a layer, turn the whole cube.": "حافظ على نفس الجانب في الأعلى. لا تدير طبقة، أدر المكعب كله.",
-    "Turn the whole cube to your left, so the side that was on your left now faces the camera.": "أدر المكعب كله إلى يسارك، بحيث يواجه الجانب الذي كان على يسارك الكاميرا الآن."
+    "Turn the whole cube to your left, so the side that was on your left now faces the camera.": "أدر المكعب كله إلى يسارك، بحيث يواجه الجانب الذي كان على يسارك الكاميرا الآن.",
+    "Pyraminx Duo": "بيرامينكس ديو",
+    Corners: "الزوايا",
+    "Corner cycle": "دورة الزوايا",
+    "Twist two": "لفّ اثنتين",
+    "Copy your Pyraminx Duo: pick a colour, then click stickers on the 3D model or on the map. Hold it with one corner pointing up and one face to the front.": "انسخ بيرامينكس ديو الخاص بك: اختر لونًا، ثم انقر على الملصقات في النموذج ثلاثي الأبعاد أو على الخريطة. أمسكه بزاوية واحدة لأعلى ووجه واحد للأمام.",
+    "That painting is not a real Pyraminx Duo position.": "هذا التلوين ليس وضعًا حقيقيًا لبيرامينكس ديو.",
+    "The shortest possible route. The Pyraminx Duo has only 324 positions, so no position needs more than 4 turns.": "أقصر طريق ممكن. لبيرامينكس ديو 324 وضعًا فقط، لذا لا يحتاج أي وضع إلى أكثر من 4 لفات.",
+    "Hold the Pyraminx Duo with one triangular face to the camera and one corner pointing straight up.": "أمسك بيرامينكس ديو بوجه مثلث واحد نحو الكاميرا وزاوية واحدة لأعلى مباشرة.",
+    "Turn the whole puzzle to your left by a third of a turn, so the side that was on your left now faces the camera. Keep the same corner pointing up.": "أدر اللغز كله إلى يسارك بمقدار ثلث لفة، حتى يواجه الجانب الذي كان على يسارك الكاميرا الآن. أبقِ الزاوية نفسها لأعلى.",
+    "Turn the whole puzzle to your left by another third of a turn, so the last side face now faces the camera. Keep the same corner pointing up.": "أدر اللغز كله إلى يسارك ثلث لفة آخر، حتى يواجه الوجه الجانبي الأخير الكاميرا الآن. أبقِ الزاوية نفسها لأعلى.",
+    "Tip the top corner away from the camera until the underside faces the camera. The corner that was at the back should now point straight up.": "أمل الزاوية العلوية بعيدًا عن الكاميرا حتى يواجه الجانب السفلي الكاميرا. يجب أن تشير الزاوية التي كانت في الخلف الآن لأعلى مباشرة.",
+    "Top corner, clockwise": "الزاوية العلوية، باتجاه عقارب الساعة",
+    "Top corner, counterclockwise": "الزاوية العلوية، عكس اتجاه عقارب الساعة",
+    "Front-left corner, clockwise": "الزاوية الأمامية اليسرى، باتجاه عقارب الساعة",
+    "Front-left corner, counterclockwise": "الزاوية الأمامية اليسرى، عكس اتجاه عقارب الساعة",
+    "Front-right corner, clockwise": "الزاوية الأمامية اليمنى، باتجاه عقارب الساعة",
+    "Front-right corner, counterclockwise": "الزاوية الأمامية اليمنى، عكس اتجاه عقارب الساعة",
+    "Back corner, clockwise": "الزاوية الخلفية، باتجاه عقارب الساعة",
+    "Back corner, counterclockwise": "الزاوية الخلفية، عكس اتجاه عقارب الساعة"
   };
 
   // src/lang/es.json
@@ -15362,7 +16652,26 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "Press Take this side when you are ready.": "Pulsa Capturar este lado cuando estés listo.",
     "Turn the whole cube to your right, so the side that was on your left now faces the camera.": "Gira todo el cubo a tu derecha, para que el lado que estaba a tu izquierda mire ahora a la cámara.",
     "Keep the same side on top. Do not turn a layer, turn the whole cube.": "Mantén el mismo lado arriba. No gires una capa, gira todo el cubo.",
-    "Turn the whole cube to your left, so the side that was on your left now faces the camera.": "Gira todo el cubo a tu izquierda, para que el lado que estaba a tu izquierda mire ahora a la cámara."
+    "Turn the whole cube to your left, so the side that was on your left now faces the camera.": "Gira todo el cubo a tu izquierda, para que el lado que estaba a tu izquierda mire ahora a la cámara.",
+    "Pyraminx Duo": "Pyraminx Duo",
+    Corners: "Esquinas",
+    "Corner cycle": "Ciclo de esquinas",
+    "Twist two": "Girar dos",
+    "Copy your Pyraminx Duo: pick a colour, then click stickers on the 3D model or on the map. Hold it with one corner pointing up and one face to the front.": "Copia tu Pyraminx Duo: elige un color y haz clic en las pegatinas del modelo 3D o del mapa. Sostenlo con una esquina hacia arriba y una cara al frente.",
+    "That painting is not a real Pyraminx Duo position.": "Esa pintura no es una posición real del Pyraminx Duo.",
+    "The shortest possible route. The Pyraminx Duo has only 324 positions, so no position needs more than 4 turns.": "La ruta más corta posible. El Pyraminx Duo solo tiene 324 posiciones, así que ninguna necesita más de 4 giros.",
+    "Hold the Pyraminx Duo with one triangular face to the camera and one corner pointing straight up.": "Sostén el Pyraminx Duo con una cara triangular hacia la cámara y una esquina apuntando hacia arriba.",
+    "Turn the whole puzzle to your left by a third of a turn, so the side that was on your left now faces the camera. Keep the same corner pointing up.": "Gira todo el rompecabezas a tu izquierda un tercio de vuelta, para que el lado que estaba a tu izquierda mire ahora a la cámara. Mantén la misma esquina hacia arriba.",
+    "Turn the whole puzzle to your left by another third of a turn, so the last side face now faces the camera. Keep the same corner pointing up.": "Gira todo el rompecabezas a tu izquierda otro tercio de vuelta, para que la última cara lateral mire ahora a la cámara. Mantén la misma esquina hacia arriba.",
+    "Tip the top corner away from the camera until the underside faces the camera. The corner that was at the back should now point straight up.": "Inclina la esquina superior lejos de la cámara hasta que la parte inferior mire a la cámara. La esquina que estaba atrás debe apuntar ahora hacia arriba.",
+    "Top corner, clockwise": "Esquina superior, en sentido horario",
+    "Top corner, counterclockwise": "Esquina superior, en sentido antihorario",
+    "Front-left corner, clockwise": "Esquina delantera izquierda, en sentido horario",
+    "Front-left corner, counterclockwise": "Esquina delantera izquierda, en sentido antihorario",
+    "Front-right corner, clockwise": "Esquina delantera derecha, en sentido horario",
+    "Front-right corner, counterclockwise": "Esquina delantera derecha, en sentido antihorario",
+    "Back corner, clockwise": "Esquina trasera, en sentido horario",
+    "Back corner, counterclockwise": "Esquina trasera, en sentido antihorario"
   };
 
   // src/lang/fr.json
@@ -16173,7 +17482,26 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "Press Take this side when you are ready.": "Appuyez sur Prendre ce côté quand vous êtes prêt.",
     "Turn the whole cube to your right, so the side that was on your left now faces the camera.": "Tournez tout le cube vers votre droite, pour que le côté qui était à votre gauche fasse maintenant face à la caméra.",
     "Keep the same side on top. Do not turn a layer, turn the whole cube.": "Gardez le même côté en haut. Ne tournez pas une couche, tournez tout le cube.",
-    "Turn the whole cube to your left, so the side that was on your left now faces the camera.": "Tournez tout le cube vers votre gauche, pour que le côté qui était à votre gauche fasse maintenant face à la caméra."
+    "Turn the whole cube to your left, so the side that was on your left now faces the camera.": "Tournez tout le cube vers votre gauche, pour que le côté qui était à votre gauche fasse maintenant face à la caméra.",
+    "Pyraminx Duo": "Pyraminx Duo",
+    Corners: "Coins",
+    "Corner cycle": "Cycle de coins",
+    "Twist two": "Tourner deux",
+    "Copy your Pyraminx Duo: pick a colour, then click stickers on the 3D model or on the map. Hold it with one corner pointing up and one face to the front.": "Copiez votre Pyraminx Duo : choisissez une couleur, puis cliquez sur les autocollants du modèle 3D ou de la carte. Tenez-le avec un coin vers le haut et une face devant.",
+    "That painting is not a real Pyraminx Duo position.": "Cette peinture n'est pas une position réelle du Pyraminx Duo.",
+    "The shortest possible route. The Pyraminx Duo has only 324 positions, so no position needs more than 4 turns.": "Le chemin le plus court possible. Le Pyraminx Duo n'a que 324 positions, donc aucune n'a besoin de plus de 4 tours.",
+    "Hold the Pyraminx Duo with one triangular face to the camera and one corner pointing straight up.": "Tenez le Pyraminx Duo avec une face triangulaire vers la caméra et un coin pointant vers le haut.",
+    "Turn the whole puzzle to your left by a third of a turn, so the side that was on your left now faces the camera. Keep the same corner pointing up.": "Tournez tout le puzzle vers votre gauche d'un tiers de tour, pour que le côté qui était à votre gauche fasse maintenant face à la caméra. Gardez le même coin vers le haut.",
+    "Turn the whole puzzle to your left by another third of a turn, so the last side face now faces the camera. Keep the same corner pointing up.": "Tournez tout le puzzle vers votre gauche d'un autre tiers de tour, pour que la dernière face latérale fasse maintenant face à la caméra. Gardez le même coin vers le haut.",
+    "Tip the top corner away from the camera until the underside faces the camera. The corner that was at the back should now point straight up.": "Basculez le coin supérieur loin de la caméra jusqu'à ce que le dessous fasse face à la caméra. Le coin qui était derrière doit maintenant pointer vers le haut.",
+    "Top corner, clockwise": "Coin supérieur, sens horaire",
+    "Top corner, counterclockwise": "Coin supérieur, sens antihoraire",
+    "Front-left corner, clockwise": "Coin avant-gauche, sens horaire",
+    "Front-left corner, counterclockwise": "Coin avant-gauche, sens antihoraire",
+    "Front-right corner, clockwise": "Coin avant-droit, sens horaire",
+    "Front-right corner, counterclockwise": "Coin avant-droit, sens antihoraire",
+    "Back corner, clockwise": "Coin arrière, sens horaire",
+    "Back corner, counterclockwise": "Coin arrière, sens antihoraire"
   };
 
   // src/lang/de.json
@@ -16984,7 +18312,26 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "Press Take this side when you are ready.": "Drücke Diese Seite aufnehmen, wenn du bereit bist.",
     "Turn the whole cube to your right, so the side that was on your left now faces the camera.": "Drehe den ganzen Würfel nach rechts, sodass die Seite, die links war, jetzt zur Kamera zeigt.",
     "Keep the same side on top. Do not turn a layer, turn the whole cube.": "Behalte dieselbe Seite oben. Drehe keine Ebene, drehe den ganzen Würfel.",
-    "Turn the whole cube to your left, so the side that was on your left now faces the camera.": "Drehe den ganzen Würfel nach links, sodass die Seite, die links war, jetzt zur Kamera zeigt."
+    "Turn the whole cube to your left, so the side that was on your left now faces the camera.": "Drehe den ganzen Würfel nach links, sodass die Seite, die links war, jetzt zur Kamera zeigt.",
+    "Pyraminx Duo": "Pyraminx Duo",
+    Corners: "Ecken",
+    "Corner cycle": "Eckenzyklus",
+    "Twist two": "Zwei drehen",
+    "Copy your Pyraminx Duo: pick a colour, then click stickers on the 3D model or on the map. Hold it with one corner pointing up and one face to the front.": "Kopiere deinen Pyraminx Duo: Wähle eine Farbe und klicke dann auf Aufkleber im 3D-Modell oder auf der Karte. Halte ihn mit einer Ecke nach oben und einer Fläche nach vorne.",
+    "That painting is not a real Pyraminx Duo position.": "Diese Bemalung ist keine echte Pyraminx-Duo-Position.",
+    "The shortest possible route. The Pyraminx Duo has only 324 positions, so no position needs more than 4 turns.": "Der kürzeste mögliche Weg. Der Pyraminx Duo hat nur 324 Positionen, also braucht keine mehr als 4 Drehungen.",
+    "Hold the Pyraminx Duo with one triangular face to the camera and one corner pointing straight up.": "Halte den Pyraminx Duo mit einer dreieckigen Fläche zur Kamera und einer Ecke gerade nach oben.",
+    "Turn the whole puzzle to your left by a third of a turn, so the side that was on your left now faces the camera. Keep the same corner pointing up.": "Drehe das ganze Puzzle um eine Dritteldrehung nach links, sodass die Seite, die links war, jetzt zur Kamera zeigt. Halte dieselbe Ecke nach oben.",
+    "Turn the whole puzzle to your left by another third of a turn, so the last side face now faces the camera. Keep the same corner pointing up.": "Drehe das ganze Puzzle um eine weitere Dritteldrehung nach links, sodass die letzte Seitenfläche jetzt zur Kamera zeigt. Halte dieselbe Ecke nach oben.",
+    "Tip the top corner away from the camera until the underside faces the camera. The corner that was at the back should now point straight up.": "Kippe die obere Ecke von der Kamera weg, bis die Unterseite zur Kamera zeigt. Die Ecke, die hinten war, sollte jetzt gerade nach oben zeigen.",
+    "Top corner, clockwise": "Obere Ecke, im Uhrzeigersinn",
+    "Top corner, counterclockwise": "Obere Ecke, gegen den Uhrzeigersinn",
+    "Front-left corner, clockwise": "Vordere linke Ecke, im Uhrzeigersinn",
+    "Front-left corner, counterclockwise": "Vordere linke Ecke, gegen den Uhrzeigersinn",
+    "Front-right corner, clockwise": "Vordere rechte Ecke, im Uhrzeigersinn",
+    "Front-right corner, counterclockwise": "Vordere rechte Ecke, gegen den Uhrzeigersinn",
+    "Back corner, clockwise": "Hintere Ecke, im Uhrzeigersinn",
+    "Back corner, counterclockwise": "Hintere Ecke, gegen den Uhrzeigersinn"
   };
 
   // src/i18n.js
@@ -17065,7 +18412,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       for (const a of ATTRS) if (node.hasAttribute(a)) render(node, a, node.getAttribute(a), (v) => node.setAttribute(a, v));
       node.childNodes.forEach(visit);
     };
-    const apply3 = (code2) => {
+    const apply4 = (code2) => {
       current = LANGS.find((l) => l.code === code2) || LANGS[0];
       translate = createTranslator(current.dict);
       root.lang = current.code;
@@ -17079,9 +18426,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       saved = localStorage.getItem(STORAGE_KEY) || "en";
     } catch {
     }
-    apply3(saved);
+    apply4(saved);
     select.addEventListener("change", () => {
-      apply3(select.value);
+      apply4(select.value);
       try {
         localStorage.setItem(STORAGE_KEY, current.code);
       } catch {
@@ -17156,9 +18503,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   var topCornersPositioned = (f) => {
     if (!topEdgesMatched(f)) return false;
     return [0, 1, 2, 3].every((ci) => {
-      const facelets2 = CORNER_FACELETS[ci];
-      const have = new Set(facelets2.map((fi2) => f[fi2]));
-      const want = new Set(facelets2.map((fi2) => f[(fi2 / 9 | 0) * 9 + 4]));
+      const facelets3 = CORNER_FACELETS[ci];
+      const have = new Set(facelets3.map((fi2) => f[fi2]));
+      const want = new Set(facelets3.map((fi2) => f[(fi2 / 9 | 0) * 9 + 4]));
       return have.size === 3 && [...want].every((c) => have.has(c));
     });
   };
@@ -17605,10 +18952,11 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return el("label", { class: "switch" }, input, el("span", { class: "track", "aria-hidden": "true" }), el("span", { class: "lbl" }, label));
   }
   var TOWER_N = TOWER.N;
-  var puzzle2 = (n) => n === TOWER_N ? TOWER : puzzle(n);
-  var sizeName = (n) => n === TOWER_N ? TOWER.label : `${n}×${n}`;
+  var DUO_N = DUO.N;
+  var puzzle2 = (n) => n === TOWER_N ? TOWER : n === DUO_N ? DUO : puzzle(n);
+  var sizeName = (n) => n === TOWER_N ? TOWER.label : n === DUO_N ? DUO.label : `${n}×${n}`;
   var P32 = puzzle2(3);
-  var SIZES = [2, 3, 4, 5, 6, TOWER_N];
+  var SIZES = [2, 3, 4, 5, 6, TOWER_N, DUO_N];
   var zeros = (P4) => new Uint8Array(P4.stateSize || P4.SIZE);
   var SPEEDS = [900, 720, 560, 440, 340, 260, 200, 150, 110, 80];
   var settings = Object.assign({
@@ -18461,7 +19809,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     4: [["Faces", "U D L R F B"], ["Wide", "Uw Dw Lw Rw Fw Bw"], ["Inner", "2U 2D 2L 2R 2F 2B"], ["Slices", "M E S"], ["Rotate", "x y z"]],
     5: [["Faces", "U D L R F B"], ["Wide", "Uw Dw Lw Rw Fw Bw"], ["Inner", "2U 2D 2L 2R 2F 2B"], ["Deep", "3Uw 3Dw 3Lw 3Rw 3Fw 3Bw"], ["Slices", "M E S"], ["Rotate", "x y z"]],
     6: [["Faces", "U D L R F B"], ["Wide", "Uw Dw Lw Rw Fw Bw"], ["Inner", "2U 2D 2L 2R 2F 2B"], ["Deep", "3Uw 3Dw 3Lw 3Rw 3Fw 3Bw"], ["Slices", "M E S"], ["Rotate", "x y z"]],
-    [TOWER_N]: [["Ends", "U D"], ["Inner", "2U 2D"], ["Two layers", "Uw Dw"], ["Sides", "R L F B"], ["Rotate", "y x2 z2"]]
+    [TOWER_N]: [["Ends", "U D"], ["Inner", "2U 2D"], ["Two layers", "Uw Dw"], ["Sides", "R L F B"], ["Rotate", "y x2 z2"]],
+    [DUO_N]: [["Corners", "U L R B"]]
   };
   var QUICK_SEQS = {
     2: [["Sexy", "R U R' U'"], ["Sune", "R U R' U R U2 R'"], ["T-Perm", "R U R' U' R' F R2 U' R' U' R U R' F'"]],
@@ -18469,7 +19818,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     4: [["Sexy", "R U R' U'"], ["Checker", "R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2"], ["PLL Parity", "2R2 U2 2R2 Uw2 2R2 Uw2"]],
     5: [["Sexy", "R U R' U'"], ["Checker", "R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2"]],
     6: [["Sexy", "R U R' U'"], ["Checker", "R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2"]],
-    [TOWER_N]: [["Checker", "R2 F2 U2 D2 R2 F2"], ["Shape-shift", "R Uw F' Dw"], ["Sexy", "R Uw R' Uw'"]]
+    [TOWER_N]: [["Checker", "R2 F2 U2 D2 R2 F2"], ["Shape-shift", "R Uw F' Dw"], ["Sexy", "R Uw R' Uw'"]],
+    [DUO_N]: [["Corner cycle", "U L U' L'"], ["Twist two", "U L' U' L"]]
   };
   function renderPad() {
     const P4 = main.P, pad = $("pad");
@@ -18478,7 +19828,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     for (const [label, bases] of PAD_GROUPS[P4.N]) {
       const row = el("div", { class: "pad-group" }, el("span", {}, label));
       for (const b of bases.split(" ")) {
-        const attrs = { type: "button", title: P4.describe(b).replace(/, clockwise$/, ""), onclick: () => userMove(P4.tower && b.endsWith("2") ? b : b + padMod) };
+        const attrs = { type: "button", title: P4.describe(b).replace(/, clockwise$/, ""), onclick: () => userMove(P4.duo ? b + (padMod === "2" ? "'" : padMod) : P4.tower && b.endsWith("2") ? b : b + padMod) };
         if (/^[UDLRFB]$/.test(b)) attrs["data-face"] = b;
         row.append(el("button", attrs, b));
       }
@@ -18575,7 +19925,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     4: [["fewest", "Fewest moves"], ["cfop", "CFOP"], ["beginner", "Beginner"]],
     5: [["fewest", "Fewest moves"]],
     6: [["fewest", "Fewest moves"]],
-    [TOWER_N]: [["fewest", "Fewest moves"]]
+    [TOWER_N]: [["fewest", "Fewest moves"]],
+    [DUO_N]: [["fewest", "Fewest moves"]]
   };
   var METHOD_NOTES = {
     2: {
@@ -18594,7 +19945,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     },
     5: { fewest: "Reduction: solve the centres, pair up the edges, then finish it like a 3×3. It takes a few hundred turns." },
     6: { fewest: "Reduction: solve the centres, pair up the edges, then finish it like a 3×3. It takes a few hundred turns." },
-    [TOWER_N]: { fewest: "Restores the tower shape first, then solves it. The first time takes a few seconds." }
+    [TOWER_N]: { fewest: "Restores the tower shape first, then solves it. The first time takes a few seconds." },
+    [DUO_N]: { fewest: "The shortest possible route. The Pyraminx Duo has only 324 positions, so no position needs more than 4 turns." }
   };
   var STAGE_COLORS = ["#4b68ff", "#10b15a", "#ff8412", "#e2223a", "#8b5cf6", "#06b6d4", "#eab308", "#ec4899"];
   var methodOf = () => main.P.N >= 5 ? "fewest" : main.P.N === 2 ? settings.method2 === "layers" ? "layers" : "fewest" : settings.method === "layers" ? "fewest" : settings.method;
@@ -19090,7 +20442,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       $("editNet").innerHTML = netSVG({ n: P4.N, label: "Unfolded cube map. Click a sticker to paint it." });
       editSvg = $("editNet").firstElementChild;
     }
-    $("setupNote").textContent = P4.tower ? "First bring your tower back to its normal rectangular shape. Then copy it: pick a color, then click stickers on the 3D model or on the map. Hold it standing, any side to the front." : P4.N === 3 ? "Copy a real cube: pick a colour, then click stickers on the 3D cube or on the map. Centres stay fixed, so hold your cube with the same centres facing you." : `Copy a real cube: pick a colour, then click stickers on the 3D cube or on the map. A ${P4.N}×${P4.N} has no fixed centres, so hold it any way up and paint every sticker.`;
+    $("setupNote").textContent = P4.duo ? "Copy your Pyraminx Duo: pick a colour, then click stickers on the 3D model or on the map. Hold it with one corner pointing up and one face to the front." : P4.tower ? "First bring your tower back to its normal rectangular shape. Then copy it: pick a color, then click stickers on the 3D model or on the map. Hold it standing, any side to the front." : P4.N === 3 ? "Copy a real cube: pick a colour, then click stickers on the 3D cube or on the map. Centres stay fixed, so hold your cube with the same centres facing you." : `Copy a real cube: pick a colour, then click stickers on the 3D cube or on the map. A ${P4.N}×${P4.N} has no fixed centres, so hold it any way up and paint every sticker.`;
     $("edPatternsSec").hidden = P4.N !== 3;
     const pal = $("palette");
     pal.innerHTML = "";
@@ -19130,7 +20482,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     if (main.P.tower) {
       const state = main.P.fromFacelets(draft);
       if (!state) {
-        toast("That painting is not a real tower position.");
+        toast(main.P.duo ? "That painting is not a real Pyraminx Duo position." : "That painting is not a real tower position.");
         return false;
       }
       setCube(main, state, null, "set");
@@ -19843,8 +21195,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     };
     const allowFor = (N) => N === TOWER_N ? 1 : N >= 4 ? 2 : N === 3 ? 1 : 0;
     const shapeOf = (N, face = 2) => N === TOWER_N ? TOWER.FACE_SHAPE[face] : { cols: N, rows: N };
-    const scanShape = () => st.mode === "scan" && st.scan ? shapeOf(st.scan.N, SCAN_STEPS[Math.min(st.scan.step, 5)].face) : shapeOf(main.P.N);
-    const modeForTab = () => tab === "setup" ? "setup" : tab === "learn" || tab === "guide" ? "learn" : "follow";
+    const stepsFor = (N) => N === DUO_N ? SCAN_STEPS_DUO : SCAN_STEPS;
+    const scanShape = () => st.mode === "scan" && st.scan ? shapeOf(st.scan.N, stepsFor(st.scan.N)[Math.min(st.scan.step, stepsFor(st.scan.N).length - 1)].face) : shapeOf(main.P.N);
+    const modeForTab = () => tab === "setup" || main.P.duo ? "setup" : tab === "learn" || tab === "guide" ? "learn" : "follow";
     const errText = (e) => {
       const inFrame = (() => {
         try {
@@ -19955,7 +21308,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       else turnOn(go);
     }
     function tickScan() {
-      const sc = st.scan, { cols, rows } = scanShape(), sample = camera.sample(cols, rows);
+      const sc = st.scan, { cols, rows } = scanShape(), sample = sc.N === DUO_N ? camera.samplePoints(DUO_SAMPLE_POINTS) : camera.sample(cols, rows);
       if (!sample) return;
       const labs = sample.rgbs.map(rgbToLab);
       const moved2 = sc.prev && sc.prev.length === labs.length ? Math.max(...labs.map((l, i) => dist(l, sc.prev[i]))) : 99;
@@ -19968,7 +21321,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       }
       sc.hist.push(sample.rgbs);
       if (sc.hist.length > 4) sc.hist.shift();
-      sc.live = readCells(labs, st.means || PROTOS);
+      sc.live = readCells(labs, st.means || PROTOS, sc.N === DUO_N ? [1, 2, 3, 5] : null);
       draw(sc.live);
     }
     function isNewFace(labs) {
@@ -19983,16 +21336,16 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     }
     function capture() {
       const sc = st.scan;
-      if (!sc || sc.step >= 6 || !sc.hist.length) return;
+      if (!sc || sc.step >= stepsFor(sc.N).length || !sc.hist.length) return;
       const k = sc.hist.length, rgbs = sc.hist[0].map((_, i) => [0, 1, 2].map((ch) => Math.round(sc.hist.reduce((a, h) => a + h[i][ch], 0) / k)));
-      const step = SCAN_STEPS[sc.step], labs = rgbs.map(rgbToLab);
-      sc.caps.push({ rgbs, labs, grid: faceGrid(main.P, step.face, step.up), cells: readCells(labs, st.means || PROTOS) });
+      const step = stepsFor(sc.N)[sc.step], labs = rgbs.map(rgbToLab);
+      sc.caps.push({ rgbs, labs, grid: sc.N === DUO_N ? faceGridDuo(main.P, step.face, step.upCorner) : faceGrid(main.P, step.face, step.up), cells: readCells(labs, st.means || PROTOS, sc.N === DUO_N ? [1, 2, 3, 5] : null) });
       sc.step++;
       sc.armed = false;
       sc.still = 0;
       sc.flash = performance.now();
       audio.click();
-      if (sc.step === 6) finishScan();
+      if (sc.step === stepsFor(sc.N).length) finishScan();
       else render(true);
     }
     function back() {
@@ -20010,7 +21363,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         rgbs[fi2] = c.rgbs[k];
       });
       const valid = (g) => Pz.validate(g, COLOR_NAMES4).ok;
-      const res = Pz.tower ? classifyTower(rgbs, valid) : classifyCube(rgbs, sc.N, valid);
+      const res = Pz.duo ? classifyDuo(rgbs, valid, st.means || PROTOS) : Pz.tower ? classifyTower(rgbs, valid) : classifyCube(rgbs, sc.N, valid);
       st.means = res.means;
       store.set("camColours", res.means);
       st.scan = null;
@@ -20063,12 +21416,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         return;
       }
       if (e.kind === "path") {
-        apply3(p.moves.slice(p.index, p.index + e.to));
+        apply4(p.moves.slice(p.index, p.index + e.to));
         setStatus("good");
         return;
       }
       if (e.kind === "move") {
-        apply3([e.name]);
+        apply4([e.name]);
         setStatus("good");
         return;
       }
@@ -20092,7 +21445,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       }
       return true;
     };
-    function apply3(names) {
+    function apply4(names) {
       st.applying = true;
       try {
         execute(names, { source: "user" });
@@ -20112,6 +21465,41 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       g.clearRect(0, 0, ov.width, ov.height);
       if (!gd.side) return;
       const N = st.mode === "scan" && st.scan ? st.scan.N : main.P.N, cell = gd.wide / cols, lw = Math.max(2, gd.side / 140);
+      if (N === DUO_N && st.mode === "scan") {
+        const gd2 = camera.guide(1, 1), px = (p) => gd2.x + p.x * gd2.wide, py = (p) => gd2.y + p.y * gd2.tall;
+        g.fillStyle = "rgba(4, 6, 10, 0.5)";
+        g.beginPath();
+        g.rect(0, 0, ov.width, ov.height);
+        DUO_GUIDE_TRIANGLE.forEach((p, i) => i ? g.lineTo(px(p), py(p)) : g.moveTo(px(p), py(p)));
+        g.closePath();
+        g.fill("evenodd");
+        const flash2 = st.scan && performance.now() - st.scan.flash < 350;
+        g.lineWidth = lw * (flash2 ? 2.5 : 1.4);
+        g.strokeStyle = flash2 ? "#46d08f" : "rgba(255,255,255,0.95)";
+        g.beginPath();
+        DUO_GUIDE_TRIANGLE.forEach((p, i) => i ? g.lineTo(px(p), py(p)) : g.moveTo(px(p), py(p)));
+        g.closePath();
+        g.stroke();
+        if (cells2) cells2.forEach((c, i) => {
+          const p = DUO_SAMPLE_POINTS[i], r = gd2.side * 0.045;
+          g.beginPath();
+          g.arc(px(p), py(p), r, 0, Math.PI * 2);
+          if (c.c >= 0 && c.sure >= 0.3) {
+            g.lineWidth = lw * 1.1;
+            g.strokeStyle = "#fff";
+            g.stroke();
+            g.fillStyle = STICKER_HEX[c.c];
+            g.fill();
+          } else {
+            g.lineWidth = lw;
+            g.strokeStyle = "rgba(255,255,255,0.7)";
+            g.setLineDash([lw * 2, lw * 2]);
+            g.stroke();
+            g.setLineDash([]);
+          }
+        });
+        return;
+      }
       g.fillStyle = "rgba(4, 6, 10, 0.5)";
       g.beginPath();
       g.rect(0, 0, ov.width, ov.height);
@@ -20274,15 +21662,15 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         say = "Your browser may ask for permission first.";
         actions = [btn("Cancel", turnOff, "sm quiet")];
       } else if (scanning) {
-        const step = SCAN_STEPS[Math.min(sc.step, 5)];
-        title = `Scan · side ${Math.min(sc.step + 1, 6)} of 6`;
+        const steps = stepsFor(N), step = steps[Math.min(sc.step, steps.length - 1)];
+        title = `Scan · side ${Math.min(sc.step + 1, steps.length)} of ${steps.length}`;
         const turnArrow = step.turn === "y" ? "⟳ " : step.turn === "tip" ? "⤓ " : step.turn === "tip2" ? "⤓⤓ " : "";
         say = (turnArrow ? `<span class="turn-arrow">${turnArrow}</span>` : "") + step.say;
-        more = (sc.step === 0 && !sc.armed ? "Fill the square with the side, stickers lined up with the grid. " : "") + step.more + " Press Take this side when you are ready.";
+        more = (sc.step === 0 && !sc.armed ? "Fill the square with the side, stickers lined up with the grid. " : "") + (step.more || "") + " Press Take this side when you are ready.";
         dot4 = sc.still > 2 ? "good" : "warn";
-        faces = SCAN_STEPS.map((_, k) => {
+        faces = steps.map((_, k) => {
           const cap = sc.caps[k], cells2 = cap ? cap.cells.map((c) => c.c) : k === sc.step && sc.live ? sc.live.map((c) => c.sure >= 0.3 ? c.c : -1) : null;
-          const shape = shapeOf(N, SCAN_STEPS[k].face);
+          const shape = shapeOf(N, steps[k].face);
           return el("figure", { class: k === sc.step ? "now" : "" }, mini(cells2 || new Array(shape.cols * shape.rows).fill(null), shape.cols), el("figcaption", {}, String(k + 1)));
         });
         actions = [btn("Take this side", capture, "sm primary"), btn("Back", back), btn("Cancel", cancelScan, "sm quiet")];
