@@ -141,19 +141,28 @@ test('clarity: moving half tinted, RTL next-step line isolated (he + ar)', async
   const fs = await import('node:fs');
   const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
   const view = read('src/view3d.js'), app = read('src/app.js'), css = read('src/style.css');
-  // Whole moving half brightens (not just a shell outline); still half dims.
+  // Moving half glows in its own colours; still half dims in its own colours.
+  // No cyan shell/tint washing every face pale.
   assert.match(view, /duoTileMatsGlow/);
   assert.match(view, /duoTileMatsDim/);
-  assert.match(view, /ids\.has\(tile\.userData\.pieceId\) \? duoTileMatsGlow/);
+  assert.match(view, /ids\.has\(tile\.userData\.pieceId\) \? duoTileMatsGlow\[col\] : duoTileMatsDim\[col\]/);
+  assert.doesNotMatch(view, /duoGlowMat|0x19c8ff|lerp\(new T\.Color\(0xffffff\)/);
+  assert.match(view, /emissive: hex, emissiveIntensity: 0\.38/);
+  // Solver hint path refreshes the glow too (setHint), same as pad preview.
+  assert.match(view, /hintMove = move \|\| null;\s+hintBadge = nextBadge;\s+refreshSectionGlow\(\);/);
+  // Pyramorphix sentences omit the move letter (glyph shows it), so RTL order
+  // cannot drop it mid-sentence.
+  assert.match(app, /const nameHtml = p\.c\.P\.duo \? '' :/);
   // Next-step sentence follows page direction in RTL; notation/counter isolated.
   assert.match(css, /html\[dir="rtl"\] \.transport \.next-line \{ direction: rtl; \}/);
   assert.match(css, /\.transport \.next-line :is\(b, \.n, \.cd-pill\)[^{]*\{ unicode-bidi: isolate; direction: ltr; \}/);
   assert.match(app, /<span class="w" dir="auto">\$\{words\}<\/span><span class="n"><bdi>/);
-  // Hebrew and Arabic half-turn explanations keep "(180°)" intact.
-  for (const code of ['he', 'ar']) {
+  // Half-turn explanations say "half turn" with no "(180°)" in any language.
+  for (const code of ['he', 'ar', 'es', 'fr', 'de']) {
     const dict = JSON.parse(read(`src/lang/${code}.json`));
-    const key = Object.keys(dict).find((k) => k.includes('a half turn (180°)'));
+    const key = Object.keys(dict).find((k) => k.includes('a half turn.'));
     assert.ok(key, `${code} has half-turn explanation`);
-    assert.ok(dict[key].includes('(180°)'), `${code} keeps (180°)`);
+    assert.ok(!dict[key].includes('180'), `${code} has no 180`);
+    assert.ok(!key.includes('180'), 'source key has no 180');
   }
 });

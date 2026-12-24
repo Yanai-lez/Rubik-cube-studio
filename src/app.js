@@ -309,7 +309,9 @@ function showMove(m) {
   const g = $('glyph');
   g.textContent = m.name;
   if (!reducedMotion()) { g.classList.remove('pop'); void g.offsetWidth; g.classList.add('pop'); }
-  $('caption').innerHTML = `<b><bdi>${m.name}</bdi></b><span dir="auto">${m.words}</span>`;
+  $('caption').innerHTML = ctx.P.duo
+    ? `<span dir="auto">${m.words}</span>`
+    : `<b><bdi>${m.name}</bdi></b><span dir="auto">${m.words}</span>`;
   audio.click();
 }
 function resetCaption() {
@@ -733,7 +735,8 @@ function makeTransport(host, getP, { showLoop = false } = {}) {
         ? `<span class="k">Part way</span>${hi.badge ? `<span class="cd-pill"><bdi>${hi.badge}</bdi> left</span>` : ''}<b><bdi>${hi.move.name}</bdi></b><span class="w" dir="auto">${hi.move.isRotation ? 'whole cube \u00b7 ' : ''}to finish <bdi>${n}</bdi></span><span class="n"><bdi>${p.index + 1} / ${p.length}</bdi></span>`
         : `<span class="k">Part way</span><span class="w" dir="auto">Finish: <b><bdi>${n}</bdi></b> ${words}</span>`;
       const nextK = mv && mv.isRotation ? '<span class="k rot">Whole cube</span>' : '<span class="k">Next</span>';
-      nextLine.innerHTML = p.offPath ? 'Off the sequence.' : p.half ? halfHtml : end ? `All ${plural(p.length, 'move')} done.` : `${nextK}<b><bdi>${n}</bdi></b><span class="w" dir="auto">${words}</span><span class="n"><bdi>${p.index + 1} / ${p.length}</bdi></span>`;
+      const nameHtml = p.c.P.duo ? '' : `<b><bdi>${n}</bdi></b>`;
+      nextLine.innerHTML = p.offPath ? 'Off the sequence.' : p.half ? halfHtml : end ? `All ${plural(p.length, 'move')} done.` : `${nextK}${nameHtml}<span class="w" dir="auto">${words}</span><span class="n"><bdi>${p.index + 1} / ${p.length}</bdi></span>`;
       let si = SPEEDS.indexOf(settings.speed); if (si < 0) si = 4;
       speed.value = si;
       arrows.querySelector('input').checked = settings.arrows;
@@ -2186,7 +2189,7 @@ async function loadThree() {
 }
 const hooks = {
   onMoveStart: showMove,
-  onDragPreview: (name) => { const m = ctx.P.MOVES[name]; if (m) { $('glyph').textContent = m.name; $('caption').innerHTML = `<b><bdi>${m.name}</bdi></b><span dir="auto">${m.words}</span>`; } },
+  onDragPreview: (name) => { const m = ctx.P.MOVES[name]; if (m) { $('glyph').textContent = m.name; $('caption').innerHTML = ctx.P.duo ? `<span dir="auto">${m.words}</span>` : `<b><bdi>${m.name}</bdi></b><span dir="auto">${m.words}</span>`; } },
   onPreviewEnd: () => refreshHint(),
   onUserTurn: (name) => execute([name], { source: 'user', visual: false }),
   onPaint: paintAt,

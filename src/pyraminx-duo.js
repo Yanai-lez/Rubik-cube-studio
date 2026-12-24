@@ -225,7 +225,7 @@ function describe(name) {
   if (!m) return '';
   const sd = sectionOf(m.base);
   const how = m.amount === 2
-    ? 'a half turn (180°)'
+    ? 'a half turn'
     : `a quarter turn ${m.amount === 1 ? 'clockwise' : 'counter-clockwise'}, looking straight at that edge`;
   return `Turn the half around the ${sd.edge} ${how}. The glowing half moves; the other half stays still.`;
 }
