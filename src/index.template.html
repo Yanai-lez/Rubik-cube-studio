@@ -27,6 +27,23 @@
 <meta name="twitter:image" content="https://yanai-lez.github.io/Rubik-cube-studio/dist/icons/share-512.png">
 <title>Cube Studio — 3D Rubik's Cube Simulator &amp; Solver</title>
 <meta name="claude:search" content="An interactive 3D Rubik's cube in 2x2, 3x3 and 4x4 sizes that you turn by dragging, with a timer, scrambles and undo. It solves any position step by step, with arrows on the cube for each turn: the 3x3 in about 20 moves or by CFOP, the 2x2 optimally, the 4x4 by reduction. Paint in a real cube or scan it with a webcam, which then follows your turns as you solve. A practice library covers every F2L, OLL and PLL algorithm with diagrams and a drill. Also called a cube solver, speedcubing trainer or magic cube.">
+<script>
+// Restore language, theme and puzzle before first paint, and keep the static
+// English 3x3 shell hidden until the app has applied them: one paint, no flash.
+(() => {
+  const root = document.documentElement;
+  root.classList.add('booting');
+  try {
+    const lang = localStorage.getItem('cubestudio.lang') || 'en';
+    root.lang = lang;
+    root.dir = (lang === 'he' || lang === 'ar') ? 'rtl' : 'ltr';
+    const settings = JSON.parse(localStorage.getItem('cubestudio.settings') || '{}');
+    if (settings.theme && settings.theme !== 'auto') root.dataset.theme = settings.theme;
+    if (settings.size) root.dataset.bootSize = settings.size;
+  } catch (_) { /* storage may be unavailable */ }
+  setTimeout(() => root.classList.remove('booting'), 6000); // never trap the user on a blank page
+})();
+</script>
 <style>
 /*__FONTS__*/
 /*__CSS__*/
@@ -340,11 +357,18 @@ installButton.addEventListener("click", async () => {
   setTimeout(() => toast.classList.remove("show"), 4000);
 });
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-  // When a new version takes over, reload once so the update actually shows.
+  // A new version never reloads the page under the user (that looked like the
+  // site loading two or three times). It applies on the next visit; say so once.
   const hadController = !!navigator.serviceWorker.controller;
-  let reloaded = false;
+  let announced = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (hadController && !reloaded) { reloaded = true; location.reload(); }
+    if (!hadController || announced) return;
+    announced = true;
+    const toast = document.getElementById("toast");
+    if (!toast) return;
+    toast.textContent = "Update ready — it will apply next time you open Cube Studio.";
+    toast.classList.add("show");
+    setTimeout(() => toast.classList.remove("show"), 5000);
   });
   addEventListener("load", () => navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
     .then((reg) => reg.update())
