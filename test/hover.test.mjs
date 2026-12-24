@@ -24,6 +24,13 @@ test('hover frame hugs the sticker edge and sits just above its surface', () => 
   assert.doesNotMatch(view, /n\[0\] \* 0\.09/);
 });
 
+// Yanai, 2026-12-24: Pyraminx sticker lines were barely visible and
+// same-colour triangles merged; Morphix needs a clear but thinner gap.
+test('tetrahedral stickers have clear black gaps', () => {
+  assert.match(view, /small \? 0\.90 : 0\.94/);
+  assert.doesNotMatch(view, /small \? 0\.988 : 0\.972/);
+});
+
 test('cube/tower hover frame is centred on the cubie, sized to the tile', () => {
   // tile is 0.805 wide; the 0.88 frame around the cubie centre outlines it
   assert.match(view, /roundedFrameShape\(0\.88, 0\.88/);

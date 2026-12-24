@@ -218,6 +218,6 @@ test('polish: RTL notation LTR, palette colours, examples, keys, caption, vertex
   assert.match(app, /Alt\+U L R B/);
   assert.match(app, /main\.P\.N === PYR_N && 'ulrb'\.includes\(low\)/);
   assert.match(app, /view\.whenIdle\(\)\.then\(\(\) => \{ if \(solveP === p && tab === 'solve' && p\.index >= p\.length && !p\.playing\) resetCaption\(\); \}\)/);
-  assert.match(view, /small \? 0\.988 : 0\.972/);
-  assert.match(view, /small \? 0\.007 : 0\.018/);
+  assert.match(view, /small \? 0\.90 : 0\.94/); // clear black gaps, Yanai 2026-12-24
+  assert.match(view, /small \? 0\.012 : 0\.018/);
 });
