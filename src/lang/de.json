@@ -841,5 +841,8 @@
  "back-right": "hinten-rechts",
  "Halves (one edge each)": "Hälften (je eine Kante)",
  "Each button turns one whole half around its edge. The glowing half is the one that moves.": "Jeder Knopf dreht eine ganze Hälfte um ihre Kante. Die leuchtende Hälfte ist die, die sich bewegt.",
- "Drag a triangle or square: the glowing half is the one that will turn. Drag the background to look around.": "Ziehe ein Dreieck oder Quadrat: Die leuchtende Hälfte ist die, die sich drehen wird. Ziehe den Hintergrund, um dich umzusehen."
+ "Drag a triangle or square: the glowing half is the one that will turn. Drag the background to look around.": "Ziehe ein Dreieck oder Quadrat: Die leuchtende Hälfte ist die, die sich drehen wird. Ziehe den Hintergrund, um dich umzusehen.",
+ "Out of shape": "Verformt",
+ "Your Pyramorphix is out of pyramid shape, so the map and the 3D model show its colours where they are now. Turn it back into a pyramid shape to copy it exactly, or load Solved below to start painting.": "Dein Pyramorphix ist verformt, daher zeigen die Karte und das 3D-Modell seine Farben dort, wo sie jetzt sind. Bring ihn zurück in Pyramidenform, um ihn genau zu kopieren, oder lade unten Gelöst, um zu malen.",
+ "Out of shape: these are the current colours, not a pyramid painting yet.": "Verformt: Das sind die aktuellen Farben, noch keine Pyramidenbemalung."
 }

@@ -841,5 +841,8 @@
  "back-right": "אחורי־ימני",
  "Halves (one edge each)": "חצאים (קצה לכל אחד)",
  "Each button turns one whole half around its edge. The glowing half is the one that moves.": "כל כפתור מסובב חצי שלם סביב הקצה שלו. החצי הזוהר הוא זה שזז.",
- "Drag a triangle or square: the glowing half is the one that will turn. Drag the background to look around.": "גרור משולש או ריבוע: החצי הזוהר הוא זה שיסתובב. גרור את הרקע כדי להסתכל מסביב."
+ "Drag a triangle or square: the glowing half is the one that will turn. Drag the background to look around.": "גרור משולש או ריבוע: החצי הזוהר הוא זה שיסתובב. גרור את הרקע כדי להסתכל מסביב.",
+ "Out of shape": "מחוץ לצורה",
+ "Your Pyramorphix is out of pyramid shape, so the map and the 3D model show its colours where they are now. Turn it back into a pyramid shape to copy it exactly, or load Solved below to start painting.": "הפיראמורפיקס שלך מחוץ לצורת פירמידה, אז המפה והמודל התלת־ממדי מראים את הצבעים שלו איפה שהם עכשיו. החזירו אותו לצורת פירמידה כדי להעתיק אותו בדיוק, או טענו פתורה למטה כדי להתחיל לצבוע.",
+ "Out of shape: these are the current colours, not a pyramid painting yet.": "מחוץ לצורה: אלה הצבעים הנוכחיים, עדיין לא צביעת פירמידה."
 }

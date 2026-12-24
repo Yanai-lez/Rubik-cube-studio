@@ -213,3 +213,24 @@ test('painting commit keeps the user scheme: no blue/green swap', async () => {
     assert.deepEqual([...throughScheme(P.facelets(st), schemeOf(P, g, st))], [...g]);
   }
 });
+
+test('netFacelets: actual colours out of shape, exact facelets in shape', () => {
+  const rng = mulberry32(20261224);
+  let inShape = 0, outShape = 0;
+  for (let i = 0; i < 300; i++) {
+    const s = P.randomState(rng);
+    const nf = P.netFacelets(s);
+    assert.equal(nf.length, 16);
+    assert.ok([...nf].every((c) => c >= 0 && c <= 5), 'no grey/blank stickers on the map');
+    const f = P.facelets(s);
+    if (f) { inShape++; assert.deepEqual([...nf], [...f]); } else outShape++;
+  }
+  assert.ok(inShape > 0 && outShape > 0, `both shapes covered (${inShape}/${outShape})`);
+  // Yanai's case: one quarter turn R out of shape — map is coloured, not solved.
+  const r = P.apply(P.solvedState(), 'R');
+  assert.equal(P.isInShape(r), false);
+  assert.equal(P.facelets(r), null);
+  const nf = P.netFacelets(r);
+  assert.ok([...nf].every((c) => c <= 5));
+  assert.notDeepEqual([...nf], [...P.facelets(P.solvedState())]);
+});

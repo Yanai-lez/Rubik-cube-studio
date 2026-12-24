@@ -332,7 +332,10 @@ function refreshMini() {
   if (!miniSvg) return;
   const want = tab === 'setup' && draft ? main.P.N : ctx.P.N;
   if (+miniSvg.dataset.n !== want) { $('minimap').innerHTML = netSVG({ n: want }); miniSvg = $('minimap').firstElementChild; }
+  const outOfShape = !!(ctx.P.duo && tab !== 'setup' && !ctx.P.isInShape(ctx.f));
+  $('minimap').classList.toggle('out-of-shape', outOfShape);
   if (tab === 'setup' && draft) paintNet(miniSvg, draft, null);
+  else if (ctx.P.duo) paintNet(miniSvg, throughScheme(ctx.P.netFacelets(ctx.f), ctx.scheme), null);
   else if (ctx.P.tower) { const fl = ctx.P.facelets(ctx.f); paintNet(miniSvg, fl ? throughScheme(fl, ctx.scheme) : new Uint8Array(ctx.P.SIZE).fill(6), null); }
   else paintNet(miniSvg, ctx.f, ctx.mask);
 }
@@ -344,7 +347,7 @@ function updatePill() {
   else if (solvedNow()) p.innerHTML = '<b>Solved</b>';
   else {
     const n = main.P.countMoves(main.history);
-    p.innerHTML = `<b>${n}</b> ${n === 1 ? 'turn' : 'turns'}`;
+    p.innerHTML = `<b>${n}</b> ${n === 1 ? 'turn' : 'turns'}` + (ctx.P.duo && !ctx.P.isInShape(ctx.f) ? ' · Out of shape' : '');
   }
 }
 function display() {
@@ -1257,11 +1260,23 @@ function initGuide() {
 const PALETTE = [0, 3, 2, 5, 1, 4, 6];
 let editSvg = null;
 function setDraft(f, dirty = true) { draft = Uint8Array.from(f); draftDirty = dirty; renderSetup(); display(); }
-/** The painting draft for the current cube: facelets, so a shape-shifted tower starts solved. */
+/**
+ * The painting draft for the current cube, initialised from the current
+ * position. A shape-shifted Pyramorphix starts from its actual colours
+ * (netFacelets), never from a solved painting that contradicts the 3D view.
+ * The tower keeps its solved start out of shape (its net has no meaning there).
+ */
 function draftFromMain() {
   if (!main.P.tower) return Uint8Array.from(main.f);
+  if (main.P.duo) return throughScheme(main.P.netFacelets(main.f), main.scheme);
   const fl = main.P.facelets(main.f) || main.P.facelets(main.P.solvedState());
   return throughScheme(fl, main.scheme);
+}
+/** Draft is exactly the current out-of-shape Pyramorphix colours (not yet painted). */
+function draftIsCurrentOutOfShape() {
+  if (!main.P.duo || !draft || main.P.isInShape(main.f)) return false;
+  const cur = throughScheme(main.P.netFacelets(main.f), main.scheme);
+  return draft.length === cur.length && draft.every((c, i) => c === cur[i]);
 }
 function paintAt(i) {
   if (tab !== 'setup' || !draft || i < 0 || i >= draft.length) return;
@@ -1279,7 +1294,9 @@ function renderSetup() {
   if (!draft) return;
   const P = main.P, S = P.S, v = P.validate(draft, COLOR_NAMES);
   if (+editSvg.dataset.n !== P.N) { $('editNet').innerHTML = netSVG({ n: P.N, label: 'Unfolded cube map. Click a sticker to paint it.' }); editSvg = $('editNet').firstElementChild; }
-  $('setupNote').textContent = P.duo
+  $('setupNote').textContent = draftIsCurrentOutOfShape()
+    ? 'Your Pyramorphix is out of pyramid shape, so the map and the 3D model show its colours where they are now. Turn it back into a pyramid shape to copy it exactly, or load Solved below to start painting.'
+    : P.duo
     ? 'Copy your Pyramorphix: first turn it back into a pyramid shape. Then pick a colour and click stickers on the 3D model or on the map, holding it with one corner pointing up and one face to the front.'
     : P.tower
     ? 'First bring your tower back to its normal rectangular shape. Then copy it: pick a color, then click stickers on the 3D model or on the map. Hold it standing, any side to the front.'
@@ -1300,7 +1317,8 @@ function renderSetup() {
   paintNet(editSvg, draft, null);
   const box = $('validation');
   box.innerHTML = '';
-  if (v.ok) box.append(el('div', { class: 'banner good' }, el('span', {}, P.isSolved(draft) ? `This is a solved cube. Paint a position${P.N === 3 ? ', type a scramble, or load a pattern' : ' or type a scramble'}.` : 'This position is valid and can be solved.')));
+  if (draftIsCurrentOutOfShape()) box.append(el('div', { class: 'banner warn' }, el('span', {}, 'Out of shape: these are the current colours, not a pyramid painting yet.')));
+  else if (v.ok) box.append(el('div', { class: 'banner good' }, el('span', {}, P.isSolved(draft) ? `This is a solved cube. Paint a position${P.N === 3 ? ', type a scramble, or load a pattern' : ' or type a scramble'}.` : 'This position is valid and can be solved.')));
   else {
     box.append(el('div', { class: 'banner ' + (v.blanks ? 'warn' : 'bad') }, el('ul', {}, v.messages.map((m) => el('li', {}, m)))));
   }

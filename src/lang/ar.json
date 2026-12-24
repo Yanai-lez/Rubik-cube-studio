@@ -841,5 +841,8 @@
  "back-right": "خلفي أيمن",
  "Halves (one edge each)": "الأنصاف (حافة لكل واحد)",
  "Each button turns one whole half around its edge. The glowing half is the one that moves.": "كل زر يدير نصفًا كاملًا حول حافته. النصف المتوهج هو الذي يتحرك.",
- "Drag a triangle or square: the glowing half is the one that will turn. Drag the background to look around.": "اسحب مثلثًا أو مربعًا: النصف المتوهج هو الذي سيدور. اسحب الخلفية للنظر حولك."
+ "Drag a triangle or square: the glowing half is the one that will turn. Drag the background to look around.": "اسحب مثلثًا أو مربعًا: النصف المتوهج هو الذي سيدور. اسحب الخلفية للنظر حولك.",
+ "Out of shape": "خارج الشكل",
+ "Your Pyramorphix is out of pyramid shape, so the map and the 3D model show its colours where they are now. Turn it back into a pyramid shape to copy it exactly, or load Solved below to start painting.": "البيرامورفيكس خارج شكل الهرم، لذا تُظهر الخريطة والنموذج ثلاثي الأبعاد ألوانه حيث هي الآن. أعده إلى شكل الهرم لنسخه بدقة، أو حمّل المحلول أدناه لبدء التلوين.",
+ "Out of shape: these are the current colours, not a pyramid painting yet.": "خارج الشكل: هذه هي الألوان الحالية، وليست تلوين هرم بعد."
 }
