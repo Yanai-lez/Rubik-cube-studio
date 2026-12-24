@@ -223,6 +223,7 @@
  "1 turn left to finish {0}": "Noch 1 Zug für {0}",
  "Whole cube · {n} left": "Ganzer Würfel · noch {n}",
  "Next": "Weiter",
+ "Next:": "Weiter:",
  "Off the sequence.": "Von der Zugfolge abgewichen.",
  "All {0} done.": "Alles erledigt ({0}).",
  "Fewest moves": "Wenigste Züge",

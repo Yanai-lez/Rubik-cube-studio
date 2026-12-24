@@ -734,7 +734,7 @@ function makeTransport(host, getP, { showLoop = false } = {}) {
       const halfHtml = hi
         ? `<span class="k">Part way</span>${hi.badge ? `<span class="cd-pill"><bdi>${hi.badge}</bdi> left</span>` : ''}<b><bdi>${hi.move.name}</bdi></b><span class="w" dir="auto">${hi.move.isRotation ? 'whole cube \u00b7 ' : ''}to finish <bdi>${n}</bdi></span><span class="n"><bdi>${p.index + 1} / ${p.length}</bdi></span>`
         : `<span class="k">Part way</span><span class="w" dir="auto">Finish: <b><bdi>${n}</bdi></b> ${words}</span>`;
-      const nextK = mv && mv.isRotation ? '<span class="k rot">Whole cube</span>' : '<span class="k">Next</span>';
+      const nextK = mv && mv.isRotation ? '<span class="k rot">Whole cube</span>' : '<span class="k">Next:</span>';
       const nameHtml = p.c.P.duo ? '' : `<b><bdi>${n}</bdi></b>`;
       nextLine.innerHTML = p.offPath ? 'Off the sequence.' : p.half ? halfHtml : end ? `All ${plural(p.length, 'move')} done.` : `${nextK}${nameHtml}<span class="w" dir="auto">${words}</span><span class="n"><bdi>${p.index + 1} / ${p.length}</bdi></span>`;
       let si = SPEEDS.indexOf(settings.speed); if (si < 0) si = 4;
@@ -773,7 +773,7 @@ function renderPad() {
     const row = el('div', { class: 'pad-group' }, el('span', {}, label));
     for (const b of bases.split(' ')) {
       const name = () => (P.tower && b.endsWith('2') ? b : b + padMod);
-      const attrs = { type: 'button', title: P.describe(name()), onclick: () => userMove(name()) };
+      const attrs = { type: 'button', title: P.describe(name()), 'aria-label': P.describe(name()), onclick: () => userMove(name()) };
       if (/^[UDLRFB]$/.test(b)) attrs['data-face'] = b;
       if (P.duo) {
         // Preview before turning: glow the half + arrow + plain words.
@@ -782,7 +782,7 @@ function renderPad() {
         attrs.onmouseenter = show; attrs.onfocus = show; attrs.onpointerdown = show;
         attrs.onmouseleave = hide; attrs.onblur = hide;
       }
-      const btn = el('button', attrs, b);
+      const btn = el('button', attrs, b); btn.dataset.base = b;
       if (P.duo && P.shortLabel) btn.append(el('span', { class: 'pad-sub' }, P.shortLabel(b)));
       row.append(btn);
     }
@@ -832,6 +832,12 @@ function initPlay() {
     const b = e.target.closest('button'); if (!b) return;
     padMod = b.dataset.mod;
     $('pad').dataset.mod = padMod;
+    for (const btn of $('pad').querySelectorAll('button[data-base]')) {
+      const base = btn.dataset.base;
+      const nm = main.P.tower && base.endsWith('2') ? base : base + padMod;
+      btn.title = main.P.describe(nm);
+      btn.setAttribute('aria-label', main.P.describe(nm));
+    }
     for (const x of $('padMod').children) x.setAttribute('aria-pressed', String(x === b));
   });
   renderPad();
