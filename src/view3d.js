@@ -227,7 +227,7 @@ export function createView(canvas, hooks = {}) {
   let explodeTarget = 0, explodeCur = 0;
   let buildAnim = null; // { t0, dur }
   function positionCubies(now) {
-    const spread = 1 + explodeCur * (P && P.duo ? 0.1 : 0.36); // Duo pieces are big; a cube-sized spread explodes it into a star
+    const spread = P && P.duo ? 1 : 1 + explodeCur * 0.36; // Duo: never exploded at rest, it must stay a solid tetrahedron
     let building = false;
     let prog = 1;
     if (buildAnim) {
@@ -434,7 +434,7 @@ export function createView(canvas, hooks = {}) {
       g.userData.stagger = Math.min(0.32, centre.length() * 0.09);
       // Slight shrink towards the piece centre so the deep-cut faces read as a seam and
       // the rotating side clears the stationary side mid-turn.
-      const shrunk = verts.map((q) => q.clone().sub(centre).multiplyScalar(0.99));
+      const shrunk = verts.map((q) => q.clone().sub(centre).multiplyScalar(0.995));
       const tris = [];
       for (const f of solid.faces) for (let k = 1; k + 1 < f.polygon.length; k++) tris.push([f.polygon[0], f.polygon[k], f.polygon[k + 1]]);
       const body = new T.Mesh(solidGeometry(shrunk, tris, new T.Vector3()), bodyMat);

@@ -96,22 +96,28 @@ const PIECES = [
   ...FACE_DEFS.map((fd, f) => ({ id: 4 + f, kind: 'centre', face: f, slots: [centreSlot(f)] })),
 ];
 
-// ---------- piece solids: a solid tetrahedron, 4 triangles per face ----------
-// The physical Duo Yanai holds is a solid tetrahedron. Every face is divided by the
-// segments joining its edge midpoints into 4 congruent triangles: one corner triangle
-// at each vertex and the inverted central triangle. The stickers are exactly that
-// tiling, large, with only a thin black border between them — not small tiles floating
-// on a wedge. Piece bodies match the tiling: a corner piece is the small tetrahedron
-// at its vertex (vertex + the 3 midpoints of the edges meeting there), and a centre
-// piece is the pyramid from the central triangle to the puzzle centre. Together their
-// outer faces are the whole tetrahedron surface, with no gaps. A turn rotates the
-// corner piece plus the 3 centre pieces around it as one group about the corner axis
-// (the deep cut): the group stays together and solid against the rest, the shape
-// breaks mid-turn like the real puzzle, and after a third of a turn every piece lands
-// exactly on a piece position again.
+// ---------- piece solids: deep-cut bodies that fill the tetrahedron ----------
+// Yanai's mid-turn photo shows the real turn: a whole diagonal column of 3 large
+// triangles rotates together, the solid half breaks out of the tetrahedron into a
+// flat star, and only after a third of a turn is it a tetrahedron again. For that
+// to read on screen the piece bodies must fill the whole volume with no void: if
+// the bodies are just the small corner tetrahedra and centre pyramids, the
+// stationary pieces still cover most of the surface mid-turn and the silhouette
+// never breaks — colours just morph over a tetrahedron.
+//
+// So the bodies are the Voronoi partition of the tetrahedron by the 8 piece
+// directions (4 corner vertices + 4 face normals): each piece is the set of points
+// closer to its own direction than to any other. A corner body is its vertex, the
+// 3 midpoints of the edges meeting there, and the puzzle centre (5 vertices, 6
+// triangular faces, 3/16 of the volume); a centre body is the central triangle's
+// midpoints plus the centre (a pyramid, 1/16). Together they fill the tetrahedron
+// exactly, and their outer faces are exactly the 4-large-triangles tiling of each
+// face, so the stickers stay the big corner/central triangles with a thin black
+// border. A turn rotates the corner plus the 3 centres around it (3/8 of the
+// volume, one solid group) about the corner axis: mid-turn its vertices leave the
+// tetrahedron and the stationary remainder has a real hole in it, like the photo.
 const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const midpoint = (a, b) => a.map((v, i) => (v + b[i]) / 2);
 /** Which side of a corner turn a piece is on: +1 = rotates with that corner. */
 function pieceSigns(piece) {
   const distinguished = piece.kind === 'corner' ? piece.corner : FACE_DEFS[piece.face].opposite;
@@ -123,49 +129,60 @@ function pieceSigns(piece) {
   }
   return signs;
 }
+const pieceDirection = (piece) => (piece.kind === 'corner'
+  ? VERTEX_POS[piece.corner]
+  : VERTEX_POS[FACE_DEFS[piece.face].opposite].map((v) => -v));
+function solve3(planes) {
+  const [a, b, c] = planes.map((pl) => pl.n);
+  const det = dot3(a, cross3(b, c));
+  if (Math.abs(det) < 1e-12) return null;
+  const [da, db, dc] = planes.map((pl) => pl.d);
+  const x = cross3(b, c).map((v) => (v * da) / det);
+  const y = cross3(c, a).map((v) => (v * db) / det);
+  const z = cross3(a, b).map((v) => (v * dc) / det);
+  return [x[0] + y[0] + z[0], x[1] + y[1] + z[1], x[2] + y[2] + z[2]];
+}
 /** Convex solid of one piece: { vertices, faces } with faces as index polygons wound
  *  counter-clockwise seen from outside. Vertices are in the unit tetrahedron above.
  *  Outer faces carry their tetrahedron face index; inner faces have face: null. */
 function pieceSolid(piece) {
-  let vertices, outer; // outer: [faceIndex, [vertex indices]] per outer triangle
-  if (piece.kind === 'corner') {
-    const others = CORNERS.filter((c) => c !== piece.corner);
-    vertices = [[...VERTEX_POS[piece.corner]],
-      ...others.map((c) => midpoint(VERTEX_POS[piece.corner], VERTEX_POS[c]))];
-    outer = FACE_DEFS.map((fd, f) => [fd, f]).filter(([fd]) => fd.vertices.includes(piece.corner))
-      .map(([fd, f]) => {
-        const [a, b] = fd.vertices.filter((c) => c !== piece.corner);
-        return [f, [0, 1 + others.indexOf(a), 1 + others.indexOf(b)]];
-      });
-  } else {
-    const fd = FACE_DEFS[piece.face];
-    const [a, b, c] = fd.vertices;
-    vertices = [
-      midpoint(VERTEX_POS[a], VERTEX_POS[b]),
-      midpoint(VERTEX_POS[b], VERTEX_POS[c]),
-      midpoint(VERTEX_POS[c], VERTEX_POS[a]),
-      [0, 0, 0],
-    ];
-    outer = [[piece.face, [0, 1, 2]]];
+  const dir = pieceDirection(piece);
+  const planes = [
+    // tetrahedron faces: -VERTEX_POS[opposite] . p <= 1/3
+    ...FACE_DEFS.map((fd, f) => ({ n: VERTEX_POS[fd.opposite].map((v) => -v), d: 1 / 3, face: f })),
+    // Voronoi bisectors against every other piece direction: (other - dir) . p <= 0
+    ...PIECES.filter((q) => q.id !== piece.id)
+      .map((q) => ({ n: pieceDirection(q).map((v, i) => v - dir[i]), d: 0 })),
+  ];
+  const vertices = [];
+  for (let i = 0; i < planes.length; i++) for (let j = i + 1; j < planes.length; j++) for (let k = j + 1; k < planes.length; k++) {
+    const pt = solve3([planes[i], planes[j], planes[k]]);
+    if (!pt || planes.some((pl) => dot3(pl.n, pt) > pl.d + 1e-9)) continue;
+    if (!vertices.some((q) => Math.hypot(pt[0] - q[0], pt[1] - q[1], pt[2] - q[2]) < 1e-9)) vertices.push(pt);
   }
-  const centre = vertices.reduce((acc, v) => acc.map((x, i) => x + v[i] / vertices.length), [0, 0, 0]);
-  const wind = (idx) => {
-    const [p, q, r] = idx.map((i) => vertices[i]);
-    const n = cross3(q.map((v, i) => v - p[i]), r.map((v, i) => v - p[i]));
-    const fc = p.map((v, i) => (v + q[i] + r[i]) / 3 - centre[i]);
-    return dot3(n, fc) < 0 ? [idx[0], idx[2], idx[1]] : idx;
-  };
-  const faces = outer.map(([face, idx]) => ({ polygon: wind(idx), face, cut: null }));
-  const outerKeys = new Set(outer.map(([, idx]) => [...idx].sort().join(',')));
-  for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) for (let k = j + 1; k < 4; k++) {
-    if (outerKeys.has([i, j, k].join(','))) continue;
-    faces.push({ polygon: wind([i, j, k]), face: null, cut: null });
+  const faces = [];
+  for (const pl of planes) {
+    const idx = vertices.map((pt, i) => i).filter((i) => Math.abs(dot3(pl.n, vertices[i]) - pl.d) < 1e-9);
+    if (idx.length < 3) continue;
+    const centroid = idx.reduce((a, i) => a.map((v, ax) => v + vertices[i][ax] / idx.length), [0, 0, 0]);
+    const ref = Math.abs(pl.n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    let u = cross3(ref, pl.n);
+    const ul = Math.hypot(...u);
+    u = u.map((v) => v / ul);
+    const vv = cross3(pl.n, u); // u x vv = pl.n (outward)
+    idx.sort((a, b) => {
+      const pa = vertices[a].map((v, ax) => v - centroid[ax]);
+      const pb = vertices[b].map((v, ax) => v - centroid[ax]);
+      return Math.atan2(dot3(pa, vv), dot3(pa, u)) - Math.atan2(dot3(pb, vv), dot3(pb, u));
+    });
+    faces.push({ polygon: idx, face: pl.face ?? null, cut: null });
   }
   return { vertices, faces, signs: pieceSigns(piece) };
 }
 const PIECE_SOLIDS = PIECES.map((piece) => pieceSolid(piece));
 /** Sticker polygon of a facelet on its face (3D points): the corner or central
- *  triangle of the 4-triangle tiling of that face. */
+ *  triangle of the 4-triangle tiling of that face, which is also the outer face of
+ *  the piece body underneath it. */
 const FACELET_POLYGONS = FACELETS.map((fl, i) => {
   const piece = PIECES.find((p) => p.slots.includes(i));
   const solid = PIECE_SOLIDS[piece.id];
