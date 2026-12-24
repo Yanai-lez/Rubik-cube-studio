@@ -389,20 +389,18 @@ export function createView(canvas, hooks = {}) {
     color: hex, roughness: 0.42, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.4,
     envMapIntensity: 0.22, specularIntensity: 0.35,
   }));
-  const duoGlowMat = new T.MeshBasicMaterial({
-    color: 0x38e1ff, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false,
-  });
-  // The shell alone hides under the raised stickers (only thin outlines showed),
-  // so the moving half's stickers themselves get a bright cyan-white tint and
-  // the still half dims: the whole moving half reads at a glance.
+  // No translucent shell over the moving half: it washed every visible face
+  // pale cyan, including the still half behind it. Instead the moving half's
+  // stickers keep their own saturated colour and glow in that same colour,
+  // while the still half keeps its colours, only dimmed.
   const duoTileMatsGlow = STICKER_HEX.map((hex) => new T.MeshPhysicalMaterial({
-    color: new T.Color(hex).lerp(new T.Color(0xffffff), 0.45),
-    emissive: 0x19c8ff, emissiveIntensity: 0.55,
+    color: hex,
+    emissive: hex, emissiveIntensity: 0.38,
     roughness: 0.35, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.4,
     envMapIntensity: 0.22, specularIntensity: 0.35,
   }));
   const duoTileMatsDim = STICKER_HEX.map((hex) => new T.MeshPhysicalMaterial({
-    color: new T.Color(hex).multiplyScalar(0.42),
+    color: new T.Color(hex).multiplyScalar(0.45),
     roughness: 0.65, metalness: 0, envMapIntensity: 0.12, specularIntensity: 0.2,
   }));
   function roundedTriShape(pts, r, PathClass = T.Shape) {
@@ -461,16 +459,6 @@ export function createView(canvas, hooks = {}) {
       const body = new T.Mesh(solidGeometry(shrunk, tris, new T.Vector3()), bodyMat);
       body.userData.pieceId = piece.id;
       g.add(body);
-      // Glow shell: lit on the half that is about to turn / is turning, so
-      // "which part moves" is visible before the animation starts.
-      const glow = new T.Mesh(body.geometry, duoGlowMat);
-      glow.scale.setScalar(1.045);
-      glow.visible = false;
-      glow.renderOrder = 4;
-      glow.raycast = () => {};
-      glow.userData.pieceId = piece.id;
-      g.userData.glow = glow;
-      g.add(glow);
       for (const i of piece.slots) {
         const poly = P.FACELET_POLYGONS[i].map((v) => V3(v).multiplyScalar(DUO_SCALE));
         const n = V3(P.FACELETS[i].n).normalize();
@@ -917,7 +905,6 @@ export function createView(canvas, hooks = {}) {
     if (!P || !P.duo) return;
     const name = animMoveName || (drag && drag.duo ? drag.base : null) || previewMoveName || (hintMove && hintMove.name);
     const ids = name && shownF && shownF.length === P.STATE_SIZE ? new Set(P.movePieces(shownF, name)) : null;
-    for (const c of cubies) if (c.userData.glow) c.userData.glow.visible = !!ids && ids.has(c.userData.pieceId);
     for (const tile of tiles) {
       if (!tile) continue;
       const col = tile.userData.colour;
@@ -1234,6 +1221,7 @@ export function createView(canvas, hooks = {}) {
     hintKey = nextKey;
     hintMove = move || null;
     hintBadge = nextBadge;
+    refreshSectionGlow();
     hintRevealT0 = performance.now();
     clearHint();
     if (move && P) {
