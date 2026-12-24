@@ -118,7 +118,7 @@ button, summary, label { -webkit-tap-highlight-color: transparent; }
 
 .stage-top, .stage-bottom { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; pointer-events: none; z-index: 2; }
 .stage-top { top: 0; }
-.stage-bottom { bottom: 0; align-items: flex-end; }
+.stage-bottom { bottom: 0; align-items: flex-end; padding-bottom: 24px; }
 .stage-top > *, .stage-bottom > * { pointer-events: auto; }
 
 .brand { display: flex; align-items: center; gap: 10px; font: 700 15px/1 var(--font-ui); letter-spacing: -.01em; user-select: none; }
@@ -151,7 +151,7 @@ button, summary, label { -webkit-tap-highlight-color: transparent; }
 .size-seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); box-shadow: 0 1px 4px rgba(0, 0, 0, .18); }
 .size-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-.caption { max-width: 46ch; line-height: 1.35; font-size: 13px; color: var(--ink-2); pointer-events: none; }
+.caption { max-width: 46ch; line-height: 1.35; padding-bottom: 8px; font-size: 13px; color: var(--ink-2); pointer-events: none; }
 .caption b { font: 600 13px var(--font-mono); font-stretch: 85%; color: var(--ink); margin-right: 6px; }
 
 .tools {

@@ -151,7 +151,7 @@ button, summary, label { -webkit-tap-highlight-color: transparent; }
 
 .stage-top, .stage-bottom { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; pointer-events: none; z-index: 2; }
 .stage-top { top: 0; }
-.stage-bottom { bottom: 0; align-items: flex-end; }
+.stage-bottom { bottom: 0; align-items: flex-end; padding-bottom: 24px; }
 .stage-top > *, .stage-bottom > * { pointer-events: auto; }
 
 .brand { display: flex; align-items: center; gap: 10px; font: 700 15px/1 var(--font-ui); letter-spacing: -.01em; user-select: none; }
@@ -184,7 +184,7 @@ button, summary, label { -webkit-tap-highlight-color: transparent; }
 .size-seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); box-shadow: 0 1px 4px rgba(0, 0, 0, .18); }
 .size-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-.caption { max-width: 46ch; line-height: 1.35; font-size: 13px; color: var(--ink-2); pointer-events: none; }
+.caption { max-width: 46ch; line-height: 1.35; padding-bottom: 8px; font-size: 13px; color: var(--ink-2); pointer-events: none; }
 .caption b { font: 600 13px var(--font-mono); font-stretch: 85%; color: var(--ink); margin-right: 6px; }
 
 .tools {
@@ -15127,6 +15127,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
     "1 turn left to finish {0}": "נותר סיבוב אחד להשלמת {0}",
     "Whole cube · {n} left": "כל הקובייה · נותרו {n}",
     Next: "הבא",
+    "Next:": "הבא:",
     "Off the sequence.": "יצאתם מהרצף.",
     "All {0} done.": "כל {0} בוצעו.",
     "Fewest moves": "מינימום מהלכים",
@@ -15972,6 +15973,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
     "1 turn left to finish {0}": "بقيت حركة واحدة لإتمام {0}",
     "Whole cube · {n} left": "المكعب كله · المتبقي {n}",
     Next: "التالي",
+    "Next:": "التالي:",
     "Off the sequence.": "خرجت عن التسلسل.",
     "All {0} done.": "اكتمل الكل ({0}).",
     "Fewest moves": "أقل عدد حركات",
@@ -16817,6 +16819,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
     "1 turn left to finish {0}": "Falta 1 giro para terminar {0}",
     "Whole cube · {n} left": "Todo el cubo · quedan {n}",
     Next: "Siguiente",
+    "Next:": "Siguiente:",
     "Off the sequence.": "Fuera de la secuencia.",
     "All {0} done.": "Todo hecho ({0}).",
     "Fewest moves": "Mínimo de giros",
@@ -17662,6 +17665,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
     "1 turn left to finish {0}": "Encore 1 mouvement pour finir {0}",
     "Whole cube · {n} left": "Cube entier · reste {n}",
     Next: "Suivant",
+    "Next:": "Suivant :",
     "Off the sequence.": "Hors de la séquence.",
     "All {0} done.": "Tout est fait ({0}).",
     "Fewest moves": "Minimum de coups",
@@ -18507,6 +18511,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
     "1 turn left to finish {0}": "Noch 1 Zug für {0}",
     "Whole cube · {n} left": "Ganzer Würfel · noch {n}",
     Next: "Weiter",
+    "Next:": "Weiter:",
     "Off the sequence.": "Von der Zugfolge abgewichen.",
     "All {0} done.": "Alles erledigt ({0}).",
     "Fewest moves": "Wenigste Züge",
@@ -20584,7 +20589,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
         const hi = p.half ? p.halfInfo : null;
         nextLine.title = hi ? `${hi.badge ? hi.badge + " left" : "Part way"} (${hi.move.name}) to finish ${n} — ${p.c.P.describe(hi.move.name)}` : words;
         const halfHtml = hi ? `<span class="k">Part way</span>${hi.badge ? `<span class="cd-pill"><bdi>${hi.badge}</bdi> left</span>` : ""}<b><bdi>${hi.move.name}</bdi></b><span class="w" dir="auto">${hi.move.isRotation ? "whole cube · " : ""}to finish <bdi>${n}</bdi></span><span class="n"><bdi>${p.index + 1} / ${p.length}</bdi></span>` : `<span class="k">Part way</span><span class="w" dir="auto">Finish: <b><bdi>${n}</bdi></b> ${words}</span>`;
-        const nextK = mv && mv.isRotation ? '<span class="k rot">Whole cube</span>' : '<span class="k">Next</span>';
+        const nextK = mv && mv.isRotation ? '<span class="k rot">Whole cube</span>' : '<span class="k">Next:</span>';
         const nameHtml = p.c.P.duo ? "" : `<b><bdi>${n}</bdi></b>`;
         nextLine.innerHTML = p.offPath ? "Off the sequence." : p.half ? halfHtml : end ? `All ${plural(p.length, "move")} done.` : `${nextK}${nameHtml}<span class="w" dir="auto">${words}</span><span class="n"><bdi>${p.index + 1} / ${p.length}</bdi></span>`;
         let si = SPEEDS.indexOf(settings.speed);
@@ -20622,7 +20627,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
       const row = el("div", { class: "pad-group" }, el("span", {}, label));
       for (const b of bases.split(" ")) {
         const name = () => P4.tower && b.endsWith("2") ? b : b + padMod;
-        const attrs = { type: "button", title: P4.describe(name()), onclick: () => userMove(name()) };
+        const attrs = { type: "button", title: P4.describe(name()), "aria-label": P4.describe(name()), onclick: () => userMove(name()) };
         if (/^[UDLRFB]$/.test(b)) attrs["data-face"] = b;
         if (P4.duo) {
           const show = () => {
@@ -20639,6 +20644,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
           attrs.onblur = hide;
         }
         const btn = el("button", attrs, b);
+        btn.dataset.base = b;
         if (P4.duo && P4.shortLabel) btn.append(el("span", { class: "pad-sub" }, P4.shortLabel(b)));
         row.append(btn);
       }
@@ -20703,6 +20709,12 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
       if (!b) return;
       padMod = b.dataset.mod;
       $("pad").dataset.mod = padMod;
+      for (const btn of $("pad").querySelectorAll("button[data-base]")) {
+        const base = btn.dataset.base;
+        const nm = main.P.tower && base.endsWith("2") ? base : base + padMod;
+        btn.title = main.P.describe(nm);
+        btn.setAttribute("aria-label", main.P.describe(nm));
+      }
       for (const x of $("padMod").children) x.setAttribute("aria-pressed", String(x === b));
     });
     renderPad();

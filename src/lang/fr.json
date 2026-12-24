@@ -223,6 +223,7 @@
  "1 turn left to finish {0}": "Encore 1 mouvement pour finir {0}",
  "Whole cube · {n} left": "Cube entier · reste {n}",
  "Next": "Suivant",
+ "Next:": "Suivant :",
  "Off the sequence.": "Hors de la séquence.",
  "All {0} done.": "Tout est fait ({0}).",
  "Fewest moves": "Minimum de coups",
