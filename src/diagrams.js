@@ -30,7 +30,7 @@ function towerNet(label) {
   }
   return s + '</svg>';
 }
-// The Pyraminx Duo: a 2x2 grid of big triangles (faces F R / L D). Each face is tiled
+// The Pyramorphix: a 2x2 grid of big triangles (faces F R / L D). Each face is tiled
 // like the real puzzle: segments joining the edge midpoints split it into 4 congruent
 // triangles — a corner triangle at each vertex and the inverted central triangle.
 // data-i follows the model order: per face the 3 corners counter-clockwise from

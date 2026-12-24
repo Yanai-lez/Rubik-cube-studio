@@ -203,7 +203,7 @@ function repair(f, labs, means, validate, pinned) {
 
 /**
  * Read one face live: the nearest known colour for each cell, and how sure that is (0 unsure … 1 sure).
- * `only` optionally restricts the answer to those colour indices (e.g. the Pyraminx Duo's
+ * `only` optionally restricts the answer to those colour indices (e.g. the Pyramorphix's
  * standard four, [1, 2, 3, 5]); the default considers all six, as before.
  */
 export function readCells(labs, means = PROTOS, only = null) {
@@ -262,7 +262,7 @@ export const SCAN_STEPS = [
 ];
 
 /**
- * The four views of a Pyraminx Duo scan. Faces are DUO's F, R, L, D numbered 0..3, but the
+ * The four views of a Pyramorphix scan. Faces are DUO's F, R, L, D numbered 0..3, but the
  * scan visits them front, left, right, base — the same "turn to your left, so the side that
  * was on your left comes round to the camera" convention as SCAN_STEPS, a third of a turn at
  * a time with the apex corner kept pointing up. The last step tips that apex away from the
@@ -272,7 +272,7 @@ export const SCAN_STEPS = [
  * steps just name that face F, and classifyDuo/validate accept any colour scheme.
  */
 export const SCAN_STEPS_DUO = [
-  { face: 0, upCorner: 'U', say: 'Hold the Pyraminx Duo with one triangular face to the camera and one corner pointing straight up.', turn: null },
+  { face: 0, upCorner: 'U', say: 'Hold the Pyramorphix, in pyramid shape, with one triangular face to the camera and one corner pointing straight up.', turn: null },
   { face: 2, upCorner: 'U', say: 'Turn the whole puzzle to your left by a third of a turn, so the side that was on your left now faces the camera. Keep the same corner pointing up.', turn: 'y' },
   { face: 1, upCorner: 'U', say: 'Turn the whole puzzle to your left by another third of a turn, so the last side face now faces the camera. Keep the same corner pointing up.', turn: 'y' },
   { face: 3, upCorner: 'L', say: 'Tip the top corner away from the camera until the underside faces the camera. The corner that was at the back should now point straight up.', turn: 'tip' },
@@ -397,7 +397,7 @@ export function classifyTower(rgbs, validate, means = PROTOS) {
 }
 
 /**
- * The Pyraminx Duo's colours: four colours with 4 stickers each, but which four depends on
+ * The Pyramorphix's colours: four colours with 4 stickers each, but which four depends on
  * the puzzle's colour scheme (the standard one is green/red/blue/yellow), so try every
  * choice of four of the six colours and keep the assignment that fits what was seen best,
  * preferring one validate() accepts as a real Duo position. `rgbs` is in facelet order

@@ -746,7 +746,7 @@ const PAD_GROUPS = {
   5: [['Faces', 'U D L R F B'], ['Wide', 'Uw Dw Lw Rw Fw Bw'], ['Inner', '2U 2D 2L 2R 2F 2B'], ['Deep', '3Uw 3Dw 3Lw 3Rw 3Fw 3Bw'], ['Slices', 'M E S'], ['Rotate', 'x y z']],
   6: [['Faces', 'U D L R F B'], ['Wide', 'Uw Dw Lw Rw Fw Bw'], ['Inner', '2U 2D 2L 2R 2F 2B'], ['Deep', '3Uw 3Dw 3Lw 3Rw 3Fw 3Bw'], ['Slices', 'M E S'], ['Rotate', 'x y z']],
   [TOWER_N]: [['Ends', 'U D'], ['Inner', '2U 2D'], ['Two layers', 'Uw Dw'], ['Sides', 'R L F B'], ['Rotate', 'y x2 z2']],
-  [DUO_N]: [['Corners', 'U L R B']],
+  [DUO_N]: [['Sections', 'R L U D F B']],
 };
 const QUICK_SEQS = {
   2: [['Sexy', "R U R' U'"], ['Sune', "R U R' U R U2 R'"], ['T-Perm', "R U R' U' R' F R2 U' R' U' R U R' F'"]],
@@ -755,7 +755,7 @@ const QUICK_SEQS = {
   5: [['Sexy', "R U R' U'"], ['Checker', 'R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2']],
   6: [['Sexy', "R U R' U'"], ['Checker', 'R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2']],
   [TOWER_N]: [['Checker', 'R2 F2 U2 D2 R2 F2'], ['Shape-shift', "R Uw F' Dw"], ['Sexy', "R Uw R' Uw'"]],
-  [DUO_N]: [['Corner cycle', "U L U' L'"], ['Twist two', "U L' U' L"]],
+  [DUO_N]: [['Sexy', "R U R' U'"], ['Checker', 'R2 U2 F2']],
 };
 function renderPad() {
   const P = main.P, pad = $('pad');
@@ -764,7 +764,7 @@ function renderPad() {
   for (const [label, bases] of PAD_GROUPS[P.N]) {
     const row = el('div', { class: 'pad-group' }, el('span', {}, label));
     for (const b of bases.split(' ')) {
-      const attrs = { type: 'button', title: P.describe(b).replace(/, clockwise$/, ''), onclick: () => userMove(P.duo ? b + (padMod === '2' ? "'" : padMod) : P.tower && b.endsWith('2') ? b : b + padMod) };
+      const attrs = { type: 'button', title: P.describe(b).replace(/, clockwise$/, ''), onclick: () => userMove(P.tower && b.endsWith('2') ? b : b + padMod) };
       if (/^[UDLRFB]$/.test(b)) attrs['data-face'] = b;
       row.append(el('button', attrs, b));
     }
@@ -864,7 +864,7 @@ const METHOD_NOTES = {
   5: { fewest: 'Reduction: solve the centres, pair up the edges, then finish it like a 3\u00d73. It takes a few hundred turns.' },
   6: { fewest: 'Reduction: solve the centres, pair up the edges, then finish it like a 3\u00d73. It takes a few hundred turns.' },
   [TOWER_N]: { fewest: 'Restores the tower shape first, then solves it. The first time takes a few seconds.' },
-  [DUO_N]: { fewest: 'The shortest possible route. The Pyraminx Duo has only 324 positions, so no position needs more than 4 turns.' },
+  [DUO_N]: { fewest: 'The shortest possible route. The Pyramorphix has 136,080 positions, and no position needs more than 9 turns.' },
 };
 const STAGE_COLORS = ['#4b68ff', '#10b15a', '#ff8412', '#e2223a', '#8b5cf6', '#06b6d4', '#eab308', '#ec4899'];
 const methodOf = () => (main.P.N >= 5 ? 'fewest' : main.P.N === 2 ? (settings.method2 === 'layers' ? 'layers' : 'fewest') : settings.method === 'layers' ? 'fewest' : settings.method);
@@ -1245,7 +1245,7 @@ function renderSetup() {
   const P = main.P, S = P.S, v = P.validate(draft, COLOR_NAMES);
   if (+editSvg.dataset.n !== P.N) { $('editNet').innerHTML = netSVG({ n: P.N, label: 'Unfolded cube map. Click a sticker to paint it.' }); editSvg = $('editNet').firstElementChild; }
   $('setupNote').textContent = P.duo
-    ? 'Copy your Pyraminx Duo: pick a colour, then click stickers on the 3D model or on the map. Hold it with one corner pointing up and one face to the front.'
+    ? 'Copy your Pyramorphix: first turn it back into a pyramid shape. Then pick a colour and click stickers on the 3D model or on the map, holding it with one corner pointing up and one face to the front.'
     : P.tower
     ? 'First bring your tower back to its normal rectangular shape. Then copy it: pick a color, then click stickers on the 3D model or on the map. Hold it standing, any side to the front.'
     : P.N === 3
@@ -1278,7 +1278,7 @@ function commitDraft() {
   scrambleText = '';
   if (main.P.tower) {
     const state = main.P.fromFacelets(draft);
-    if (!state) { toast(main.P.duo ? 'That painting is not a real Pyraminx Duo position.' : 'That painting is not a real tower position.'); return false; }
+    if (!state) { toast(main.P.duo ? 'That painting is not a real Pyramorphix position.' : 'That painting is not a real tower position.'); return false; }
     setCube(main, state, null, 'set');
   } else setCube(main, draft, null, 'set');
   draftDirty = false;

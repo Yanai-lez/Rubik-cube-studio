@@ -1,44 +1,28 @@
-// pyraminx-duo.js — the Pyraminx Duo: a tetrahedron with 4 corner pieces (3 colours each)
-// and 4 triangular face-centre pieces (1 colour each), 16 stickers in all. There are no
-// edges and no tips. A move twists one corner in place; the centres of the 3 faces meeting
-// at that corner cycle with it, and everything else stays put. Corners never change vertex.
+// pyraminx-duo.js — the Pyramorphix (the slot was first built as a Pyraminx Duo;
+// Yanai's puzzle, from his photos, is a Pyramorphix: Jaap's pyramorf.htm).
 //
-// Notation (the usual Pyraminx vertex letters): U = top corner, L = front-left,
-// R = front-right, B = back. A plain letter is a third of a turn clockwise looking
-// straight at that corner from outside; a prime (U') is counter-clockwise. There are no
-// half turns: U2 is the same as U', and parseAlg normalises it to U'.
+// A regular tetrahedron, each face divided into 4 smaller triangles. Inside it is
+// a 2x2x2 mechanism: 8 pieces at the 8 cube-corner slots. One tetrad forms the
+// tetrahedron vertices (3 colours each), the other tetrad is flat (1 colour each,
+// the central triangle of a face). A move is a quarter/half turn of one section —
+// the half of the puzzle on one side of a plane through the centre, around an axis
+// through opposite edge midpoints (the cube's x/y/z axes). Quarter turns change
+// the shape (the flat star in Yanai's photo); the puzzle can stay out of the
+// tetrahedron shape. 136,080 positions, at most 9 turns (half turn = one move).
 //
-// State: the 16 facelet colours directly (Uint8Array(16)), so STATE_SIZE === SIZE and
-// facelets(state) is the state itself. Faces in order F, R, L, D (front, right, left,
-// bottom), 4 stickers each: the 3 corner stickers in counter-clockwise order as the face
-// is looked at from outside, then the centre.
+// State (24 bytes): perm[8] = piece id in each slot, ori[8] = orientation index
+// (one of the 24 cube rotations) of the piece in each slot, then 8 zero bytes so
+// the length differs from the 16 facelets. Facelets (16) exist only in the
+// tetrahedron shape: faces F, R, L, D, 4 stickers each — 3 corners CCW from
+// outside, then the centre — as before, so painting/scan/net are unchanged.
 //
-//   face F (front,  green 2):  [0]=U  [1]=L  [2]=R  [3]=centre   (opposite corner B)
-//   face R (right,  red   1):  [4]=U  [5]=R  [6]=B  [7]=centre   (opposite corner L)
-//   face L (left,   blue  5):  [8]=U  [9]=B [10]=L [11]=centre   (opposite corner R)
-//   face D (bottom, yellow 3): [12]=L [13]=B [14]=R [15]=centre  (opposite corner U)
-//
-// Colours are the app's indices (0 white, 1 red, 2 green, 3 yellow, 4 orange, 5 blue);
-// the Duo uses green/red/blue/yellow (2/1/5/3), the usual Pyraminx scheme, and never
-// white or orange. Paintings in any other colour scheme (any 4 of the 6 colours, in any
-// arrangement, mirrored included) are accepted as-is: validate/fromFacelets keep the
-// painted colours, isSolved only asks for one colour per face, and solve() recolours
-// internally. autoFix() returns the same position recoloured into the standard scheme.
-//
-// The whole puzzle has only 324 positions (3^4 corner twists x 4! centre permutations,
-// divided by 2 for centre parity and by 3 because the centre permutation fixes the total
-// corner twist mod 3), and every position is at most 4 moves from solved. (933,120 is
-// the regular Pyraminx without tips, not the Duo.) solve() is therefore a breadth-first
-// table built once at load: exact, optimal, instant.
-//
-// Interface mirrors TOWER in tower-puzzle.js as far as it makes sense. Differences app
-// integration must know about are listed at the DUO export at the bottom.
+// Colours: green/red/blue/yellow (2/1/5/3) solved; any scheme accepted in painting.
 
 const SIZE = 16;
-const STATE_SIZE = 16;
+const STATE_SIZE = 24;
 
-// ---------- geometry: a regular tetrahedron, one vertex up, front face towards +z ----------
-const RADIUS = (2 * Math.SQRT2) / 3; // base vertices sit at y = -1/3, this far from the axis
+// ---------- geometry ----------
+const RADIUS = (2 * Math.SQRT2) / 3;
 const VERTEX_POS = {
   U: [0, 1, 0],
   L: [-RADIUS * Math.sin(Math.PI / 3), -1 / 3, RADIUS * Math.cos(Math.PI / 3)],
@@ -46,9 +30,6 @@ const VERTEX_POS = {
   B: [0, -1 / 3, -RADIUS],
 };
 const CORNERS = ['U', 'L', 'R', 'B'];
-const CORNER_WORD = { U: 'Top corner', L: 'Front-left corner', R: 'Front-right corner', B: 'Back corner' };
-// Vertices of each face counter-clockwise as seen from outside; `opposite` is the corner
-// the face does not touch, so the outward normal is -VERTEX_POS[opposite].
 const FACE_DEFS = [
   { name: 'F', word: 'Front', colour: 2, vertices: ['U', 'L', 'R'], opposite: 'B' },
   { name: 'R', word: 'Right', colour: 1, vertices: ['U', 'R', 'B'], opposite: 'L' },
@@ -56,99 +37,84 @@ const FACE_DEFS = [
   { name: 'D', word: 'Bottom', colour: 3, vertices: ['L', 'B', 'R'], opposite: 'U' },
 ];
 const FACES = FACE_DEFS.map((f) => f.name);
-const FACE_COLOURS = FACE_DEFS.map((f) => f.colour); // [2, 1, 5, 3]
+const FACE_COLOURS = FACE_DEFS.map((f) => f.colour);
 const FACE_START = [0, 4, 8, 12];
-// A triangular face has no rows/columns; 2x2 is the least-wrong rectangle for code that
-// insists on one, with slots in reading order [corner, corner, corner, centre]. A real
-// triangular net needs its own drawing code (see the gaps note at the bottom).
 const FACE_SHAPE = FACE_DEFS.map(() => ({ rows: 2, cols: 2, triangular: true }));
 const CENTRES = [3, 7, 11, 15];
-
 const centreSlot = (face) => face * 4 + 3;
 function cornerSlot(corner, face) {
   const k = FACE_DEFS[face].vertices.indexOf(corner);
   return k < 0 ? -1 : face * 4 + k;
 }
-// Corner sticker slots per corner, in face order F, R, L, D (skipping the opposite face).
 const CORNER_FACELETS = {};
-for (const c of CORNERS) {
-  CORNER_FACELETS[c] = [0, 1, 2, 3].map((f) => cornerSlot(c, f)).filter((i) => i >= 0);
-}
+for (const c of CORNERS) CORNER_FACELETS[c] = [0, 1, 2, 3].map((f) => cornerSlot(c, f)).filter((i) => i >= 0);
 
 const FACELETS = [];
 FACE_DEFS.forEach((fd, face) => {
   const n = VERTEX_POS[fd.opposite].map((v) => -v);
   fd.vertices.forEach((corner, k) => {
-    FACELETS.push({
-      face, corner, centre: false, r: (k / 2) | 0, c: k % 2,
-      p: [...VERTEX_POS[corner]], n: [...n],
-    });
+    FACELETS.push({ face, corner, centre: false, r: (k / 2) | 0, c: k % 2, p: [...VERTEX_POS[corner]], n: [...n] });
   });
-  FACELETS.push({
-    face, corner: null, centre: true, r: 1, c: 1,
-    p: n.map((v) => v / 3), n: [...n], // face centroid direction
-  });
+  FACELETS.push({ face, corner: null, centre: true, r: 1, c: 1, p: n.map((v) => v / 3), n: [...n] });
 });
 
-// 8 pieces: ids 0..3 corners (U, L, R, B), ids 4..7 centres (faces F, R, L, D).
+// Cube coordinates of the 8 slots. Corner tetrad (product +1) = tetrahedron
+// vertices; flat tetrad (product -1) = face centres, cube coord = -opposite corner.
+const CORNER_CUBE = { U: [1, 1, 1], L: [-1, -1, 1], R: [1, -1, -1], B: [-1, 1, -1] };
+const SLOT_CUBE = [
+  ...CORNERS.map((c) => CORNER_CUBE[c]),
+  ...FACE_DEFS.map((fd) => CORNER_CUBE[fd.opposite].map((v) => -v)),
+];
+// Display transform M: cube vector -> display vector. Columns are the images of
+// the cube axes (edge-midpoint directions): m_x=(V_U+V_R)/2 etc.
+const add = (a, b) => a.map((v, i) => v + b[i]);
+const sub = (a, b) => a.map((v, i) => v - b[i]);
+const mul = (a, s) => a.map((v) => v * s);
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const M_COLS = [
+  mul(add(VERTEX_POS.U, VERTEX_POS.R), 0.5),
+  mul(add(VERTEX_POS.U, VERTEX_POS.B), 0.5),
+  mul(add(VERTEX_POS.U, VERTEX_POS.L), 0.5),
+];
+const toDisplay = (v) => add(add(mul(M_COLS[0], v[0]), mul(M_COLS[1], v[1])), mul(M_COLS[2], v[2]));
+// M is a scaled rotation: |m_x| = 1/sqrt(3) (VERTEX_POS are unit vectors).
+const M_SCALE = Math.hypot(...M_COLS[0]);
+
+// 8 pieces: 0..3 corners (U,L,R,B), 4..7 flats (faces F,R,L,D). Home slot = id.
 const PIECES = [
   ...CORNERS.map((corner, id) => ({ id, kind: 'corner', corner, slots: CORNER_FACELETS[corner] })),
   ...FACE_DEFS.map((fd, f) => ({ id: 4 + f, kind: 'centre', face: f, slots: [centreSlot(f)] })),
 ];
+// Stickers of a piece in its home orientation: { facelet (home slot), colour,
+// normalCube } — normalCube is the sticker's outward direction in cube coords:
+// for a corner sticker on face f it is the flat slot cube coord of f; for a flat
+// piece it is its own slot cube coord.
+const PIECE_STICKERS = PIECES.map((piece) => piece.slots.map((slot) => {
+  const fl = FACELETS[slot];
+  return { facelet: slot, colour: FACE_COLOURS[fl.face], normalCube: [...SLOT_CUBE[4 + fl.face]] };
+}));
 
-// ---------- piece solids: deep-cut bodies that fill the tetrahedron ----------
-// Yanai's mid-turn photo shows the real turn: a whole diagonal column of 3 large
-// triangles rotates together, the solid half breaks out of the tetrahedron into a
-// flat star, and only after a third of a turn is it a tetrahedron again. For that
-// to read on screen the piece bodies must fill the whole volume with no void: if
-// the bodies are just the small corner tetrahedra and centre pyramids, the
-// stationary pieces still cover most of the surface mid-turn and the silhouette
-// never breaks — colours just morph over a tetrahedron.
-//
-// So each body is cut by the four real cut planes: the plane through the centre
-// perpendicular to each corner axis, keeping the side that piece is on for that
-// turn (pieceSigns). The moving group of a turn is then exactly one solid side of
-// its cut plane and the stationary group the other, so mid-turn the two halves
-// meet face-to-face with no interpenetration and no black wedge hole, like the
-// physical puzzle in Yanai's photos. (Voronoi bodies filled the volume but swept
-// through the stationary pieces mid-turn, overlapping them.) The stickers are
-// separate: the medial 4-large-triangles tiling of each face.
-const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-/** Which side of a corner turn a piece is on: +1 = rotates with that corner. */
-function pieceSigns(piece) {
-  const distinguished = piece.kind === 'corner' ? piece.corner : FACE_DEFS[piece.face].opposite;
-  const signs = {};
-  for (const c of CORNERS) {
-    signs[c] = c === distinguished
-      ? (piece.kind === 'corner' ? 1 : -1)
-      : (piece.kind === 'corner' ? -1 : 1);
-  }
-  return signs;
-}
-const pieceDirection = (piece) => (piece.kind === 'corner'
-  ? VERTEX_POS[piece.corner]
-  : VERTEX_POS[FACE_DEFS[piece.face].opposite].map((v) => -v));
+// Piece bodies: the tetrahedron cut by the three section planes through the
+// centre (perpendicular to the cube axes). Each piece keeps the side of every
+// plane its slot is on, so the 8 bodies fill the volume exactly with no core
+// cavity, and a section turn rotates one solid half against the other — the
+// cut faces meet face-to-face mid-turn, like Yanai's photos. (Medial bodies —
+// corner tetrahedra + flat pyramids — leave a central octahedron void.)
 function solve3(planes) {
   const [a, b, c] = planes.map((pl) => pl.n);
   const det = dot3(a, cross3(b, c));
   if (Math.abs(det) < 1e-12) return null;
   const [da, db, dc] = planes.map((pl) => pl.d);
-  const x = cross3(b, c).map((v) => (v * da) / det);
-  const y = cross3(c, a).map((v) => (v * db) / det);
-  const z = cross3(a, b).map((v) => (v * dc) / det);
-  return [x[0] + y[0] + z[0], x[1] + y[1] + z[1], x[2] + y[2] + z[2]];
+  const x = mul(cross3(b, c), da / det), y = mul(cross3(c, a), db / det), z = mul(cross3(a, b), dc / det);
+  return add(add(x, y), z);
 }
-/** Convex solid of one piece: { vertices, faces } with faces as index polygons wound
- *  counter-clockwise seen from outside. Vertices are in the unit tetrahedron above.
- *  Outer faces carry their tetrahedron face index; inner faces have face: null. */
 function pieceSolid(piece) {
-  const signs = pieceSigns(piece);
+  const cube = SLOT_CUBE[piece.id];
   const planes = [
-    // tetrahedron faces: -VERTEX_POS[opposite] . p <= 1/3
     ...FACE_DEFS.map((fd, f) => ({ n: VERTEX_POS[fd.opposite].map((v) => -v), d: 1 / 3, face: f })),
-    // real cut planes through the centre: signs[c] * VERTEX_POS[c] . p >= 0
-    ...CORNERS.map((c) => ({ n: VERTEX_POS[c].map((v) => -signs[c] * v), d: 0, cut: c })),
+    // section planes: cube[a] * (p . m_a) >= 0  <=>  (-cube[a] * m_a) . p <= 0
+    ...[0, 1, 2].map((a) => ({ n: mul(M_COLS[a], -cube[a]), d: 0, cut: a })),
   ];
   const vertices = [];
   for (let i = 0; i < planes.length; i++) for (let j = i + 1; j < planes.length; j++) for (let k = j + 1; k < planes.length; k++) {
@@ -160,25 +126,21 @@ function pieceSolid(piece) {
   for (const pl of planes) {
     const idx = vertices.map((pt, i) => i).filter((i) => Math.abs(dot3(pl.n, vertices[i]) - pl.d) < 1e-9);
     if (idx.length < 3) continue;
-    const centroid = idx.reduce((a, i) => a.map((v, ax) => v + vertices[i][ax] / idx.length), [0, 0, 0]);
+    const centroid = mul(idx.reduce((a, i) => add(a, vertices[i]), [0, 0, 0]), 1 / idx.length);
     const ref = Math.abs(pl.n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
     let u = cross3(ref, pl.n);
-    const ul = Math.hypot(...u);
-    u = u.map((v) => v / ul);
-    const vv = cross3(pl.n, u); // u x vv = pl.n (outward)
+    u = mul(u, 1 / Math.hypot(...u));
+    const vv = cross3(pl.n, u);
     idx.sort((a, b) => {
-      const pa = vertices[a].map((v, ax) => v - centroid[ax]);
-      const pb = vertices[b].map((v, ax) => v - centroid[ax]);
+      const pa = sub(vertices[a], centroid), pb = sub(vertices[b], centroid);
       return Math.atan2(dot3(pa, vv), dot3(pa, u)) - Math.atan2(dot3(pb, vv), dot3(pb, u));
     });
     faces.push({ polygon: idx, face: pl.face ?? null, cut: pl.cut ?? null });
   }
-  return { vertices, faces, signs };
+  return { vertices, faces };
 }
-const PIECE_SOLIDS = PIECES.map((piece) => pieceSolid(piece));
-/** Sticker polygon of a facelet on its face (3D points): the medial tiling of the
- *  face — a large triangle at each corner and the inverted central triangle, as on
- *  the physical puzzle. Independent of the body underneath. */
+const PIECE_SOLIDS = PIECES.map(pieceSolid);
+const PIECE_CENTROID = PIECE_SOLIDS.map((s) => mul(s.vertices.reduce(add, [0, 0, 0]), 1 / s.vertices.length));
 const midpoint = (a, b) => a.map((v, i) => (v + b[i]) / 2);
 const FACELET_POLYGONS = FACELETS.map((fl) => {
   const vs = FACE_DEFS[fl.face].vertices.map((c) => VERTEX_POS[c]);
@@ -187,99 +149,183 @@ const FACELET_POLYGONS = FACELETS.map((fl) => {
   const k = FACE_DEFS[fl.face].vertices.indexOf(fl.corner);
   return [[...vs[k]], [...mids[k]], [...mids[(k + 2) % 3]]];
 });
-/** Drag release: snap angle (radians about a corner axis) to 0 or one third-turn.
- *  Returns { q: -1|0|1, to: target angle }. A small drag falls back, never sticks
- *  mid-turn. */
-function dragSnap(angle) {
-  const step = (2 * Math.PI) / 3;
-  const q = Math.abs(angle) < 0.32 ? 0 : Math.sign(angle);
-  return { q, to: q * step };
+
+// ---------- the 24 cube rotations (orientation of a piece) ----------
+// A rotation is [col0, col1, col2]: images of the cube basis vectors.
+const ROTATIONS24 = [];
+for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) if (b !== a) {
+  const c = 3 - a - b;
+  for (const sa of [1, -1]) for (const sb of [1, -1]) {
+    const cols = [];
+    cols[a] = [0, 0, 0]; cols[a][0] = 0; // placeholder, filled below
+    const img = (axis, sign) => { const v = [0, 0, 0]; v[axis] = sign; return v; };
+    const col0 = img(a, sa), col1 = img(b, sb);
+    const col2 = cross3(col0, col1); // det +1; col2 is ±e_c automatically
+    if (Math.abs(col2[c]) !== 1) continue;
+    ROTATIONS24.push([col0, col1, col2]);
+  }
+}
+const rotKey = (r) => r.flat().join(',');
+const ROT_INDEX = new Map(ROTATIONS24.map((r, i) => [rotKey(r), i]));
+const IDENTITY = ROT_INDEX.get(rotKey([[1, 0, 0], [0, 1, 0], [0, 0, 1]]));
+const applyRot = (r, v) => add(add(mul(r[0], v[0]), mul(r[1], v[1])), mul(r[2], v[2]));
+const composeRot = (r, s) => s.map((col) => applyRot(r, col)); // r after s
+const composeIdx = (a, b) => ROT_INDEX.get(rotKey(composeRot(ROTATIONS24[a], ROTATIONS24[b])));
+/** Rotation about cube axis `axis` by `quarter` quarter-turns (right-hand rule). */
+function axisRotation(axis, quarter) {
+  const q = ((quarter % 4) + 4) % 4;
+  const cols = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  const rotVec = (v) => {
+    let out = [...v];
+    for (let i = 0; i < q; i++) {
+      const [x, y, z] = out;
+      out = axis === 0 ? [x, -z, y] : axis === 1 ? [z, y, -x] : [-y, x, z];
+    }
+    return out;
+  };
+  return ROT_INDEX.get(rotKey(cols.map(rotVec)));
 }
 
-// ---------- moves, derived by rotating face normals about the corner axis ----------
-function rotateAbout(v, axis, angle) {
-  const cos = Math.cos(angle), sin = Math.sin(angle);
-  const dot = v[0] * axis[0] + v[1] * axis[1] + v[2] * axis[2];
-  const cross = [
-    axis[1] * v[2] - axis[2] * v[1],
-    axis[2] * v[0] - axis[0] * v[2],
-    axis[0] * v[1] - axis[1] * v[0],
-  ];
-  return v.map((x, i) => x * cos + cross[i] * sin + axis[i] * dot * (1 - cos));
-}
-const faceNormal = (f) => VERTEX_POS[FACE_DEFS[f].opposite].map((v) => -v);
-function faceWithNormal(n) {
-  let best = -1, bestDot = -Infinity;
-  for (let f = 0; f < 4; f++) {
-    const m = faceNormal(f);
-    const d = n[0] * m[0] + n[1] * m[1] + n[2] * m[2];
-    if (d > bestDot) { bestDot = d; best = f; }
-  }
-  return best;
-}
-const compose = (a, b) => { // permutation a then b; new[dest[i]] = old[i], as in cube.js
-  const out = new Uint8Array(SIZE);
-  for (let i = 0; i < SIZE; i++) out[i] = b[a[i]];
-  return out;
-};
-/** Facelet permutation of twisting `corner` clockwise (seen from outside that corner). */
-function twistDest(corner) {
-  const dest = new Uint8Array(SIZE).map((_, i) => i);
-  const axis = VERTEX_POS[corner];
-  // Clockwise looking from the corner towards the centre is -120 degrees about the
-  // outward axis (right-hand rule: positive turns counter-clockwise towards the viewer).
-  for (let f = 0; f < 4; f++) {
-    if (FACE_DEFS[f].opposite === corner) continue; // the face opposite the corner stays
-    const g = faceWithNormal(rotateAbout(faceNormal(f), axis, (-2 * Math.PI) / 3));
-    dest[centreSlot(f)] = centreSlot(g); // centres cycle with the corner
-    dest[cornerSlot(corner, f)] = cornerSlot(corner, g); // and so do its own stickers
-  }
-  return dest;
-}
-
-const BASE_NAMES = [...CORNERS]; // ['U', 'L', 'R', 'B']
+// ---------- moves: section turns R L U D F B (cube axes x, y, z) ----------
+const SECTION_DEFS = [
+  { base: 'R', axis: 0, sign: 1, word: 'Right section' },
+  { base: 'L', axis: 0, sign: -1, word: 'Left section' },
+  { base: 'U', axis: 1, sign: 1, word: 'Top section' },
+  { base: 'D', axis: 1, sign: -1, word: 'Bottom section' },
+  { base: 'F', axis: 2, sign: 1, word: 'Front section' },
+  { base: 'B', axis: 2, sign: -1, word: 'Back section' },
+];
+const BASE_NAMES = SECTION_DEFS.map((s) => s.base);
 const MOVES = {};
-for (const corner of CORNERS) {
-  const cw = twistDest(corner);
-  const ccw = compose(cw, cw);
-  // amount counts third-turns clockwise (1 = plain, 2 = prime); there is no amount-3
-  // half turn as on the cube/tower. `angle` is the signed rotation about `axisVector`
-  // (the outward corner direction) for animation; axis/layers are cube concepts and
-  // deliberately null/empty here.
-  MOVES[corner] = {
-    name: corner, base: corner, amount: 1, corner, cornerIndex: CORNERS.indexOf(corner),
-    axis: null, axisVector: [...VERTEX_POS[corner]], angle: (-2 * Math.PI) / 3,
-    layers: [], turns: 1, dest: cw, isRotation: false,
-  };
-  MOVES[corner + "'"] = {
-    name: corner + "'", base: corner, amount: 2, corner, cornerIndex: CORNERS.indexOf(corner),
-    axis: null, axisVector: [...VERTEX_POS[corner]], angle: (2 * Math.PI) / 3,
-    layers: [], turns: -1, dest: ccw, isRotation: false,
-  };
+for (const sd of SECTION_DEFS) {
+  for (const amount of [1, 2, 3]) {
+    const name = sd.base + (amount === 2 ? '2' : amount === 3 ? "'" : '');
+    // Clockwise looking from outside the section (from sign*axis): rotation about
+    // +axis by -sign*amount quarter-turns.
+    const quarter = -sd.sign * amount;
+    MOVES[name] = {
+      name, base: sd.base, amount, axis: sd.axis, sign: sd.sign,
+      axisVector: mul(M_COLS[sd.axis], sd.sign / M_SCALE), // unit display axis, outward
+      angle: (quarter * Math.PI) / 2 * sd.sign, // signed angle about axisVector
+      layers: [], turns: amount === 2 ? 2 : amount, isRotation: false,
+      rotIdx: axisRotation(sd.axis, quarter),
+    };
+  }
 }
+function describe(name) {
+  const m = MOVES[name];
+  if (!m) return '';
+  const word = SECTION_DEFS.find((s) => s.base === m.base).word;
+  return `${word}, ${m.amount === 1 ? 'clockwise' : m.amount === 2 ? 'half turn' : 'counter-clockwise'}`;
+}
+for (const m of Object.values(MOVES)) m.words = describe(m.name);
+
+// ---------- state ----------
+const solvedState = () => {
+  const s = new Uint8Array(STATE_SIZE);
+  for (let i = 0; i < 8; i++) { s[i] = i; s[8 + i] = IDENTITY; }
+  return s;
+};
+const isState = (s) => !!s && s.length === STATE_SIZE
+  && new Set([...s.slice(0, 8)]).size === 8 && [...s.slice(0, 8)].every((v) => v < 8)
+  && [...s.slice(8, 16)].every((v) => v < 24);
+const equal = (a, b) => !!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]);
 
 function apply(state, move) {
   const m = typeof move === 'string' ? MOVES[move] : move;
-  if (!m || !m.dest) throw new Error(`Unknown Pyraminx Duo move: ${move}`);
-  const out = new Uint8Array(SIZE);
-  for (let i = 0; i < SIZE; i++) out[m.dest[i]] = state[i];
+  if (!m || m.rotIdx == null) throw new Error(`Unknown Pyramorphix move: ${move}`);
+  const out = Uint8Array.from(state);
+  const rot = ROTATIONS24[m.rotIdx];
+  for (let slot = 0; slot < 8; slot++) {
+    if (SLOT_CUBE[slot][m.axis] !== m.sign) continue;
+    const destCube = applyRot(rot, SLOT_CUBE[slot]);
+    const dest = SLOT_CUBE.findIndex((c) => c[0] === destCube[0] && c[1] === destCube[1] && c[2] === destCube[2]);
+    out[dest] = state[slot];
+    out[8 + dest] = composeIdx(m.rotIdx, state[8 + slot]);
+  }
   return out;
 }
 const applyAll = (state, names) => names.reduce((s, n) => apply(s, n), Uint8Array.from(state));
-const equal = (a, b) => !!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]);
-const solvedState = () => Uint8Array.from(FACELETS, (fl) => FACE_COLOURS[fl.face]);
-function isSolved(state) {
-  if (!state || state.length !== SIZE) return false;
-  return FACE_DEFS.every((_, f) => [0, 1, 2, 3].every((k) => state[f * 4 + k] === state[f * 4]));
-}
-/** Every real move is always legal: nothing ever locks on a Duo. */
 const isLegal = (state, name) => !!MOVES[name];
-/** Piece ids a move carries: the corner itself plus the 3 centres around it. */
+/** Piece ids a move carries in this state: the 4 pieces in the section. */
 function movePieces(state, name) {
   const m = MOVES[name];
-  if (!m) return [];
-  const centres = FACE_DEFS.map((fd, f) => (fd.opposite === m.corner ? -1 : 4 + f)).filter((i) => i >= 0);
-  return [m.cornerIndex, ...centres];
+  if (!m || !isState(state)) return [];
+  const ids = [];
+  for (let slot = 0; slot < 8; slot++) if (SLOT_CUBE[slot][m.axis] === m.sign) ids.push(state[slot]);
+  return ids;
+}
+
+/** In the tetrahedron shape: corner pieces at vertex slots aligned with the slot,
+ *  flat pieces at face slots with their sticker facing out. */
+function isInShape(state) {
+  if (!isState(state)) return false;
+  const dual = state[0] >= 4; // flat pieces at the vertices: the dual tetrahedron
+  for (let slot = 0; slot < 8; slot++) {
+    const piece = state[slot];
+    if (((piece < 4) === (slot < 4)) === dual) return false; // tetrads must not mix
+    const rot = ROTATIONS24[state[8 + slot]];
+    // The piece's home direction (vertex dir for corners, sticker normal for
+    // flats — both are the home slot cube coord) must point along the slot.
+    const dir = applyRot(rot, SLOT_CUBE[piece]);
+    if (dir[0] !== SLOT_CUBE[slot][0] || dir[1] !== SLOT_CUBE[slot][1] || dir[2] !== SLOT_CUBE[slot][2]) return false;
+  }
+  return true;
+}
+const outsideCount = (state) => (isInShape(state) ? 0 : 1);
+
+/** The 16 facelet colours when in tetrahedron shape, else null. */
+function facelets(state) {
+  if (!isInShape(state) || state[0] >= 4) return null; // dual shape has no F/R/L/D facelets
+  const out = new Uint8Array(SIZE).fill(6);
+  for (let slot = 0; slot < 8; slot++) {
+    const piece = state[slot], rot = ROTATIONS24[state[8 + slot]];
+    for (const st of PIECE_STICKERS[piece]) {
+      const nCube = applyRot(rot, st.normalCube);
+      const face = SLOT_CUBE.findIndex((c, i) => i >= 4 && c[0] === nCube[0] && c[1] === nCube[1] && c[2] === nCube[2]) - 4;
+      if (face < 0) continue;
+      const idx = piece < 4 ? cornerSlot(CORNERS[slot], face) : centreSlot(face);
+      if (idx >= 0) out[idx] = st.colour;
+    }
+  }
+  return out;
+}
+function isSolved(state) {
+  if (state && state.length === SIZE) // painted facelets
+    return FACE_DEFS.every((_, face) => [0, 1, 2, 3].every((k) => state[face * 4 + k] === state[face * 4]));
+  if (!isInShape(state)) return false;
+  const groups = new Map();
+  for (let slot = 0; slot < 8; slot++) {
+    const piece = state[slot], rot = ROTATIONS24[state[8 + slot]];
+    for (const st of PIECE_STICKERS[piece]) {
+      const n = applyRot(rot, st.normalCube).join(',');
+      if (groups.has(n) && groups.get(n) !== st.colour) return false;
+      groups.set(n, st.colour);
+    }
+  }
+  return groups.size === 4;
+}
+/** Moves back to tetrahedron shape (breadth-first, at most 3 quarter turns). */
+function shapeRestore(state) {
+  if (!isState(state)) return null;
+  if (isInShape(state)) return [];
+  const names = Object.keys(MOVES);
+  let frontier = [{ s: state, path: [] }];
+  const seen = new Set([state.join(',')]);
+  for (let depth = 0; depth < 4; depth++) {
+    const next = [];
+    for (const { s, path } of frontier) {
+      for (const n of names) {
+        if (path.length && MOVES[path[path.length - 1]].axis === MOVES[n].axis) continue;
+        const moved = apply(s, n), k = moved.join(',');
+        if (seen.has(k)) continue;
+        if (isInShape(moved)) return [...path, n];
+        seen.add(k); next.push({ s: moved, path: [...path, n] });
+      }
+    }
+    frontier = next;
+  }
+  return null;
 }
 
 // ---------- notation ----------
@@ -290,7 +336,7 @@ function parseAlg(text) {
   }
   s = s.replace(/[\[\],;:.]/g, ' ');
   const moves = [];
-  const re = /\s*([ULRB])(2'|'2|2|')?/y;
+  const re = /\s*([RLUDFB])(2'|'2|2|')?/y;
   let pos = 0;
   while (pos < s.length) {
     if (/^\s*$/.test(s.slice(pos))) break;
@@ -298,15 +344,14 @@ function parseAlg(text) {
     const m = re.exec(s);
     if (!m) {
       const bad = s.slice(pos).trim().split(/\s+/)[0];
-      return { moves, error: `Can't read "${bad}" on a Pyraminx Duo. Use corner moves like U, L', R, B'.` };
+      return { moves, error: `Can't read "${bad}" on a Pyramorphix. Use section moves like R, U', F2.` };
     }
-    // No half turns on a tetrahedron: U2 is two third-turns, which is U'.
-    moves.push(m[1] + (m[2] ? "'" : ''));
+    moves.push(m[1] + (m[2] && m[2].includes('2') ? '2' : m[2] ? "'" : ''));
     pos = re.lastIndex;
   }
   return { moves, error: null };
 }
-const invertMove = (n) => (n.endsWith("'") ? n.slice(0, -1) : n + "'");
+const invertMove = (n) => (n.endsWith('2') ? n : n.endsWith("'") ? n.slice(0, -1) : n + "'");
 const invert = (names) => names.slice().reverse().map(invertMove);
 function simplify(names) {
   const out = [];
@@ -314,108 +359,193 @@ function simplify(names) {
     const m = MOVES[n], prev = out.length && MOVES[out[out.length - 1]];
     if (prev && prev.base === m.base) {
       out.pop();
-      const amt = (prev.amount + m.amount) % 3; // third-turns, not quarter-turns
-      if (amt) out.push(m.base + (amt === 1 ? '' : "'"));
+      const amt = (prev.amount + m.amount) % 4;
+      if (amt) out.push(m.base + (amt === 2 ? '2' : amt === 3 ? "'" : ''));
     } else out.push(n);
   }
   return out;
 }
-const countMoves = (names) => names.length; // no whole-puzzle rotations in MOVES to exclude
-function describe(name) {
-  const m = MOVES[name];
-  if (!m) return '';
-  return `${CORNER_WORD[m.base]}, ${m.amount === 1 ? 'clockwise' : 'counter-clockwise'}`;
-}
-for (const m of Object.values(MOVES)) m.words = describe(m.name);
+const countMoves = (names) => names.length;
 
-// ---------- breadth-first table over all 324 positions; also the optimal solver ----------
-const keyOf = (state) => state.join(',');
-const TABLE = new Map(); // key -> shortest move list from solved to that state
-{
-  const start = solvedState();
-  TABLE.set(keyOf(start), []);
+// ---------- solver: distance table over canonical positions ----------
+// Canonical form: rotate the whole puzzle so corner piece 0 is home and untwisted;
+// flat pieces count only by where their sticker points (twist about the sticker
+// normal is invisible). That leaves Jaap's 136,080 positions. BFS once from
+// solved over all section moves on canonical representatives, then descent.
+const COMPOSE = ROTATIONS24.map((_, a) => ROTATIONS24.map((__, b) => composeIdx(a, b)));
+const SLOT_OF_CUBE = new Map(SLOT_CUBE.map((c, i) => [c.join(','), i]));
+const ROT_HOME = SLOT_CUBE.map((cube) => ROTATIONS24.map((rot, ori) => {
+  for (let r = 0; r < 24; r++) {
+    const dest = applyRot(ROTATIONS24[r], cube);
+    if (dest[0] === SLOT_CUBE[0][0] && dest[1] === SLOT_CUBE[0][1] && dest[2] === SLOT_CUBE[0][2]
+      && COMPOSE[r][ori] === IDENTITY) return r;
+  }
+  return IDENTITY;
+}));
+const ROT_DEST = ROTATIONS24.map((rot) => SLOT_CUBE.map((cube) => SLOT_OF_CUBE.get(applyRot(rot, cube).join(','))));
+const FLAT_DIR = PIECES.map((p) => ROTATIONS24.map((rot) => SLOT_OF_CUBE.get(applyRot(rot, SLOT_CUBE[p.id]).join(','))));
+// Move tables: dest slot and orientation compose index per move.
+const MOVE_TABLES = Object.values(MOVES).map((m) => {
+  const dest = SLOT_CUBE.map((cube, slot) => (cube[m.axis] === m.sign
+    ? SLOT_OF_CUBE.get(applyRot(ROTATIONS24[m.rotIdx], cube).join(',')) : slot));
+  return { name: m.name, dest, rot: m.rotIdx };
+});
+function canonicalInto(state, out) {
+  const slot0 = state.indexOf(0);
+  const r = ROT_HOME[slot0][state[8 + slot0]];
+  for (let slot = 0; slot < 8; slot++) {
+    const dest = ROT_DEST[r][slot];
+    out[dest] = state[slot];
+    out[8 + dest] = COMPOSE[r][state[8 + slot]];
+  }
+  return out;
+}
+const canonical = (state) => canonicalInto(state, new Uint8Array(STATE_SIZE));
+function keyOfCanonical(c) {
+  let a = 0, b = 0;
+  for (let slot = 0; slot < 8; slot++) {
+    a = a * 8 + c[slot];
+    b = b * 32 + (c[slot] < 4 ? c[8 + slot] : FLAT_DIR[c[slot]][c[8 + slot]]);
+  }
+  return a + ':' + b;
+}
+const keyOf = (state) => keyOfCanonical(canonical(state));
+let DIST = null;
+function buildDist() {
+  DIST = new Map();
+  const start = canonical(solvedState());
+  DIST.set(keyOfCanonical(start), 0);
   let frontier = [start];
-  while (frontier.length) {
+  const moved = new Uint8Array(STATE_SIZE), canon = new Uint8Array(STATE_SIZE);
+  for (let d = 1; frontier.length; d++) {
     const next = [];
-    for (const state of frontier) {
-      const path = TABLE.get(keyOf(state));
-      for (const name of Object.keys(MOVES)) {
-        if (path.length && MOVES[path[path.length - 1]].base === MOVES[name].base) continue;
-        const moved = apply(state, name);
-        const k = keyOf(moved);
-        if (TABLE.has(k)) continue;
-        TABLE.set(k, [...path, name]);
-        next.push(moved);
+    for (const s of frontier) {
+      for (const mt of MOVE_TABLES) {
+        for (let slot = 0; slot < 8; slot++) {
+          const dest = mt.dest[slot];
+          moved[dest] = s[slot];
+          moved[8 + dest] = dest === slot ? s[8 + slot] : COMPOSE[mt.rot][s[8 + slot]];
+        }
+        canonicalInto(moved, canon);
+        const k = keyOfCanonical(canon);
+        if (DIST.has(k)) continue;
+        DIST.set(k, d); next.push(Uint8Array.from(canon));
       }
     }
     frontier = next;
   }
+  return DIST.size;
 }
-const STATE_COUNT = TABLE.size; // 324
-const GOD_NUMBER = Math.max(...[...TABLE.values()].map((p) => p.length)); // 4
+function solve(state) {
+  if (!isState(state)) return null;
+  if (isSolved(state)) return [];
+  if (!DIST) buildDist();
+  let cur = Uint8Array.from(state);
+  let d = DIST.get(keyOf(cur));
+  if (d == null) return null;
+  const out = [];
+  while (d > 0) {
+    let picked = null;
+    for (const n of Object.keys(MOVES)) {
+      const moved = apply(cur, n);
+      if (DIST.get(keyOf(moved)) === d - 1) { picked = n; cur = moved; break; }
+    }
+    if (!picked) return null;
+    out.push(picked); d--;
+  }
+  return isSolved(cur) ? simplify(out) : null;
+}
+const warm = () => { if (!DIST) return buildDist(); return DIST.size; };
+const STATE_COUNT = 136080;
+const GOD_NUMBER = 9;
 
-/** The same position recoloured into the standard scheme, or null if it is not a real
- *  Duo position under any colour scheme. Already-standard positions return null too:
- *  there is nothing to fix. */
-function autoFix(f) {
+// ---------- scrambles ----------
+function randomScramble(len = 12, rng = Math.random) {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const out = [];
+    for (let guard = 0; out.length < len && guard < len * 50; guard++) {
+      const base = BASE_NAMES[Math.floor(rng() * BASE_NAMES.length)];
+      if (out.length && MOVES[out[out.length - 1]].axis === MOVES[base].axis) continue;
+      out.push(base + ['', '2', "'"][Math.floor(rng() * 3)]);
+    }
+    if (out.length < len) continue;
+    if (!isSolved(applyAll(solvedState(), out))) return out;
+  }
+  return ['R'];
+}
+const randomState = (rng = Math.random) => applyAll(solvedState(), randomScramble(16, rng));
+const randomFacelets = (rng = Math.random) => {
+  for (let i = 0; i < 100; i++) { const f = facelets(randomState(rng)); if (f) return f; }
+  return facelets(solvedState());
+};
+
+// ---------- painting ----------
+const paintError = () => null;
+/** Reconstruct a state from 16 painted facelets (tetrahedron shape), or null.
+ *  Colours may be any scheme: pieces are identified by their colour sets, then
+ *  the state is recoloured into the standard scheme internally by matching the
+ *  painted face colours to the standard ones. */
+function stateFromFacelets(f) {
   if (!f || f.length !== SIZE || [...f].some((c) => c > 5)) return null;
-  if (TABLE.has(keyOf(f))) return null;
   const used = [...new Set(f)];
   if (used.length !== 4) return null;
-  // Try every bijection from the painted colours onto the standard four (24 of them).
+  if (new Set(CENTRES.map((i) => f[i])).size !== 4) return null;
+  // Try every colour-scheme bijection painted -> standard; the right one makes
+  // every corner triple a real corner piece. (Centres need not be home.)
   const perms = [];
   const gen = (a, l) => {
     if (l === a.length) { perms.push([...a]); return; }
     for (let i = l; i < a.length; i++) { [a[l], a[i]] = [a[i], a[l]]; gen(a, l + 1); [a[l], a[i]] = [a[i], a[l]]; }
   };
   gen([...FACE_COLOURS], 0);
-  for (const p of perms) {
-    const map = new Map(used.map((c, i) => [c, p[i]]));
+  perms.sort((a, b) => b.filter((c, i) => c === used[i]).length - a.filter((c, i) => c === used[i]).length);
+  for (const perm of perms) {
+    const map = new Map(used.map((c, i) => [c, perm[i]]));
     const g = Uint8Array.from(f, (c) => map.get(c));
-    if (TABLE.has(keyOf(g))) return g;
+    const state = solvedState();
+    let ok = true;
+    for (let face = 0; face < 4 && ok; face++) {
+      const piece = 4 + FACE_COLOURS.indexOf(g[centreSlot(face)]);
+      state[4 + face] = piece;
+      const rot = ROTATIONS24.findIndex((r) => {
+        const d = applyRot(r, SLOT_CUBE[piece]);
+        return d[0] === SLOT_CUBE[4 + face][0] && d[1] === SLOT_CUBE[4 + face][1] && d[2] === SLOT_CUBE[4 + face][2];
+      });
+      if (rot < 0) ok = false; else state[8 + 4 + face] = rot;
+    }
+    for (const corner of CORNERS) {
+      if (!ok) break;
+      const slot = CORNERS.indexOf(corner);
+      const colours = CORNER_FACELETS[corner].map((i) => g[i]);
+      if (new Set(colours).size !== 3) { ok = false; break; }
+      const piece = PIECES.findIndex((pc) => pc.kind === 'corner'
+        && pc.slots.every((sl) => colours.includes(FACE_COLOURS[FACELETS[sl].face])));
+      if (piece < 0) { ok = false; break; }
+      state[slot] = piece;
+      const homeNormals = PIECE_STICKERS[piece].map((st) => st.normalCube);
+      const curNormals = PIECE_STICKERS[piece].map((st) => {
+        const face = CORNER_FACELETS[corner].map((i) => FACELETS[i].face)
+          .find((fc) => g[cornerSlot(corner, fc)] === st.colour);
+        return SLOT_CUBE[4 + face];
+      });
+      const rot = ROTATIONS24.findIndex((r) => homeNormals.every((n, i) => {
+        const d = applyRot(r, n);
+        return d[0] === curNormals[i][0] && d[1] === curNormals[i][1] && d[2] === curNormals[i][2];
+      }));
+      if (rot < 0) ok = false; else state[8 + slot] = rot;
+    }
+    if (!ok || new Set([...state.slice(0, 8)]).size !== 8) continue;
+    const back = facelets(state);
+    if (back && equal(back, g)) return state;
   }
   return null;
 }
-
-/** Optimal solution as a move list ([] if solved, in any colour scheme), or null when
- *  the state is not a reachable Duo position under any colour scheme. */
-function solve(state) {
-  if (!state || state.length !== SIZE) return null;
-  if (isSolved(state)) return [];
-  const standard = TABLE.has(keyOf(state)) ? state : autoFix(state);
-  if (!standard) return null;
-  return simplify(invert(TABLE.get(keyOf(standard))));
-}
-
-// ---------- scrambles ----------
-function randomScramble(len = 10, rng = Math.random) {
-  for (let attempt = 0; attempt < 100; attempt++) {
-    const out = [];
-    for (let guard = 0; out.length < len && guard < len * 50; guard++) {
-      const base = BASE_NAMES[Math.floor(rng() * BASE_NAMES.length)];
-      if (out.length && MOVES[out[out.length - 1]].base === base) continue;
-      out.push(base + (rng() < 0.5 ? '' : "'"));
-    }
-    if (out.length < len) continue;
-    if (!isSolved(applyAll(solvedState(), out))) return out;
-  }
-  return ['U']; // unreachable in practice; never hand back a solved scramble
-}
-const ALL_STATES = [...TABLE.keys()].map((k) => Uint8Array.from(k.split(',').map(Number)));
-/** A uniformly random reachable position (all 324 are equally likely). */
-const randomState = (rng = Math.random) => Uint8Array.from(ALL_STATES[Math.floor(rng() * ALL_STATES.length)]);
-const randomFacelets = (rng = Math.random) => randomState(rng); // state is facelets
-
-// ---------- painting ----------
-/** Any colour anywhere while painting: real Duos come in different schemes, and
- *  validate() is the check that matters. Mirrors the tower. */
-const paintError = () => null;
-
 function validate(f, colorNames = ['white', 'red', 'green', 'yellow', 'orange', 'blue']) {
+  if (isState(f)) return { ok: true, messages: [], counts: [0, 0, 0, 0, 0, 0], blanks: 0 };
   const counts = [0, 0, 0, 0, 0, 0];
   let blanks = 0;
   if (!f || f.length !== SIZE) {
-    return { ok: false, messages: ['A Pyraminx Duo painting needs 16 stickers.'], counts, blanks: SIZE };
+    return { ok: false, messages: ['A Pyramorphix painting needs 16 stickers.'], counts, blanks: SIZE };
   }
   for (const c of f) { if (c > 5) blanks++; else counts[c]++; }
   const messages = [];
@@ -423,45 +553,56 @@ function validate(f, colorNames = ['white', 'red', 'green', 'yellow', 'orange', 
   const used = counts.map((c, k) => [c, k]).filter(([c]) => c > 0);
   if (!blanks && (used.length !== 4 || used.some(([c]) => c !== 4))) {
     const detail = used.map(([c, k]) => `${c} ${colorNames[k]}`).join(', ');
-    messages.push(`A Pyraminx Duo has exactly 4 colours with 4 stickers each; this painting has ${detail}.`);
+    messages.push(`A Pyramorphix has exactly 4 colours with 4 stickers each; this painting has ${detail}.`);
   }
   if (messages.length) return { ok: false, messages, counts, blanks };
-
-  const centreColours = CENTRES.map((i) => f[i]);
-  if (new Set(centreColours).size !== 4) {
+  if (new Set(CENTRES.map((i) => f[i])).size !== 4) {
     messages.push('The four face centres must all be different colours.');
     return { ok: false, messages, counts, blanks };
   }
-  // Each corner piece carries every colour except one, and the four corners miss four
-  // different colours (the colour of the face opposite that corner when solved).
-  const triples = CORNERS.map((c) => CORNER_FACELETS[c].map((i) => f[i]));
-  const badCorner = CORNERS.filter((c, i) => new Set(triples[i]).size !== 3);
-  const tripleSets = new Set(triples.map((t) => [...t].sort().join(',')));
-  if (badCorner.length || tripleSets.size !== 4) {
-    const where = badCorner.length ? ` Corner${badCorner.length > 1 ? 's' : ''} ${badCorner.join(', ')} ${badCorner.length > 1 ? 'have' : 'has'} a repeated colour.` : '';
-    messages.push(`Each corner must show three different colours, and no two corners are the same piece.${where} Check the painting against your Duo.`);
+  const state = stateFromFacelets(f);
+  if (!state) {
+    messages.push('Each corner must show three different colours, and no two corners are the same piece. Check the painting against your Pyramorphix.');
     return { ok: false, messages, counts, blanks };
   }
-  if (!TABLE.has(keyOf(f)) && !autoFix(f)) {
-    messages.push("That arrangement can't be reached by turning a real Pyraminx Duo: two centres are probably swapped, or a corner is twisted the wrong way. Re-check the painting.");
+  if (!solve(state)) {
+    messages.push("That arrangement can't be reached by turning a real Pyramorphix: a corner is probably twisted the wrong way. Re-check the painting.");
   }
   return { ok: messages.length === 0, messages, counts, blanks };
 }
-
-/** The state is the facelets, so this is a copy — or null out of shape, which a Duo
- *  never is. Kept for interface parity with the tower. */
-const facelets = (state) => (state && state.length === SIZE ? Uint8Array.from(state) : null);
-/** A painted position as a state, colours preserved exactly (any scheme), or null when
- *  the painting is not a real Duo position. */
 function fromFacelets(f) {
-  return validate(f).ok ? Uint8Array.from(f) : null;
+  const state = stateFromFacelets(f);
+  if (!state) return null;
+  // Flat pieces may be twisted invisibly; if this completion is unreachable,
+  // twist one flat piece about its sticker normal and try again.
+  if (solve(state)) return state;
+  for (let slot = 4; slot < 8; slot++) {
+    for (let k = 1; k < 3; k++) {
+      const cand = Uint8Array.from(state);
+      const axisCube = SLOT_CUBE[slot];
+      const twistIdx = ROTATIONS24.findIndex((rot) => {
+        const d = applyRot(rot, axisCube);
+        return d[0] === axisCube[0] && d[1] === axisCube[1] && d[2] === axisCube[2]
+          && rotKey(rot) !== rotKey(ROTATIONS24[IDENTITY]);
+      });
+      let idx = IDENTITY;
+      for (let i = 0; i < k; i++) idx = composeIdx(twistIdx, idx);
+      cand[8 + slot] = composeIdx(idx, cand[8 + slot]);
+      if (solve(cand)) return cand;
+    }
+  }
+  return null;
+}
+/** The same painting recoloured into the standard scheme, or null. */
+function autoFix(f) {
+  if (!f || f.length !== SIZE) return null;
+  const state = fromFacelets(f);
+  if (!state) return null;
+  const g = facelets(state);
+  return g && !equal(g, f) ? g : null;
 }
 
-// ---------- whole-puzzle orientations ----------
-// The 12 rotations of a tetrahedron, as facelet permutations (dest, cube.js convention:
-// new[dest[i]] = old[i]). There is no move notation for these — `moves` is empty on
-// purpose, so do not applyAll() them; apply the dest permutation directly. Useful for
-// scanning/painting code that must recognise the puzzle held any way round.
+// ---------- whole-puzzle orientations (facelet permutations, for scanning) ----------
 const ROTATIONS = [];
 {
   const seen = new Set();
@@ -471,14 +612,9 @@ const ROTATIONS = [];
     for (let i = l; i < a.length; i++) { [a[l], a[i]] = [a[i], a[l]]; gen(a, l + 1); [a[l], a[i]] = [a[i], a[l]]; }
   };
   gen([0, 1, 2, 3], 0);
-  const parity = (p) => { // rotations of a tetrahedron are the even vertex permutations
-    let inv = 0;
-    for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) if (p[i] > p[j]) inv++;
-    return inv % 2;
-  };
+  const parity = (p) => { let inv = 0; for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) if (p[i] > p[j]) inv++; return inv % 2; };
   for (const p of perms) {
     if (parity(p)) continue;
-    // p maps corner index -> corner index; a face follows its opposite corner.
     const faceOf = FACE_DEFS.map((fd) => CORNERS.indexOf(fd.opposite));
     const dest = new Uint8Array(SIZE);
     FACELETS.forEach((fl, i) => {
@@ -492,55 +628,56 @@ const ROTATIONS = [];
   }
 }
 
-// ---------- stubs where the tower/cube concepts do not apply ----------
-const isInShape = () => true; // at rest; mid-turn the rotating half leaves the tetrahedron shape
-const shapeRestore = () => [];
-const outsideCount = () => 0;
-const shapeKey = () => 'in-shape';
-const isFixedCentre = () => false; // centres travel; they fix nothing
-/** Dragging needs corner-based hit-testing in the 3D view; the cube's axis/layer/coord
- *  signature cannot express "twist this corner", so this is a stub for integration. */
+// ---------- stubs / display helpers ----------
+const shapeKey = (state) => (isInShape(state) ? 'in-shape' : 'out-of-shape');
+const isFixedCentre = () => false;
 const dragMove = () => null;
 const dragLayers = (axis, layer) => [layer];
 const halfOnly = () => false;
 const turnName = () => null;
-/** Structured view of a state for display code. Not the tower's decode() format:
- *  the Duo state is facelets, so this just groups them by piece. */
+/** Drag release snap for a section turn: angle about the section axis (radians,
+ *  clockwise-from-outside is negative). Returns quarter-turn count q in -2..2
+ *  (positive = clockwise amount) and the target angle. */
+function dragSnap(angle) {
+  const step = Math.PI / 2;
+  const q = Math.abs(angle) < 0.3 ? 0 : Math.max(-2, Math.min(2, Math.round(-angle / step)));
+  return { q, to: -q * step };
+}
+/** Pieces placed for display: id, slot, display centroid, orientation basis
+ *  (columns, display coords), sticker colours. */
 function decode(state) {
-  return PIECES.map((piece) => ({ ...piece, colours: piece.slots.map((i) => state[i]) }));
+  const out = [];
+  for (let slot = 0; slot < 8; slot++) {
+    const piece = state[slot], rot = ROTATIONS24[state[8 + slot]];
+    // Display rotation = M * rot * M^-1; M is a scaled rotation, so basis
+    // columns are toDisplay(rot applied to display basis preimages)... compute
+    // directly: for display basis vector e, cube preimage is M^-1 e; since
+    // M = s * Q with Q orthogonal, M^-1 = Q^T / s and M rot M^-1 = Q rot Q^T.
+    // Q columns are M_COLS / M_SCALE.
+    const Q = M_COLS.map((c) => mul(c, 1 / M_SCALE));
+    const basis = [0, 1, 2].map((i) => {
+      const e = [0, 0, 0]; e[i] = 1;
+      const cubeVec = Q.map((col) => dot3(col, e)); // Q^T e
+      const rotated = applyRot(rot, cubeVec);
+      return add(add(mul(Q[0], rotated[0]), mul(Q[1], rotated[1])), mul(Q[2], rotated[2]));
+    });
+    const centroid = PIECE_CENTROID[piece];
+    const p = add(add(mul(basis[0], centroid[0]), mul(basis[1], centroid[1])), mul(basis[2], centroid[2]));
+    out.push({ id: piece, slot, p, o: basis, colours: PIECE_STICKERS[piece].map((s) => s.colour) });
+  }
+  return out.sort((a, b) => a.id - b.id);
 }
 
 export const DUO = {
-  // N=220 sits next to the tower's 224 in app.js SIZES without colliding with 2..6.
-  // tower:true because the app uses .tower to mean "not a cube"; `duo`/`kind` let
-  // integration tell the Duo apart from the actual tower where behaviour differs.
-  N: 220, tower: true, duo: true, kind: 'pyraminx-duo', label: 'Pyraminx Duo',
+  N: 220, tower: true, duo: true, kind: 'pyramorphix', label: 'Pyramorphix',
   S: 4, SIZE, STATE_SIZE, stateSize: STATE_SIZE, STATE_COUNT, GOD_NUMBER,
   FACES, FACE_COLOURS, FACELETS, FACE_START, FACE_SHAPE, CENTRES, CORNERS, CORNER_FACELETS,
-  VERTEX_POS, PIECE_SOLIDS, FACELET_POLYGONS, pieceSigns, pieceSolid, rotateAbout,
+  VERTEX_POS, PIECE_SOLIDS, FACELET_POLYGONS, PIECE_STICKERS, SLOT_CUBE,
   MOVES, BASE_NAMES, ROTATIONS, PIECES,
-  cornerSlot, centreSlot, compose, decode, dragSnap,
+  cornerSlot, centreSlot, decode, dragSnap,
   dragMove, dragLayers, halfOnly, turnName,
   solvedState, apply, applyAll, equal, isSolved, isInShape, isLegal, movePieces,
   facelets, fromFacelets, shapeKey, outsideCount, shapeRestore,
   parseAlg, invertMove, invert, simplify, countMoves, randomScramble, randomState, randomFacelets,
-  validate, describe, paintError, autoFix, solve, isFixedCentre,
+  validate, describe, paintError, autoFix, solve, warm, isFixedCentre,
 };
-
-// Interface gaps vs TOWER that app integration must handle:
-//  - No '2' moves: MOVES has only U/U'/L/L'/R/R'/B/B'. parseAlg maps U2 -> U', but the
-//    move pad's '2' modifier would send the literal name "U2" (app.js renderPad), which
-//    isLegal() rejects; disable that modifier for the Duo or translate before userMove.
-//  - MOVES entries have axis:null, layers:[] and amount in third-turns (1/2, not the
-//    cube's 1/2/3 quarter-turns). Animation must rotate about axisVector by `angle`
-//    and carry movePieces(); the cube/tower layer animation cannot be reused as-is.
-//  - dragMove/turnName are stubs returning null: dragging must be corner-based.
-//  - FACE_SHAPE is a nominal 2x2 per face; the triangular net (and 3D model, scanning)
-//    needs new drawing code. Slot order per face: 3 corners CCW from outside, centre.
-//  - ROTATIONS entries have moves: [] (no notation exists); apply `dest` directly.
-//  - No toModel()/MODEL_INDEX/faceletAt(): there is no second solver model; solve()
-//    here is the solver. solver-api needs a Duo branch calling DUO.solve().
-//  - State and facelets are the same 16 bytes (STATE_SIZE === SIZE), and a painting in
-//    a non-standard colour scheme stays in that scheme in the state (the tower
-//    recolours into its standard scheme). isSolved/solve handle any scheme, but code
-//    that assumes solved colours are [2,1,5,3] per face must not.

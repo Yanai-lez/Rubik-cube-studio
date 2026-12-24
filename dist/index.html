@@ -933,7 +933,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
           <button type="button" data-size="5" aria-pressed="false" title="Professor cube">5×5</button>
           <button type="button" data-size="6" aria-pressed="false" title="Master cube">6×6</button>
           <button type="button" data-size="224" data-no-i18n dir="ltr" aria-pressed="false" title="Tower cuboid">2×2×4</button>
-          <button type="button" data-size="220" data-no-i18n dir="ltr" aria-pressed="false" title="Pyraminx Duo">Duo</button>
+          <button type="button" data-size="220" data-no-i18n dir="ltr" aria-pressed="false" title="Pyramorphix">Morphix</button>
         </div>
         <label class="switch cam-switch" title="Use your webcam to scan your cube and follow your turns">
           <input type="checkbox" role="switch" id="camSwitch">
@@ -1602,7 +1602,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     addBase("x", 0, all, -1);
     addBase("y", 1, all, -1);
     addBase("z", 2, all, -1);
-    const compose4 = (a, b) => {
+    const compose3 = (a, b) => {
       const out = new Uint16Array(SIZE3);
       for (let i = 0; i < SIZE3; i++) out[i] = b[a[i]];
       return out;
@@ -1614,7 +1614,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       FACELETS4.forEach((fl, i) => {
         d1[i] = coords.includes(fl.p[b.axis]) ? faceletAt2(rot2(fl.p, b.axis, b.dir), faceOfNormal2(rot2(fl.n, b.axis, b.dir))) : i;
       });
-      const d2 = compose4(d1, d1), d3 = compose4(d2, d1);
+      const d2 = compose3(d1, d1), d3 = compose3(d2, d1);
       const mk = (suffix, amount, dest) => {
         MOVES5[name + suffix] = {
           name: name + suffix,
@@ -1925,7 +1925,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       ROTATIONS5.push({ moves: [], dest: id });
       for (let i = 0; i < ROTATIONS5.length; i++) {
         for (const g of ["x", "y", "z", "x'", "y'", "z'"]) {
-          const dest = compose4(ROTATIONS5[i].dest, MOVES5[g].dest), k = dest.join();
+          const dest = compose3(ROTATIONS5[i].dest, MOVES5[g].dest), k = dest.join();
           if (!seen.has(k)) {
             seen.add(k);
             ROTATIONS5.push({ moves: simplify5([...ROTATIONS5[i].moves, g]), dest });
@@ -1977,7 +1977,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       faceletAt: faceletAt2,
       faceletAtView: faceletAtView2,
       turnName: turnName3,
-      compose: compose4,
+      compose: compose3,
       solvedState: solvedState5,
       apply: apply4,
       applyAll: applyAll5,
@@ -2528,14 +2528,14 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   }
   function solveCFOP(f, { crossColor = 0, twoLook = false } = {}) {
     const stages = [];
-    const add = (id, label, mv, extra = {}) => {
+    const add2 = (id, label, mv, extra = {}) => {
       if (mv.length) stages.push({ id, label, moves: mv, ...extra });
     };
     let g = Uint8Array.from(f);
     if (!normalize(g)) throw new Error("unsolvable: centres");
     const rot6 = [[], ["x"], ["x'"], ["x2"], ["z"], ["z'"]].find((r) => applyAll(g, r)[31] === crossColor);
     if (!rot6) throw new Error("unknown cross colour");
-    add("orient", `Turn the cube so ${COLOR_NAMES2[crossColor]} is on the bottom`, rot6, { note: "A whole-cube rotation, not a turn." });
+    add2("orient", `Turn the cube so ${COLOR_NAMES2[crossColor]} is on the bottom`, rot6, { note: "A whole-cube rotation, not a turn." });
     g = applyAll(g, rot6);
     let fn = normalize(g);
     const run = (mv) => {
@@ -2543,7 +2543,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       fn = applyAll(fn, mv);
     };
     const cross2 = solveCross(fn);
-    add("cross", "Cross", cross2, { note: `Four ${COLOR_NAMES2[crossColor]} edges around the bottom centre, each matching its side.` });
+    add2("cross", "Cross", cross2, { note: `Four ${COLOR_NAMES2[crossColor]} edges around the bottom centre, each matching its side.` });
     run(cross2);
     let pairNo = 0;
     for (; ; ) {
@@ -2557,7 +2557,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       }
       if (!best) throw new Error("F2L search failed");
       pairNo++;
-      add("f2l", `Pair ${pairNo} · ${best.s.name} slot`, best.path, { note: "Bring the corner and its edge together on top, then drop them in." });
+      add2("f2l", `Pair ${pairNo} · ${best.s.name} slot`, best.path, { note: "Bring the corner and its edge together on top, then drop them in." });
       run(best.path);
     }
     const step = (id, title, algs, goal, allowPost, note) => {
@@ -2568,7 +2568,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         if (allowPost && solvedAnyAUF(g)) return;
         throw new Error("no " + id + " case matched");
       }
-      add(id, `${title} · ${hit.alg.label}`, hit.moves, { ref: hit.alg.ref, note });
+      add2(id, `${title} · ${hit.alg.label}`, hit.moves, { ref: hit.alg.ref, note });
       g = applyAll(g, hit.moves);
     };
     if (twoLook) {
@@ -2585,7 +2585,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     if (!isSolved(g)) {
       const auf = AUF.find((a) => isSolved(applyAll(g, a)));
       if (!auf) throw new Error("last layer not solved");
-      add("auf", "Align the top layer", auf);
+      add2("auf", "Align the top layer", auf);
       g = applyAll(g, auf);
     }
     return { stages, moves: stages.flatMap((s) => s.moves) };
@@ -2804,13 +2804,13 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     }
     if (!best) throw new Error("unknown colour");
     const stages = [];
-    const add = (id, label, moves2, extra = {}) => {
+    const add2 = (id, label, moves2, extra = {}) => {
       if (moves2.length) stages.push({ id, label, moves: moves2, ...extra });
     };
     const name = COLOR_NAMES[crossColor];
-    add("orient", `Turn the cube so a ${name} corner is at the back, bottom left`, best.r.moves, { note: "A whole-cube rotation, not a turn." });
+    add2("orient", `Turn the cube so a ${name} corner is at the back, bottom left`, best.r.moves, { note: "A whole-cube rotation, not a turn." });
     let fn = best.fn;
-    add("layer", `First layer · ${name}`, best.fl, { note: `Four ${name} stickers on the bottom, each corner matching its neighbours.` });
+    add2("layer", `First layer · ${name}`, best.fl, { note: `Four ${name} stickers on the bottom, each corner matching its neighbours.` });
     fn = P.applyAll(fn, best.fl);
     if (!topOriented(fn)) {
       let hit = null;
@@ -2819,7 +2819,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         if (topOriented(P.applyAll(fn, mv)) && (!hit || mv.length < hit.mv.length)) hit = { alg, mv };
       }
       if (!hit) throw new Error("no top-face case matched");
-      add("oll", `Top face · ${hit.alg.label}`, hit.mv, { ref: hit.alg.ref, note: "Turn every top corner so its top colour faces up." });
+      add2("oll", `Top face · ${hit.alg.label}`, hit.mv, { ref: hit.alg.ref, note: "Turn every top corner so its top colour faces up." });
       fn = P.applyAll(fn, hit.mv);
     }
     if (!solvedUpToAUF(fn)) {
@@ -2829,12 +2829,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         if (solvedUpToAUF(P.applyAll(fn, mv)) && (!hit || mv.length < hit.mv.length)) hit = { alg, mv };
       }
       if (!hit) throw new Error("no last-layer case matched");
-      add("pll", `Top corners · ${hit.alg.label}`, hit.mv, { ref: hit.alg.ref, note: hit.alg.note });
+      add2("pll", `Top corners · ${hit.alg.label}`, hit.mv, { ref: hit.alg.ref, note: hit.alg.note });
       fn = P.applyAll(fn, hit.mv);
     }
     const auf = AUF2.find((a) => P.equal(P.applyAll(fn, a), SOLVED));
     if (!auf) throw new Error("last layer not solved");
-    add("auf", "Align the top layer", auf);
+    add2("auf", "Align the top layer", auf);
     return stages;
   }
   function solve2(f, { method = "fewest", crossColor = 0 } = {}) {
@@ -3845,7 +3845,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       }
       return p;
     };
-    const compose4 = (moves2) => {
+    const compose3 = (moves2) => {
       let p = Int16Array.from(ids);
       for (const m of moves2) {
         const q = permOf2(m);
@@ -3861,7 +3861,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       centre[f] = [];
       for (let r = 1; r < n - 1; r++) for (let c = 1; c < n - 1; c++) centre[f].push(at(f, r, c));
     }
-    const e = { n, size, permOf: permOf2, compose: compose4, at, centre, unit: (id, moves2) => ({ id, moves: moves2, perm: compose4(moves2) }) };
+    const e = { n, size, permOf: permOf2, compose: compose3, at, centre, unit: (id, moves2) => ({ id, moves: moves2, perm: compose3(moves2) }) };
     engines.set(n, e);
     return e;
   }
@@ -5312,7 +5312,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
 
   // src/pyraminx-duo.js
   var SIZE2 = 16;
-  var STATE_SIZE2 = 16;
+  var STATE_SIZE2 = 24;
   var RADIUS = 2 * Math.SQRT2 / 3;
   var VERTEX_POS = {
     U: [0, 1, 0],
@@ -5321,7 +5321,6 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     B: [0, -1 / 3, -RADIUS]
   };
   var CORNERS = ["U", "L", "R", "B"];
-  var CORNER_WORD = { U: "Top corner", L: "Front-left corner", R: "Front-right corner", B: "Back corner" };
   var FACE_DEFS = [
     { name: "F", word: "Front", colour: 2, vertices: ["U", "L", "R"], opposite: "B" },
     { name: "R", word: "Right", colour: 1, vertices: ["U", "R", "B"], opposite: "L" },
@@ -5339,65 +5338,53 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return k < 0 ? -1 : face * 4 + k;
   }
   var CORNER_FACELETS2 = {};
-  for (const c of CORNERS) {
-    CORNER_FACELETS2[c] = [0, 1, 2, 3].map((f) => cornerSlot(c, f)).filter((i) => i >= 0);
-  }
+  for (const c of CORNERS) CORNER_FACELETS2[c] = [0, 1, 2, 3].map((f) => cornerSlot(c, f)).filter((i) => i >= 0);
   var FACELETS3 = [];
   FACE_DEFS.forEach((fd, face) => {
     const n = VERTEX_POS[fd.opposite].map((v) => -v);
     fd.vertices.forEach((corner, k) => {
-      FACELETS3.push({
-        face,
-        corner,
-        centre: false,
-        r: k / 2 | 0,
-        c: k % 2,
-        p: [...VERTEX_POS[corner]],
-        n: [...n]
-      });
+      FACELETS3.push({ face, corner, centre: false, r: k / 2 | 0, c: k % 2, p: [...VERTEX_POS[corner]], n: [...n] });
     });
-    FACELETS3.push({
-      face,
-      corner: null,
-      centre: true,
-      r: 1,
-      c: 1,
-      p: n.map((v) => v / 3),
-      n: [...n]
-      // face centroid direction
-    });
+    FACELETS3.push({ face, corner: null, centre: true, r: 1, c: 1, p: n.map((v) => v / 3), n: [...n] });
   });
+  var CORNER_CUBE = { U: [1, 1, 1], L: [-1, -1, 1], R: [1, -1, -1], B: [-1, 1, -1] };
+  var SLOT_CUBE = [
+    ...CORNERS.map((c) => CORNER_CUBE[c]),
+    ...FACE_DEFS.map((fd) => CORNER_CUBE[fd.opposite].map((v) => -v))
+  ];
+  var add = (a, b) => a.map((v, i) => v + b[i]);
+  var sub = (a, b) => a.map((v, i) => v - b[i]);
+  var mul2 = (a, s) => a.map((v) => v * s);
+  var dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  var cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  var M_COLS = [
+    mul2(add(VERTEX_POS.U, VERTEX_POS.R), 0.5),
+    mul2(add(VERTEX_POS.U, VERTEX_POS.B), 0.5),
+    mul2(add(VERTEX_POS.U, VERTEX_POS.L), 0.5)
+  ];
+  var M_SCALE = Math.hypot(...M_COLS[0]);
   var PIECES2 = [
     ...CORNERS.map((corner, id) => ({ id, kind: "corner", corner, slots: CORNER_FACELETS2[corner] })),
     ...FACE_DEFS.map((fd, f) => ({ id: 4 + f, kind: "centre", face: f, slots: [centreSlot(f)] }))
   ];
-  var dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  var cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  function pieceSigns(piece) {
-    const distinguished = piece.kind === "corner" ? piece.corner : FACE_DEFS[piece.face].opposite;
-    const signs = {};
-    for (const c of CORNERS) {
-      signs[c] = c === distinguished ? piece.kind === "corner" ? 1 : -1 : piece.kind === "corner" ? -1 : 1;
-    }
-    return signs;
-  }
+  var PIECE_STICKERS = PIECES2.map((piece) => piece.slots.map((slot) => {
+    const fl = FACELETS3[slot];
+    return { facelet: slot, colour: FACE_COLOURS[fl.face], normalCube: [...SLOT_CUBE[4 + fl.face]] };
+  }));
   function solve32(planes) {
     const [a, b, c] = planes.map((pl) => pl.n);
     const det = dot3(a, cross3(b, c));
     if (Math.abs(det) < 1e-12) return null;
     const [da, db, dc] = planes.map((pl) => pl.d);
-    const x = cross3(b, c).map((v) => v * da / det);
-    const y = cross3(c, a).map((v) => v * db / det);
-    const z = cross3(a, b).map((v) => v * dc / det);
-    return [x[0] + y[0] + z[0], x[1] + y[1] + z[1], x[2] + y[2] + z[2]];
+    const x = mul2(cross3(b, c), da / det), y = mul2(cross3(c, a), db / det), z = mul2(cross3(a, b), dc / det);
+    return add(add(x, y), z);
   }
   function pieceSolid(piece) {
-    const signs = pieceSigns(piece);
+    const cube = SLOT_CUBE[piece.id];
     const planes = [
-      // tetrahedron faces: -VERTEX_POS[opposite] . p <= 1/3
       ...FACE_DEFS.map((fd, f) => ({ n: VERTEX_POS[fd.opposite].map((v) => -v), d: 1 / 3, face: f })),
-      // real cut planes through the centre: signs[c] * VERTEX_POS[c] . p >= 0
-      ...CORNERS.map((c) => ({ n: VERTEX_POS[c].map((v) => -signs[c] * v), d: 0, cut: c }))
+      // section planes: cube[a] * (p . m_a) >= 0  <=>  (-cube[a] * m_a) . p <= 0
+      ...[0, 1, 2].map((a) => ({ n: mul2(M_COLS[a], -cube[a]), d: 0, cut: a }))
     ];
     const vertices = [];
     for (let i = 0; i < planes.length; i++) for (let j = i + 1; j < planes.length; j++) for (let k = j + 1; k < planes.length; k++) {
@@ -5409,22 +5396,21 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     for (const pl of planes) {
       const idx = vertices.map((pt, i) => i).filter((i) => Math.abs(dot3(pl.n, vertices[i]) - pl.d) < 1e-9);
       if (idx.length < 3) continue;
-      const centroid = idx.reduce((a, i) => a.map((v, ax) => v + vertices[i][ax] / idx.length), [0, 0, 0]);
+      const centroid = mul2(idx.reduce((a, i) => add(a, vertices[i]), [0, 0, 0]), 1 / idx.length);
       const ref = Math.abs(pl.n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
       let u = cross3(ref, pl.n);
-      const ul = Math.hypot(...u);
-      u = u.map((v) => v / ul);
+      u = mul2(u, 1 / Math.hypot(...u));
       const vv = cross3(pl.n, u);
       idx.sort((a, b) => {
-        const pa = vertices[a].map((v, ax) => v - centroid[ax]);
-        const pb = vertices[b].map((v, ax) => v - centroid[ax]);
+        const pa = sub(vertices[a], centroid), pb = sub(vertices[b], centroid);
         return Math.atan2(dot3(pa, vv), dot3(pa, u)) - Math.atan2(dot3(pb, vv), dot3(pb, u));
       });
       faces.push({ polygon: idx, face: pl.face ?? null, cut: pl.cut ?? null });
     }
-    return { vertices, faces, signs };
+    return { vertices, faces };
   }
-  var PIECE_SOLIDS = PIECES2.map((piece) => pieceSolid(piece));
+  var PIECE_SOLIDS = PIECES2.map(pieceSolid);
+  var PIECE_CENTROID = PIECE_SOLIDS.map((s) => mul2(s.vertices.reduce(add, [0, 0, 0]), 1 / s.vertices.length));
   var midpoint = (a, b) => a.map((v, i) => (v + b[i]) / 2);
   var FACELET_POLYGONS = FACELETS3.map((fl) => {
     const vs = FACE_DEFS[fl.face].vertices.map((c) => VERTEX_POS[c]);
@@ -5433,104 +5419,178 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     const k = FACE_DEFS[fl.face].vertices.indexOf(fl.corner);
     return [[...vs[k]], [...mids[k]], [...mids[(k + 2) % 3]]];
   });
-  function dragSnap(angle) {
-    const step = 2 * Math.PI / 3;
-    const q = Math.abs(angle) < 0.32 ? 0 : Math.sign(angle);
-    return { q, to: q * step };
+  var ROTATIONS24 = [];
+  for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) if (b !== a) {
+    const c = 3 - a - b;
+    for (const sa of [1, -1]) for (const sb of [1, -1]) {
+      const cols = [];
+      cols[a] = [0, 0, 0];
+      cols[a][0] = 0;
+      const img = (axis, sign) => {
+        const v = [0, 0, 0];
+        v[axis] = sign;
+        return v;
+      };
+      const col0 = img(a, sa), col1 = img(b, sb);
+      const col2 = cross3(col0, col1);
+      if (Math.abs(col2[c]) !== 1) continue;
+      ROTATIONS24.push([col0, col1, col2]);
+    }
   }
-  function rotateAbout(v, axis, angle) {
-    const cos = Math.cos(angle), sin = Math.sin(angle);
-    const dot4 = v[0] * axis[0] + v[1] * axis[1] + v[2] * axis[2];
-    const cross2 = [
-      axis[1] * v[2] - axis[2] * v[1],
-      axis[2] * v[0] - axis[0] * v[2],
-      axis[0] * v[1] - axis[1] * v[0]
-    ];
-    return v.map((x, i) => x * cos + cross2[i] * sin + axis[i] * dot4 * (1 - cos));
-  }
-  var faceNormal = (f) => VERTEX_POS[FACE_DEFS[f].opposite].map((v) => -v);
-  function faceWithNormal(n) {
-    let best = -1, bestDot = -Infinity;
-    for (let f = 0; f < 4; f++) {
-      const m = faceNormal(f);
-      const d = n[0] * m[0] + n[1] * m[1] + n[2] * m[2];
-      if (d > bestDot) {
-        bestDot = d;
-        best = f;
+  var rotKey = (r) => r.flat().join(",");
+  var ROT_INDEX = new Map(ROTATIONS24.map((r, i) => [rotKey(r), i]));
+  var IDENTITY2 = ROT_INDEX.get(rotKey([[1, 0, 0], [0, 1, 0], [0, 0, 1]]));
+  var applyRot = (r, v) => add(add(mul2(r[0], v[0]), mul2(r[1], v[1])), mul2(r[2], v[2]));
+  var composeRot = (r, s) => s.map((col) => applyRot(r, col));
+  var composeIdx = (a, b) => ROT_INDEX.get(rotKey(composeRot(ROTATIONS24[a], ROTATIONS24[b])));
+  function axisRotation(axis, quarter) {
+    const q = (quarter % 4 + 4) % 4;
+    const cols = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    const rotVec = (v) => {
+      let out = [...v];
+      for (let i = 0; i < q; i++) {
+        const [x, y, z] = out;
+        out = axis === 0 ? [x, -z, y] : axis === 1 ? [z, y, -x] : [-y, x, z];
       }
-    }
-    return best;
+      return out;
+    };
+    return ROT_INDEX.get(rotKey(cols.map(rotVec)));
   }
-  var compose3 = (a, b) => {
-    const out = new Uint8Array(SIZE2);
-    for (let i = 0; i < SIZE2; i++) out[i] = b[a[i]];
-    return out;
-  };
-  function twistDest(corner) {
-    const dest = new Uint8Array(SIZE2).map((_, i) => i);
-    const axis = VERTEX_POS[corner];
-    for (let f = 0; f < 4; f++) {
-      if (FACE_DEFS[f].opposite === corner) continue;
-      const g = faceWithNormal(rotateAbout(faceNormal(f), axis, -2 * Math.PI / 3));
-      dest[centreSlot(f)] = centreSlot(g);
-      dest[cornerSlot(corner, f)] = cornerSlot(corner, g);
-    }
-    return dest;
-  }
-  var BASE_NAMES3 = [...CORNERS];
+  var SECTION_DEFS = [
+    { base: "R", axis: 0, sign: 1, word: "Right section" },
+    { base: "L", axis: 0, sign: -1, word: "Left section" },
+    { base: "U", axis: 1, sign: 1, word: "Top section" },
+    { base: "D", axis: 1, sign: -1, word: "Bottom section" },
+    { base: "F", axis: 2, sign: 1, word: "Front section" },
+    { base: "B", axis: 2, sign: -1, word: "Back section" }
+  ];
+  var BASE_NAMES3 = SECTION_DEFS.map((s) => s.base);
   var MOVES4 = {};
-  for (const corner of CORNERS) {
-    const cw = twistDest(corner);
-    const ccw = compose3(cw, cw);
-    MOVES4[corner] = {
-      name: corner,
-      base: corner,
-      amount: 1,
-      corner,
-      cornerIndex: CORNERS.indexOf(corner),
-      axis: null,
-      axisVector: [...VERTEX_POS[corner]],
-      angle: -2 * Math.PI / 3,
-      layers: [],
-      turns: 1,
-      dest: cw,
-      isRotation: false
-    };
-    MOVES4[corner + "'"] = {
-      name: corner + "'",
-      base: corner,
-      amount: 2,
-      corner,
-      cornerIndex: CORNERS.indexOf(corner),
-      axis: null,
-      axisVector: [...VERTEX_POS[corner]],
-      angle: 2 * Math.PI / 3,
-      layers: [],
-      turns: -1,
-      dest: ccw,
-      isRotation: false
-    };
+  for (const sd of SECTION_DEFS) {
+    for (const amount of [1, 2, 3]) {
+      const name = sd.base + (amount === 2 ? "2" : amount === 3 ? "'" : "");
+      const quarter = -sd.sign * amount;
+      MOVES4[name] = {
+        name,
+        base: sd.base,
+        amount,
+        axis: sd.axis,
+        sign: sd.sign,
+        axisVector: mul2(M_COLS[sd.axis], sd.sign / M_SCALE),
+        // unit display axis, outward
+        angle: quarter * Math.PI / 2 * sd.sign,
+        // signed angle about axisVector
+        layers: [],
+        turns: amount === 2 ? 2 : amount,
+        isRotation: false,
+        rotIdx: axisRotation(sd.axis, quarter)
+      };
+    }
   }
+  function describe2(name) {
+    const m = MOVES4[name];
+    if (!m) return "";
+    const word = SECTION_DEFS.find((s) => s.base === m.base).word;
+    return `${word}, ${m.amount === 1 ? "clockwise" : m.amount === 2 ? "half turn" : "counter-clockwise"}`;
+  }
+  for (const m of Object.values(MOVES4)) m.words = describe2(m.name);
+  var solvedState4 = () => {
+    const s = new Uint8Array(STATE_SIZE2);
+    for (let i = 0; i < 8; i++) {
+      s[i] = i;
+      s[8 + i] = IDENTITY2;
+    }
+    return s;
+  };
+  var isState = (s) => !!s && s.length === STATE_SIZE2 && (/* @__PURE__ */ new Set([...s.slice(0, 8)])).size === 8 && [...s.slice(0, 8)].every((v) => v < 8) && [...s.slice(8, 16)].every((v) => v < 24);
+  var equal2 = (a, b) => !!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]);
   function apply3(state, move) {
     const m = typeof move === "string" ? MOVES4[move] : move;
-    if (!m || !m.dest) throw new Error(`Unknown Pyraminx Duo move: ${move}`);
-    const out = new Uint8Array(SIZE2);
-    for (let i = 0; i < SIZE2; i++) out[m.dest[i]] = state[i];
+    if (!m || m.rotIdx == null) throw new Error(`Unknown Pyramorphix move: ${move}`);
+    const out = Uint8Array.from(state);
+    const rot6 = ROTATIONS24[m.rotIdx];
+    for (let slot = 0; slot < 8; slot++) {
+      if (SLOT_CUBE[slot][m.axis] !== m.sign) continue;
+      const destCube = applyRot(rot6, SLOT_CUBE[slot]);
+      const dest = SLOT_CUBE.findIndex((c) => c[0] === destCube[0] && c[1] === destCube[1] && c[2] === destCube[2]);
+      out[dest] = state[slot];
+      out[8 + dest] = composeIdx(m.rotIdx, state[8 + slot]);
+    }
     return out;
   }
   var applyAll4 = (state, names) => names.reduce((s, n) => apply3(s, n), Uint8Array.from(state));
-  var equal2 = (a, b) => !!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]);
-  var solvedState4 = () => Uint8Array.from(FACELETS3, (fl) => FACE_COLOURS[fl.face]);
-  function isSolved4(state) {
-    if (!state || state.length !== SIZE2) return false;
-    return FACE_DEFS.every((_, f) => [0, 1, 2, 3].every((k) => state[f * 4 + k] === state[f * 4]));
-  }
   var isLegal2 = (state, name) => !!MOVES4[name];
   function movePieces2(state, name) {
     const m = MOVES4[name];
-    if (!m) return [];
-    const centres = FACE_DEFS.map((fd, f) => fd.opposite === m.corner ? -1 : 4 + f).filter((i) => i >= 0);
-    return [m.cornerIndex, ...centres];
+    if (!m || !isState(state)) return [];
+    const ids = [];
+    for (let slot = 0; slot < 8; slot++) if (SLOT_CUBE[slot][m.axis] === m.sign) ids.push(state[slot]);
+    return ids;
+  }
+  function isInShape2(state) {
+    if (!isState(state)) return false;
+    const dual = state[0] >= 4;
+    for (let slot = 0; slot < 8; slot++) {
+      const piece = state[slot];
+      if (piece < 4 === slot < 4 === dual) return false;
+      const rot6 = ROTATIONS24[state[8 + slot]];
+      const dir = applyRot(rot6, SLOT_CUBE[piece]);
+      if (dir[0] !== SLOT_CUBE[slot][0] || dir[1] !== SLOT_CUBE[slot][1] || dir[2] !== SLOT_CUBE[slot][2]) return false;
+    }
+    return true;
+  }
+  var outsideCount2 = (state) => isInShape2(state) ? 0 : 1;
+  function facelets2(state) {
+    if (!isInShape2(state) || state[0] >= 4) return null;
+    const out = new Uint8Array(SIZE2).fill(6);
+    for (let slot = 0; slot < 8; slot++) {
+      const piece = state[slot], rot6 = ROTATIONS24[state[8 + slot]];
+      for (const st of PIECE_STICKERS[piece]) {
+        const nCube = applyRot(rot6, st.normalCube);
+        const face = SLOT_CUBE.findIndex((c, i) => i >= 4 && c[0] === nCube[0] && c[1] === nCube[1] && c[2] === nCube[2]) - 4;
+        if (face < 0) continue;
+        const idx = piece < 4 ? cornerSlot(CORNERS[slot], face) : centreSlot(face);
+        if (idx >= 0) out[idx] = st.colour;
+      }
+    }
+    return out;
+  }
+  function isSolved4(state) {
+    if (state && state.length === SIZE2)
+      return FACE_DEFS.every((_, face) => [0, 1, 2, 3].every((k) => state[face * 4 + k] === state[face * 4]));
+    if (!isInShape2(state)) return false;
+    const groups = /* @__PURE__ */ new Map();
+    for (let slot = 0; slot < 8; slot++) {
+      const piece = state[slot], rot6 = ROTATIONS24[state[8 + slot]];
+      for (const st of PIECE_STICKERS[piece]) {
+        const n = applyRot(rot6, st.normalCube).join(",");
+        if (groups.has(n) && groups.get(n) !== st.colour) return false;
+        groups.set(n, st.colour);
+      }
+    }
+    return groups.size === 4;
+  }
+  function shapeRestore2(state) {
+    if (!isState(state)) return null;
+    if (isInShape2(state)) return [];
+    const names = Object.keys(MOVES4);
+    let frontier = [{ s: state, path: [] }];
+    const seen = /* @__PURE__ */ new Set([state.join(",")]);
+    for (let depth = 0; depth < 4; depth++) {
+      const next = [];
+      for (const { s, path } of frontier) {
+        for (const n of names) {
+          if (path.length && MOVES4[path[path.length - 1]].axis === MOVES4[n].axis) continue;
+          const moved2 = apply3(s, n), k = moved2.join(",");
+          if (seen.has(k)) continue;
+          if (isInShape2(moved2)) return [...path, n];
+          seen.add(k);
+          next.push({ s: moved2, path: [...path, n] });
+        }
+      }
+      frontier = next;
+    }
+    return null;
   }
   function parseAlg3(text) {
     let s = String(text || "").replace(/[’′`ʼ‘]/g, "'").replace(/\/\/.*$/gm, " ");
@@ -5539,7 +5599,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     }
     s = s.replace(/[\[\],;:.]/g, " ");
     const moves2 = [];
-    const re = /\s*([ULRB])(2'|'2|2|')?/y;
+    const re = /\s*([RLUDFB])(2'|'2|2|')?/y;
     let pos2 = 0;
     while (pos2 < s.length) {
       if (/^\s*$/.test(s.slice(pos2))) break;
@@ -5547,14 +5607,14 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const m = re.exec(s);
       if (!m) {
         const bad = s.slice(pos2).trim().split(/\s+/)[0];
-        return { moves: moves2, error: `Can't read "${bad}" on a Pyraminx Duo. Use corner moves like U, L', R, B'.` };
+        return { moves: moves2, error: `Can't read "${bad}" on a Pyramorphix. Use section moves like R, U', F2.` };
       }
-      moves2.push(m[1] + (m[2] ? "'" : ""));
+      moves2.push(m[1] + (m[2] && m[2].includes("2") ? "2" : m[2] ? "'" : ""));
       pos2 = re.lastIndex;
     }
     return { moves: moves2, error: null };
   }
-  var invertMove3 = (n) => n.endsWith("'") ? n.slice(0, -1) : n + "'";
+  var invertMove3 = (n) => n.endsWith("2") ? n : n.endsWith("'") ? n.slice(0, -1) : n + "'";
   var invert2 = (names) => names.slice().reverse().map(invertMove3);
   function simplify3(names) {
     const out = [];
@@ -5562,48 +5622,132 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const m = MOVES4[n], prev = out.length && MOVES4[out[out.length - 1]];
       if (prev && prev.base === m.base) {
         out.pop();
-        const amt = (prev.amount + m.amount) % 3;
-        if (amt) out.push(m.base + (amt === 1 ? "" : "'"));
+        const amt = (prev.amount + m.amount) % 4;
+        if (amt) out.push(m.base + (amt === 2 ? "2" : amt === 3 ? "'" : ""));
       } else out.push(n);
     }
     return out;
   }
   var countMoves2 = (names) => names.length;
-  function describe2(name) {
-    const m = MOVES4[name];
-    if (!m) return "";
-    return `${CORNER_WORD[m.base]}, ${m.amount === 1 ? "clockwise" : "counter-clockwise"}`;
+  var COMPOSE = ROTATIONS24.map((_, a) => ROTATIONS24.map((__, b) => composeIdx(a, b)));
+  var SLOT_OF_CUBE = new Map(SLOT_CUBE.map((c, i) => [c.join(","), i]));
+  var ROT_HOME = SLOT_CUBE.map((cube) => ROTATIONS24.map((rot6, ori) => {
+    for (let r = 0; r < 24; r++) {
+      const dest = applyRot(ROTATIONS24[r], cube);
+      if (dest[0] === SLOT_CUBE[0][0] && dest[1] === SLOT_CUBE[0][1] && dest[2] === SLOT_CUBE[0][2] && COMPOSE[r][ori] === IDENTITY2) return r;
+    }
+    return IDENTITY2;
+  }));
+  var ROT_DEST = ROTATIONS24.map((rot6) => SLOT_CUBE.map((cube) => SLOT_OF_CUBE.get(applyRot(rot6, cube).join(","))));
+  var FLAT_DIR = PIECES2.map((p) => ROTATIONS24.map((rot6) => SLOT_OF_CUBE.get(applyRot(rot6, SLOT_CUBE[p.id]).join(","))));
+  var MOVE_TABLES = Object.values(MOVES4).map((m) => {
+    const dest = SLOT_CUBE.map((cube, slot) => cube[m.axis] === m.sign ? SLOT_OF_CUBE.get(applyRot(ROTATIONS24[m.rotIdx], cube).join(",")) : slot);
+    return { name: m.name, dest, rot: m.rotIdx };
+  });
+  function canonicalInto(state, out) {
+    const slot0 = state.indexOf(0);
+    const r = ROT_HOME[slot0][state[8 + slot0]];
+    for (let slot = 0; slot < 8; slot++) {
+      const dest = ROT_DEST[r][slot];
+      out[dest] = state[slot];
+      out[8 + dest] = COMPOSE[r][state[8 + slot]];
+    }
+    return out;
   }
-  for (const m of Object.values(MOVES4)) m.words = describe2(m.name);
-  var keyOf2 = (state) => state.join(",");
-  var TABLE = /* @__PURE__ */ new Map();
-  {
-    const start = solvedState4();
-    TABLE.set(keyOf2(start), []);
+  var canonical = (state) => canonicalInto(state, new Uint8Array(STATE_SIZE2));
+  function keyOfCanonical(c) {
+    let a = 0, b = 0;
+    for (let slot = 0; slot < 8; slot++) {
+      a = a * 8 + c[slot];
+      b = b * 32 + (c[slot] < 4 ? c[8 + slot] : FLAT_DIR[c[slot]][c[8 + slot]]);
+    }
+    return a + ":" + b;
+  }
+  var keyOf2 = (state) => keyOfCanonical(canonical(state));
+  var DIST2 = null;
+  function buildDist() {
+    DIST2 = /* @__PURE__ */ new Map();
+    const start = canonical(solvedState4());
+    DIST2.set(keyOfCanonical(start), 0);
     let frontier = [start];
-    while (frontier.length) {
+    const moved2 = new Uint8Array(STATE_SIZE2), canon2 = new Uint8Array(STATE_SIZE2);
+    for (let d = 1; frontier.length; d++) {
       const next = [];
-      for (const state of frontier) {
-        const path = TABLE.get(keyOf2(state));
-        for (const name of Object.keys(MOVES4)) {
-          if (path.length && MOVES4[path[path.length - 1]].base === MOVES4[name].base) continue;
-          const moved2 = apply3(state, name);
-          const k = keyOf2(moved2);
-          if (TABLE.has(k)) continue;
-          TABLE.set(k, [...path, name]);
-          next.push(moved2);
+      for (const s of frontier) {
+        for (const mt of MOVE_TABLES) {
+          for (let slot = 0; slot < 8; slot++) {
+            const dest = mt.dest[slot];
+            moved2[dest] = s[slot];
+            moved2[8 + dest] = dest === slot ? s[8 + slot] : COMPOSE[mt.rot][s[8 + slot]];
+          }
+          canonicalInto(moved2, canon2);
+          const k = keyOfCanonical(canon2);
+          if (DIST2.has(k)) continue;
+          DIST2.set(k, d);
+          next.push(Uint8Array.from(canon2));
         }
       }
       frontier = next;
     }
+    return DIST2.size;
   }
-  var STATE_COUNT = TABLE.size;
-  var GOD_NUMBER = Math.max(...[...TABLE.values()].map((p) => p.length));
-  function autoFix2(f) {
+  function solve4(state) {
+    if (!isState(state)) return null;
+    if (isSolved4(state)) return [];
+    if (!DIST2) buildDist();
+    let cur = Uint8Array.from(state);
+    let d = DIST2.get(keyOf2(cur));
+    if (d == null) return null;
+    const out = [];
+    while (d > 0) {
+      let picked = null;
+      for (const n of Object.keys(MOVES4)) {
+        const moved2 = apply3(cur, n);
+        if (DIST2.get(keyOf2(moved2)) === d - 1) {
+          picked = n;
+          cur = moved2;
+          break;
+        }
+      }
+      if (!picked) return null;
+      out.push(picked);
+      d--;
+    }
+    return isSolved4(cur) ? simplify3(out) : null;
+  }
+  var warm = () => {
+    if (!DIST2) return buildDist();
+    return DIST2.size;
+  };
+  var STATE_COUNT = 136080;
+  var GOD_NUMBER = 9;
+  function randomScramble3(len = 12, rng = Math.random) {
+    for (let attempt = 0; attempt < 100; attempt++) {
+      const out = [];
+      for (let guard = 0; out.length < len && guard < len * 50; guard++) {
+        const base = BASE_NAMES3[Math.floor(rng() * BASE_NAMES3.length)];
+        if (out.length && MOVES4[out[out.length - 1]].axis === MOVES4[base].axis) continue;
+        out.push(base + ["", "2", "'"][Math.floor(rng() * 3)]);
+      }
+      if (out.length < len) continue;
+      if (!isSolved4(applyAll4(solvedState4(), out))) return out;
+    }
+    return ["R"];
+  }
+  var randomState3 = (rng = Math.random) => applyAll4(solvedState4(), randomScramble3(16, rng));
+  var randomFacelets2 = (rng = Math.random) => {
+    for (let i = 0; i < 100; i++) {
+      const f = facelets2(randomState3(rng));
+      if (f) return f;
+    }
+    return facelets2(solvedState4());
+  };
+  var paintError2 = () => null;
+  function stateFromFacelets(f) {
     if (!f || f.length !== SIZE2 || [...f].some((c) => c > 5)) return null;
-    if (TABLE.has(keyOf2(f))) return null;
     const used = [...new Set(f)];
     if (used.length !== 4) return null;
+    if (new Set(CENTRES.map((i) => f[i])).size !== 4) return null;
     const perms2 = [];
     const gen = (a, l) => {
       if (l === a.length) {
@@ -5617,42 +5761,60 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       }
     };
     gen([...FACE_COLOURS], 0);
-    for (const p of perms2) {
-      const map = new Map(used.map((c, i) => [c, p[i]]));
+    perms2.sort((a, b) => b.filter((c, i) => c === used[i]).length - a.filter((c, i) => c === used[i]).length);
+    for (const perm of perms2) {
+      const map = new Map(used.map((c, i) => [c, perm[i]]));
       const g = Uint8Array.from(f, (c) => map.get(c));
-      if (TABLE.has(keyOf2(g))) return g;
+      const state = solvedState4();
+      let ok = true;
+      for (let face = 0; face < 4 && ok; face++) {
+        const piece = 4 + FACE_COLOURS.indexOf(g[centreSlot(face)]);
+        state[4 + face] = piece;
+        const rot6 = ROTATIONS24.findIndex((r) => {
+          const d = applyRot(r, SLOT_CUBE[piece]);
+          return d[0] === SLOT_CUBE[4 + face][0] && d[1] === SLOT_CUBE[4 + face][1] && d[2] === SLOT_CUBE[4 + face][2];
+        });
+        if (rot6 < 0) ok = false;
+        else state[8 + 4 + face] = rot6;
+      }
+      for (const corner of CORNERS) {
+        if (!ok) break;
+        const slot = CORNERS.indexOf(corner);
+        const colours = CORNER_FACELETS2[corner].map((i) => g[i]);
+        if (new Set(colours).size !== 3) {
+          ok = false;
+          break;
+        }
+        const piece = PIECES2.findIndex((pc) => pc.kind === "corner" && pc.slots.every((sl) => colours.includes(FACE_COLOURS[FACELETS3[sl].face])));
+        if (piece < 0) {
+          ok = false;
+          break;
+        }
+        state[slot] = piece;
+        const homeNormals = PIECE_STICKERS[piece].map((st) => st.normalCube);
+        const curNormals = PIECE_STICKERS[piece].map((st) => {
+          const face = CORNER_FACELETS2[corner].map((i) => FACELETS3[i].face).find((fc) => g[cornerSlot(corner, fc)] === st.colour);
+          return SLOT_CUBE[4 + face];
+        });
+        const rot6 = ROTATIONS24.findIndex((r) => homeNormals.every((n, i) => {
+          const d = applyRot(r, n);
+          return d[0] === curNormals[i][0] && d[1] === curNormals[i][1] && d[2] === curNormals[i][2];
+        }));
+        if (rot6 < 0) ok = false;
+        else state[8 + slot] = rot6;
+      }
+      if (!ok || (/* @__PURE__ */ new Set([...state.slice(0, 8)])).size !== 8) continue;
+      const back = facelets2(state);
+      if (back && equal2(back, g)) return state;
     }
     return null;
   }
-  function solve4(state) {
-    if (!state || state.length !== SIZE2) return null;
-    if (isSolved4(state)) return [];
-    const standard = TABLE.has(keyOf2(state)) ? state : autoFix2(state);
-    if (!standard) return null;
-    return simplify3(invert2(TABLE.get(keyOf2(standard))));
-  }
-  function randomScramble3(len = 10, rng = Math.random) {
-    for (let attempt = 0; attempt < 100; attempt++) {
-      const out = [];
-      for (let guard = 0; out.length < len && guard < len * 50; guard++) {
-        const base = BASE_NAMES3[Math.floor(rng() * BASE_NAMES3.length)];
-        if (out.length && MOVES4[out[out.length - 1]].base === base) continue;
-        out.push(base + (rng() < 0.5 ? "" : "'"));
-      }
-      if (out.length < len) continue;
-      if (!isSolved4(applyAll4(solvedState4(), out))) return out;
-    }
-    return ["U"];
-  }
-  var ALL_STATES = [...TABLE.keys()].map((k) => Uint8Array.from(k.split(",").map(Number)));
-  var randomState3 = (rng = Math.random) => Uint8Array.from(ALL_STATES[Math.floor(rng() * ALL_STATES.length)]);
-  var randomFacelets2 = (rng = Math.random) => randomState3(rng);
-  var paintError2 = () => null;
   function validate3(f, colorNames = ["white", "red", "green", "yellow", "orange", "blue"]) {
+    if (isState(f)) return { ok: true, messages: [], counts: [0, 0, 0, 0, 0, 0], blanks: 0 };
     const counts = [0, 0, 0, 0, 0, 0];
     let blanks = 0;
     if (!f || f.length !== SIZE2) {
-      return { ok: false, messages: ["A Pyraminx Duo painting needs 16 stickers."], counts, blanks: SIZE2 };
+      return { ok: false, messages: ["A Pyramorphix painting needs 16 stickers."], counts, blanks: SIZE2 };
     }
     for (const c of f) {
       if (c > 5) blanks++;
@@ -5663,30 +5825,49 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     const used = counts.map((c, k) => [c, k]).filter(([c]) => c > 0);
     if (!blanks && (used.length !== 4 || used.some(([c]) => c !== 4))) {
       const detail = used.map(([c, k]) => `${c} ${colorNames[k]}`).join(", ");
-      messages.push(`A Pyraminx Duo has exactly 4 colours with 4 stickers each; this painting has ${detail}.`);
+      messages.push(`A Pyramorphix has exactly 4 colours with 4 stickers each; this painting has ${detail}.`);
     }
     if (messages.length) return { ok: false, messages, counts, blanks };
-    const centreColours = CENTRES.map((i) => f[i]);
-    if (new Set(centreColours).size !== 4) {
+    if (new Set(CENTRES.map((i) => f[i])).size !== 4) {
       messages.push("The four face centres must all be different colours.");
       return { ok: false, messages, counts, blanks };
     }
-    const triples = CORNERS.map((c) => CORNER_FACELETS2[c].map((i) => f[i]));
-    const badCorner = CORNERS.filter((c, i) => new Set(triples[i]).size !== 3);
-    const tripleSets = new Set(triples.map((t) => [...t].sort().join(",")));
-    if (badCorner.length || tripleSets.size !== 4) {
-      const where = badCorner.length ? ` Corner${badCorner.length > 1 ? "s" : ""} ${badCorner.join(", ")} ${badCorner.length > 1 ? "have" : "has"} a repeated colour.` : "";
-      messages.push(`Each corner must show three different colours, and no two corners are the same piece.${where} Check the painting against your Duo.`);
+    const state = stateFromFacelets(f);
+    if (!state) {
+      messages.push("Each corner must show three different colours, and no two corners are the same piece. Check the painting against your Pyramorphix.");
       return { ok: false, messages, counts, blanks };
     }
-    if (!TABLE.has(keyOf2(f)) && !autoFix2(f)) {
-      messages.push("That arrangement can't be reached by turning a real Pyraminx Duo: two centres are probably swapped, or a corner is twisted the wrong way. Re-check the painting.");
+    if (!solve4(state)) {
+      messages.push("That arrangement can't be reached by turning a real Pyramorphix: a corner is probably twisted the wrong way. Re-check the painting.");
     }
     return { ok: messages.length === 0, messages, counts, blanks };
   }
-  var facelets2 = (state) => state && state.length === SIZE2 ? Uint8Array.from(state) : null;
   function fromFacelets2(f) {
-    return validate3(f).ok ? Uint8Array.from(f) : null;
+    const state = stateFromFacelets(f);
+    if (!state) return null;
+    if (solve4(state)) return state;
+    for (let slot = 4; slot < 8; slot++) {
+      for (let k = 1; k < 3; k++) {
+        const cand = Uint8Array.from(state);
+        const axisCube = SLOT_CUBE[slot];
+        const twistIdx = ROTATIONS24.findIndex((rot6) => {
+          const d = applyRot(rot6, axisCube);
+          return d[0] === axisCube[0] && d[1] === axisCube[1] && d[2] === axisCube[2] && rotKey(rot6) !== rotKey(ROTATIONS24[IDENTITY2]);
+        });
+        let idx = IDENTITY2;
+        for (let i = 0; i < k; i++) idx = composeIdx(twistIdx, idx);
+        cand[8 + slot] = composeIdx(idx, cand[8 + slot]);
+        if (solve4(cand)) return cand;
+      }
+    }
+    return null;
+  }
+  function autoFix2(f) {
+    if (!f || f.length !== SIZE2) return null;
+    const state = fromFacelets2(f);
+    if (!state) return null;
+    const g = facelets2(state);
+    return g && !equal2(g, f) ? g : null;
   }
   var ROTATIONS4 = [];
   {
@@ -5723,27 +5904,41 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       ROTATIONS4.push({ moves: [], dest });
     }
   }
-  var isInShape2 = () => true;
-  var shapeRestore2 = () => [];
-  var outsideCount2 = () => 0;
-  var shapeKey2 = () => "in-shape";
+  var shapeKey2 = (state) => isInShape2(state) ? "in-shape" : "out-of-shape";
   var isFixedCentre = () => false;
   var dragMove2 = () => null;
   var dragLayers2 = (axis, layer) => [layer];
   var halfOnly2 = () => false;
   var turnName2 = () => null;
+  function dragSnap(angle) {
+    const step = Math.PI / 2;
+    const q = Math.abs(angle) < 0.3 ? 0 : Math.max(-2, Math.min(2, Math.round(-angle / step)));
+    return { q, to: -q * step };
+  }
   function decode2(state) {
-    return PIECES2.map((piece) => ({ ...piece, colours: piece.slots.map((i) => state[i]) }));
+    const out = [];
+    for (let slot = 0; slot < 8; slot++) {
+      const piece = state[slot], rot6 = ROTATIONS24[state[8 + slot]];
+      const Q = M_COLS.map((c) => mul2(c, 1 / M_SCALE));
+      const basis = [0, 1, 2].map((i) => {
+        const e = [0, 0, 0];
+        e[i] = 1;
+        const cubeVec = Q.map((col) => dot3(col, e));
+        const rotated = applyRot(rot6, cubeVec);
+        return add(add(mul2(Q[0], rotated[0]), mul2(Q[1], rotated[1])), mul2(Q[2], rotated[2]));
+      });
+      const centroid = PIECE_CENTROID[piece];
+      const p = add(add(mul2(basis[0], centroid[0]), mul2(basis[1], centroid[1])), mul2(basis[2], centroid[2]));
+      out.push({ id: piece, slot, p, o: basis, colours: PIECE_STICKERS[piece].map((s) => s.colour) });
+    }
+    return out.sort((a, b) => a.id - b.id);
   }
   var DUO = {
-    // N=220 sits next to the tower's 224 in app.js SIZES without colliding with 2..6.
-    // tower:true because the app uses .tower to mean "not a cube"; `duo`/`kind` let
-    // integration tell the Duo apart from the actual tower where behaviour differs.
     N: 220,
     tower: true,
     duo: true,
-    kind: "pyraminx-duo",
-    label: "Pyraminx Duo",
+    kind: "pyramorphix",
+    label: "Pyramorphix",
     S: 4,
     SIZE: SIZE2,
     STATE_SIZE: STATE_SIZE2,
@@ -5761,16 +5956,14 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     VERTEX_POS,
     PIECE_SOLIDS,
     FACELET_POLYGONS,
-    pieceSigns,
-    pieceSolid,
-    rotateAbout,
+    PIECE_STICKERS,
+    SLOT_CUBE,
     MOVES: MOVES4,
     BASE_NAMES: BASE_NAMES3,
     ROTATIONS: ROTATIONS4,
     PIECES: PIECES2,
     cornerSlot,
     centreSlot,
-    compose: compose3,
     decode: decode2,
     dragSnap,
     dragMove: dragMove2,
@@ -5803,6 +5996,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     paintError: paintError2,
     autoFix: autoFix2,
     solve: solve4,
+    warm,
     isFixedCentre
   };
 
@@ -6199,8 +6393,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       return { ok: false, error: "This position is impossible on a real tower. Check the painting (two squares are probably swapped)." };
     }
   }
-  function warm(size = 3) {
+  function warm2(size = 3) {
     if (size === 224) warmOptimal();
+    else if (size === DUO.N) DUO.warm();
     else if (size === 2) init3();
     else {
       init();
@@ -6225,9 +6420,11 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     const f = Uint8Array.from(facelets3);
     if (opts.size === DUO.N || f.length === DUO.SIZE) {
       const t02 = performance.now();
-      if (DUO.isSolved(f)) return { ok: true, stages: [], moves: [], ms: 0 };
-      const moves2 = DUO.solve(f);
-      if (!moves2) return { ok: false, error: "This position is impossible on a real Pyraminx Duo. Check the painting." };
+      const state = f.length === DUO.STATE_SIZE ? f : DUO.fromFacelets(f);
+      if (!state) return { ok: false, error: "This position is impossible on a real Pyramorphix. Check the painting." };
+      if (DUO.isSolved(state)) return { ok: true, stages: [], moves: [], ms: 0 };
+      const moves2 = DUO.solve(state);
+      if (!moves2) return { ok: false, error: "This position is impossible on a real Pyramorphix. Check the painting." };
       return { ok: true, stages: [{ id: "solution", label: "Shortest route found", moves: moves2 }], moves: moves2, ms: performance.now() - t02 };
     }
     if (opts.size === TOWER.N || f.length === TOWER.STATE_SIZE || f.length === TOWER.SIZE) return solveTower(f, performance.now());
@@ -6268,7 +6465,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   self.onmessage = (e) => {
     const { id, cmd, f, opts } = e.data;
     if (cmd === "warm") {
-      warm(opts && opts.size);
+      warm2(opts && opts.size);
       self.postMessage({ id, result: { ok: true } });
       return;
     }
@@ -6699,7 +6896,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     addBase("x", 0, all, -1);
     addBase("y", 1, all, -1);
     addBase("z", 2, all, -1);
-    const compose4 = (a, b) => {
+    const compose3 = (a, b) => {
       const out = new Uint16Array(SIZE3);
       for (let i = 0; i < SIZE3; i++) out[i] = b[a[i]];
       return out;
@@ -6711,7 +6908,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       FACELETS4.forEach((fl, i) => {
         d1[i] = coords.includes(fl.p[b.axis]) ? faceletAt2(rot2(fl.p, b.axis, b.dir), faceOfNormal2(rot2(fl.n, b.axis, b.dir))) : i;
       });
-      const d2 = compose4(d1, d1), d3 = compose4(d2, d1);
+      const d2 = compose3(d1, d1), d3 = compose3(d2, d1);
       const mk = (suffix, amount, dest) => {
         MOVES5[name + suffix] = {
           name: name + suffix,
@@ -7022,7 +7219,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       ROTATIONS5.push({ moves: [], dest: id });
       for (let i = 0; i < ROTATIONS5.length; i++) {
         for (const g of ["x", "y", "z", "x'", "y'", "z'"]) {
-          const dest = compose4(ROTATIONS5[i].dest, MOVES5[g].dest), k = dest.join();
+          const dest = compose3(ROTATIONS5[i].dest, MOVES5[g].dest), k = dest.join();
           if (!seen.has(k)) {
             seen.add(k);
             ROTATIONS5.push({ moves: simplify5([...ROTATIONS5[i].moves, g]), dest });
@@ -7074,7 +7271,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       faceletAt: faceletAt2,
       faceletAtView: faceletAtView2,
       turnName: turnName3,
-      compose: compose4,
+      compose: compose3,
       solvedState: solvedState5,
       apply: apply4,
       applyAll: applyAll5,
@@ -7381,7 +7578,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     { face: 3, up: 2, say: "Tip it the same way twice more.", more: "The bottom side now faces the camera.", turn: "tip2" }
   ];
   var SCAN_STEPS_DUO = [
-    { face: 0, upCorner: "U", say: "Hold the Pyraminx Duo with one triangular face to the camera and one corner pointing straight up.", turn: null },
+    { face: 0, upCorner: "U", say: "Hold the Pyramorphix, in pyramid shape, with one triangular face to the camera and one corner pointing straight up.", turn: null },
     { face: 2, upCorner: "U", say: "Turn the whole puzzle to your left by a third of a turn, so the side that was on your left now faces the camera. Keep the same corner pointing up.", turn: "y" },
     { face: 1, upCorner: "U", say: "Turn the whole puzzle to your left by another third of a turn, so the last side face now faces the camera. Keep the same corner pointing up.", turn: "y" },
     { face: 3, upCorner: "L", say: "Tip the top corner away from the camera until the underside faces the camera. The corner that was at the back should now point straight up.", turn: "tip" }
@@ -8133,7 +8330,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
 
   // src/pyraminx-duo.js
   var SIZE2 = 16;
-  var STATE_SIZE2 = 16;
+  var STATE_SIZE2 = 24;
   var RADIUS = 2 * Math.SQRT2 / 3;
   var VERTEX_POS = {
     U: [0, 1, 0],
@@ -8142,7 +8339,6 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     B: [0, -1 / 3, -RADIUS]
   };
   var CORNERS = ["U", "L", "R", "B"];
-  var CORNER_WORD = { U: "Top corner", L: "Front-left corner", R: "Front-right corner", B: "Back corner" };
   var FACE_DEFS = [
     { name: "F", word: "Front", colour: 2, vertices: ["U", "L", "R"], opposite: "B" },
     { name: "R", word: "Right", colour: 1, vertices: ["U", "R", "B"], opposite: "L" },
@@ -8160,65 +8356,53 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return k < 0 ? -1 : face * 4 + k;
   }
   var CORNER_FACELETS2 = {};
-  for (const c of CORNERS) {
-    CORNER_FACELETS2[c] = [0, 1, 2, 3].map((f) => cornerSlot(c, f)).filter((i) => i >= 0);
-  }
+  for (const c of CORNERS) CORNER_FACELETS2[c] = [0, 1, 2, 3].map((f) => cornerSlot(c, f)).filter((i) => i >= 0);
   var FACELETS3 = [];
   FACE_DEFS.forEach((fd, face) => {
     const n = VERTEX_POS[fd.opposite].map((v) => -v);
     fd.vertices.forEach((corner, k) => {
-      FACELETS3.push({
-        face,
-        corner,
-        centre: false,
-        r: k / 2 | 0,
-        c: k % 2,
-        p: [...VERTEX_POS[corner]],
-        n: [...n]
-      });
+      FACELETS3.push({ face, corner, centre: false, r: k / 2 | 0, c: k % 2, p: [...VERTEX_POS[corner]], n: [...n] });
     });
-    FACELETS3.push({
-      face,
-      corner: null,
-      centre: true,
-      r: 1,
-      c: 1,
-      p: n.map((v) => v / 3),
-      n: [...n]
-      // face centroid direction
-    });
+    FACELETS3.push({ face, corner: null, centre: true, r: 1, c: 1, p: n.map((v) => v / 3), n: [...n] });
   });
+  var CORNER_CUBE = { U: [1, 1, 1], L: [-1, -1, 1], R: [1, -1, -1], B: [-1, 1, -1] };
+  var SLOT_CUBE = [
+    ...CORNERS.map((c) => CORNER_CUBE[c]),
+    ...FACE_DEFS.map((fd) => CORNER_CUBE[fd.opposite].map((v) => -v))
+  ];
+  var add = (a, b) => a.map((v, i) => v + b[i]);
+  var sub = (a, b) => a.map((v, i) => v - b[i]);
+  var mul = (a, s) => a.map((v) => v * s);
+  var dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  var cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  var M_COLS = [
+    mul(add(VERTEX_POS.U, VERTEX_POS.R), 0.5),
+    mul(add(VERTEX_POS.U, VERTEX_POS.B), 0.5),
+    mul(add(VERTEX_POS.U, VERTEX_POS.L), 0.5)
+  ];
+  var M_SCALE = Math.hypot(...M_COLS[0]);
   var PIECES2 = [
     ...CORNERS.map((corner, id) => ({ id, kind: "corner", corner, slots: CORNER_FACELETS2[corner] })),
     ...FACE_DEFS.map((fd, f) => ({ id: 4 + f, kind: "centre", face: f, slots: [centreSlot(f)] }))
   ];
-  var dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  var cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  function pieceSigns(piece) {
-    const distinguished = piece.kind === "corner" ? piece.corner : FACE_DEFS[piece.face].opposite;
-    const signs = {};
-    for (const c of CORNERS) {
-      signs[c] = c === distinguished ? piece.kind === "corner" ? 1 : -1 : piece.kind === "corner" ? -1 : 1;
-    }
-    return signs;
-  }
+  var PIECE_STICKERS = PIECES2.map((piece) => piece.slots.map((slot) => {
+    const fl = FACELETS3[slot];
+    return { facelet: slot, colour: FACE_COLOURS[fl.face], normalCube: [...SLOT_CUBE[4 + fl.face]] };
+  }));
   function solve3(planes) {
     const [a, b, c] = planes.map((pl) => pl.n);
     const det = dot3(a, cross3(b, c));
     if (Math.abs(det) < 1e-12) return null;
     const [da, db, dc] = planes.map((pl) => pl.d);
-    const x = cross3(b, c).map((v) => v * da / det);
-    const y = cross3(c, a).map((v) => v * db / det);
-    const z = cross3(a, b).map((v) => v * dc / det);
-    return [x[0] + y[0] + z[0], x[1] + y[1] + z[1], x[2] + y[2] + z[2]];
+    const x = mul(cross3(b, c), da / det), y = mul(cross3(c, a), db / det), z = mul(cross3(a, b), dc / det);
+    return add(add(x, y), z);
   }
   function pieceSolid(piece) {
-    const signs = pieceSigns(piece);
+    const cube = SLOT_CUBE[piece.id];
     const planes = [
-      // tetrahedron faces: -VERTEX_POS[opposite] . p <= 1/3
       ...FACE_DEFS.map((fd, f) => ({ n: VERTEX_POS[fd.opposite].map((v) => -v), d: 1 / 3, face: f })),
-      // real cut planes through the centre: signs[c] * VERTEX_POS[c] . p >= 0
-      ...CORNERS.map((c) => ({ n: VERTEX_POS[c].map((v) => -signs[c] * v), d: 0, cut: c }))
+      // section planes: cube[a] * (p . m_a) >= 0  <=>  (-cube[a] * m_a) . p <= 0
+      ...[0, 1, 2].map((a) => ({ n: mul(M_COLS[a], -cube[a]), d: 0, cut: a }))
     ];
     const vertices = [];
     for (let i = 0; i < planes.length; i++) for (let j = i + 1; j < planes.length; j++) for (let k = j + 1; k < planes.length; k++) {
@@ -8230,22 +8414,21 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     for (const pl of planes) {
       const idx = vertices.map((pt, i) => i).filter((i) => Math.abs(dot3(pl.n, vertices[i]) - pl.d) < 1e-9);
       if (idx.length < 3) continue;
-      const centroid = idx.reduce((a, i) => a.map((v, ax) => v + vertices[i][ax] / idx.length), [0, 0, 0]);
+      const centroid = mul(idx.reduce((a, i) => add(a, vertices[i]), [0, 0, 0]), 1 / idx.length);
       const ref = Math.abs(pl.n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
       let u = cross3(ref, pl.n);
-      const ul = Math.hypot(...u);
-      u = u.map((v) => v / ul);
+      u = mul(u, 1 / Math.hypot(...u));
       const vv = cross3(pl.n, u);
       idx.sort((a, b) => {
-        const pa = vertices[a].map((v, ax) => v - centroid[ax]);
-        const pb = vertices[b].map((v, ax) => v - centroid[ax]);
+        const pa = sub(vertices[a], centroid), pb = sub(vertices[b], centroid);
         return Math.atan2(dot3(pa, vv), dot3(pa, u)) - Math.atan2(dot3(pb, vv), dot3(pb, u));
       });
       faces.push({ polygon: idx, face: pl.face ?? null, cut: pl.cut ?? null });
     }
-    return { vertices, faces, signs };
+    return { vertices, faces };
   }
-  var PIECE_SOLIDS = PIECES2.map((piece) => pieceSolid(piece));
+  var PIECE_SOLIDS = PIECES2.map(pieceSolid);
+  var PIECE_CENTROID = PIECE_SOLIDS.map((s) => mul(s.vertices.reduce(add, [0, 0, 0]), 1 / s.vertices.length));
   var midpoint = (a, b) => a.map((v, i) => (v + b[i]) / 2);
   var FACELET_POLYGONS = FACELETS3.map((fl) => {
     const vs = FACE_DEFS[fl.face].vertices.map((c) => VERTEX_POS[c]);
@@ -8254,104 +8437,178 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     const k = FACE_DEFS[fl.face].vertices.indexOf(fl.corner);
     return [[...vs[k]], [...mids[k]], [...mids[(k + 2) % 3]]];
   });
-  function dragSnap(angle) {
-    const step = 2 * Math.PI / 3;
-    const q = Math.abs(angle) < 0.32 ? 0 : Math.sign(angle);
-    return { q, to: q * step };
+  var ROTATIONS24 = [];
+  for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) if (b !== a) {
+    const c = 3 - a - b;
+    for (const sa of [1, -1]) for (const sb of [1, -1]) {
+      const cols = [];
+      cols[a] = [0, 0, 0];
+      cols[a][0] = 0;
+      const img = (axis, sign) => {
+        const v = [0, 0, 0];
+        v[axis] = sign;
+        return v;
+      };
+      const col0 = img(a, sa), col1 = img(b, sb);
+      const col2 = cross3(col0, col1);
+      if (Math.abs(col2[c]) !== 1) continue;
+      ROTATIONS24.push([col0, col1, col2]);
+    }
   }
-  function rotateAbout(v, axis, angle) {
-    const cos = Math.cos(angle), sin = Math.sin(angle);
-    const dot5 = v[0] * axis[0] + v[1] * axis[1] + v[2] * axis[2];
-    const cross4 = [
-      axis[1] * v[2] - axis[2] * v[1],
-      axis[2] * v[0] - axis[0] * v[2],
-      axis[0] * v[1] - axis[1] * v[0]
-    ];
-    return v.map((x, i) => x * cos + cross4[i] * sin + axis[i] * dot5 * (1 - cos));
-  }
-  var faceNormal = (f) => VERTEX_POS[FACE_DEFS[f].opposite].map((v) => -v);
-  function faceWithNormal(n) {
-    let best = -1, bestDot = -Infinity;
-    for (let f = 0; f < 4; f++) {
-      const m = faceNormal(f);
-      const d = n[0] * m[0] + n[1] * m[1] + n[2] * m[2];
-      if (d > bestDot) {
-        bestDot = d;
-        best = f;
+  var rotKey = (r) => r.flat().join(",");
+  var ROT_INDEX = new Map(ROTATIONS24.map((r, i) => [rotKey(r), i]));
+  var IDENTITY = ROT_INDEX.get(rotKey([[1, 0, 0], [0, 1, 0], [0, 0, 1]]));
+  var applyRot = (r, v) => add(add(mul(r[0], v[0]), mul(r[1], v[1])), mul(r[2], v[2]));
+  var composeRot = (r, s) => s.map((col) => applyRot(r, col));
+  var composeIdx = (a, b) => ROT_INDEX.get(rotKey(composeRot(ROTATIONS24[a], ROTATIONS24[b])));
+  function axisRotation(axis, quarter) {
+    const q = (quarter % 4 + 4) % 4;
+    const cols = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    const rotVec = (v) => {
+      let out = [...v];
+      for (let i = 0; i < q; i++) {
+        const [x, y, z] = out;
+        out = axis === 0 ? [x, -z, y] : axis === 1 ? [z, y, -x] : [-y, x, z];
       }
-    }
-    return best;
+      return out;
+    };
+    return ROT_INDEX.get(rotKey(cols.map(rotVec)));
   }
-  var compose2 = (a, b) => {
-    const out = new Uint8Array(SIZE2);
-    for (let i = 0; i < SIZE2; i++) out[i] = b[a[i]];
-    return out;
-  };
-  function twistDest(corner) {
-    const dest = new Uint8Array(SIZE2).map((_, i) => i);
-    const axis = VERTEX_POS[corner];
-    for (let f = 0; f < 4; f++) {
-      if (FACE_DEFS[f].opposite === corner) continue;
-      const g = faceWithNormal(rotateAbout(faceNormal(f), axis, -2 * Math.PI / 3));
-      dest[centreSlot(f)] = centreSlot(g);
-      dest[cornerSlot(corner, f)] = cornerSlot(corner, g);
-    }
-    return dest;
-  }
-  var BASE_NAMES3 = [...CORNERS];
+  var SECTION_DEFS = [
+    { base: "R", axis: 0, sign: 1, word: "Right section" },
+    { base: "L", axis: 0, sign: -1, word: "Left section" },
+    { base: "U", axis: 1, sign: 1, word: "Top section" },
+    { base: "D", axis: 1, sign: -1, word: "Bottom section" },
+    { base: "F", axis: 2, sign: 1, word: "Front section" },
+    { base: "B", axis: 2, sign: -1, word: "Back section" }
+  ];
+  var BASE_NAMES3 = SECTION_DEFS.map((s) => s.base);
   var MOVES4 = {};
-  for (const corner of CORNERS) {
-    const cw = twistDest(corner);
-    const ccw = compose2(cw, cw);
-    MOVES4[corner] = {
-      name: corner,
-      base: corner,
-      amount: 1,
-      corner,
-      cornerIndex: CORNERS.indexOf(corner),
-      axis: null,
-      axisVector: [...VERTEX_POS[corner]],
-      angle: -2 * Math.PI / 3,
-      layers: [],
-      turns: 1,
-      dest: cw,
-      isRotation: false
-    };
-    MOVES4[corner + "'"] = {
-      name: corner + "'",
-      base: corner,
-      amount: 2,
-      corner,
-      cornerIndex: CORNERS.indexOf(corner),
-      axis: null,
-      axisVector: [...VERTEX_POS[corner]],
-      angle: 2 * Math.PI / 3,
-      layers: [],
-      turns: -1,
-      dest: ccw,
-      isRotation: false
-    };
+  for (const sd of SECTION_DEFS) {
+    for (const amount of [1, 2, 3]) {
+      const name = sd.base + (amount === 2 ? "2" : amount === 3 ? "'" : "");
+      const quarter = -sd.sign * amount;
+      MOVES4[name] = {
+        name,
+        base: sd.base,
+        amount,
+        axis: sd.axis,
+        sign: sd.sign,
+        axisVector: mul(M_COLS[sd.axis], sd.sign / M_SCALE),
+        // unit display axis, outward
+        angle: quarter * Math.PI / 2 * sd.sign,
+        // signed angle about axisVector
+        layers: [],
+        turns: amount === 2 ? 2 : amount,
+        isRotation: false,
+        rotIdx: axisRotation(sd.axis, quarter)
+      };
+    }
   }
+  function describe2(name) {
+    const m = MOVES4[name];
+    if (!m) return "";
+    const word = SECTION_DEFS.find((s) => s.base === m.base).word;
+    return `${word}, ${m.amount === 1 ? "clockwise" : m.amount === 2 ? "half turn" : "counter-clockwise"}`;
+  }
+  for (const m of Object.values(MOVES4)) m.words = describe2(m.name);
+  var solvedState4 = () => {
+    const s = new Uint8Array(STATE_SIZE2);
+    for (let i = 0; i < 8; i++) {
+      s[i] = i;
+      s[8 + i] = IDENTITY;
+    }
+    return s;
+  };
+  var isState = (s) => !!s && s.length === STATE_SIZE2 && (/* @__PURE__ */ new Set([...s.slice(0, 8)])).size === 8 && [...s.slice(0, 8)].every((v) => v < 8) && [...s.slice(8, 16)].every((v) => v < 24);
+  var equal3 = (a, b) => !!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]);
   function apply3(state, move) {
     const m = typeof move === "string" ? MOVES4[move] : move;
-    if (!m || !m.dest) throw new Error(`Unknown Pyraminx Duo move: ${move}`);
-    const out = new Uint8Array(SIZE2);
-    for (let i = 0; i < SIZE2; i++) out[m.dest[i]] = state[i];
+    if (!m || m.rotIdx == null) throw new Error(`Unknown Pyramorphix move: ${move}`);
+    const out = Uint8Array.from(state);
+    const rot6 = ROTATIONS24[m.rotIdx];
+    for (let slot = 0; slot < 8; slot++) {
+      if (SLOT_CUBE[slot][m.axis] !== m.sign) continue;
+      const destCube = applyRot(rot6, SLOT_CUBE[slot]);
+      const dest = SLOT_CUBE.findIndex((c) => c[0] === destCube[0] && c[1] === destCube[1] && c[2] === destCube[2]);
+      out[dest] = state[slot];
+      out[8 + dest] = composeIdx(m.rotIdx, state[8 + slot]);
+    }
     return out;
   }
   var applyAll4 = (state, names) => names.reduce((s, n) => apply3(s, n), Uint8Array.from(state));
-  var equal3 = (a, b) => !!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]);
-  var solvedState4 = () => Uint8Array.from(FACELETS3, (fl) => FACE_COLOURS[fl.face]);
-  function isSolved4(state) {
-    if (!state || state.length !== SIZE2) return false;
-    return FACE_DEFS.every((_, f) => [0, 1, 2, 3].every((k) => state[f * 4 + k] === state[f * 4]));
-  }
   var isLegal2 = (state, name) => !!MOVES4[name];
   function movePieces2(state, name) {
     const m = MOVES4[name];
-    if (!m) return [];
-    const centres = FACE_DEFS.map((fd, f) => fd.opposite === m.corner ? -1 : 4 + f).filter((i) => i >= 0);
-    return [m.cornerIndex, ...centres];
+    if (!m || !isState(state)) return [];
+    const ids = [];
+    for (let slot = 0; slot < 8; slot++) if (SLOT_CUBE[slot][m.axis] === m.sign) ids.push(state[slot]);
+    return ids;
+  }
+  function isInShape2(state) {
+    if (!isState(state)) return false;
+    const dual = state[0] >= 4;
+    for (let slot = 0; slot < 8; slot++) {
+      const piece = state[slot];
+      if (piece < 4 === slot < 4 === dual) return false;
+      const rot6 = ROTATIONS24[state[8 + slot]];
+      const dir = applyRot(rot6, SLOT_CUBE[piece]);
+      if (dir[0] !== SLOT_CUBE[slot][0] || dir[1] !== SLOT_CUBE[slot][1] || dir[2] !== SLOT_CUBE[slot][2]) return false;
+    }
+    return true;
+  }
+  var outsideCount2 = (state) => isInShape2(state) ? 0 : 1;
+  function facelets2(state) {
+    if (!isInShape2(state) || state[0] >= 4) return null;
+    const out = new Uint8Array(SIZE2).fill(6);
+    for (let slot = 0; slot < 8; slot++) {
+      const piece = state[slot], rot6 = ROTATIONS24[state[8 + slot]];
+      for (const st of PIECE_STICKERS[piece]) {
+        const nCube = applyRot(rot6, st.normalCube);
+        const face = SLOT_CUBE.findIndex((c, i) => i >= 4 && c[0] === nCube[0] && c[1] === nCube[1] && c[2] === nCube[2]) - 4;
+        if (face < 0) continue;
+        const idx = piece < 4 ? cornerSlot(CORNERS[slot], face) : centreSlot(face);
+        if (idx >= 0) out[idx] = st.colour;
+      }
+    }
+    return out;
+  }
+  function isSolved4(state) {
+    if (state && state.length === SIZE2)
+      return FACE_DEFS.every((_, face) => [0, 1, 2, 3].every((k) => state[face * 4 + k] === state[face * 4]));
+    if (!isInShape2(state)) return false;
+    const groups = /* @__PURE__ */ new Map();
+    for (let slot = 0; slot < 8; slot++) {
+      const piece = state[slot], rot6 = ROTATIONS24[state[8 + slot]];
+      for (const st of PIECE_STICKERS[piece]) {
+        const n = applyRot(rot6, st.normalCube).join(",");
+        if (groups.has(n) && groups.get(n) !== st.colour) return false;
+        groups.set(n, st.colour);
+      }
+    }
+    return groups.size === 4;
+  }
+  function shapeRestore2(state) {
+    if (!isState(state)) return null;
+    if (isInShape2(state)) return [];
+    const names = Object.keys(MOVES4);
+    let frontier = [{ s: state, path: [] }];
+    const seen = /* @__PURE__ */ new Set([state.join(",")]);
+    for (let depth = 0; depth < 4; depth++) {
+      const next = [];
+      for (const { s, path } of frontier) {
+        for (const n of names) {
+          if (path.length && MOVES4[path[path.length - 1]].axis === MOVES4[n].axis) continue;
+          const moved2 = apply3(s, n), k = moved2.join(",");
+          if (seen.has(k)) continue;
+          if (isInShape2(moved2)) return [...path, n];
+          seen.add(k);
+          next.push({ s: moved2, path: [...path, n] });
+        }
+      }
+      frontier = next;
+    }
+    return null;
   }
   function parseAlg3(text) {
     let s = String(text || "").replace(/[’′`ʼ‘]/g, "'").replace(/\/\/.*$/gm, " ");
@@ -8360,7 +8617,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     }
     s = s.replace(/[\[\],;:.]/g, " ");
     const moves2 = [];
-    const re = /\s*([ULRB])(2'|'2|2|')?/y;
+    const re = /\s*([RLUDFB])(2'|'2|2|')?/y;
     let pos2 = 0;
     while (pos2 < s.length) {
       if (/^\s*$/.test(s.slice(pos2))) break;
@@ -8368,14 +8625,14 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const m = re.exec(s);
       if (!m) {
         const bad = s.slice(pos2).trim().split(/\s+/)[0];
-        return { moves: moves2, error: `Can't read "${bad}" on a Pyraminx Duo. Use corner moves like U, L', R, B'.` };
+        return { moves: moves2, error: `Can't read "${bad}" on a Pyramorphix. Use section moves like R, U', F2.` };
       }
-      moves2.push(m[1] + (m[2] ? "'" : ""));
+      moves2.push(m[1] + (m[2] && m[2].includes("2") ? "2" : m[2] ? "'" : ""));
       pos2 = re.lastIndex;
     }
     return { moves: moves2, error: null };
   }
-  var invertMove3 = (n) => n.endsWith("'") ? n.slice(0, -1) : n + "'";
+  var invertMove3 = (n) => n.endsWith("2") ? n : n.endsWith("'") ? n.slice(0, -1) : n + "'";
   var invert3 = (names) => names.slice().reverse().map(invertMove3);
   function simplify3(names) {
     const out = [];
@@ -8383,48 +8640,132 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const m = MOVES4[n], prev = out.length && MOVES4[out[out.length - 1]];
       if (prev && prev.base === m.base) {
         out.pop();
-        const amt = (prev.amount + m.amount) % 3;
-        if (amt) out.push(m.base + (amt === 1 ? "" : "'"));
+        const amt = (prev.amount + m.amount) % 4;
+        if (amt) out.push(m.base + (amt === 2 ? "2" : amt === 3 ? "'" : ""));
       } else out.push(n);
     }
     return out;
   }
   var countMoves2 = (names) => names.length;
-  function describe2(name) {
-    const m = MOVES4[name];
-    if (!m) return "";
-    return `${CORNER_WORD[m.base]}, ${m.amount === 1 ? "clockwise" : "counter-clockwise"}`;
+  var COMPOSE = ROTATIONS24.map((_, a) => ROTATIONS24.map((__, b) => composeIdx(a, b)));
+  var SLOT_OF_CUBE = new Map(SLOT_CUBE.map((c, i) => [c.join(","), i]));
+  var ROT_HOME = SLOT_CUBE.map((cube) => ROTATIONS24.map((rot6, ori) => {
+    for (let r = 0; r < 24; r++) {
+      const dest = applyRot(ROTATIONS24[r], cube);
+      if (dest[0] === SLOT_CUBE[0][0] && dest[1] === SLOT_CUBE[0][1] && dest[2] === SLOT_CUBE[0][2] && COMPOSE[r][ori] === IDENTITY) return r;
+    }
+    return IDENTITY;
+  }));
+  var ROT_DEST = ROTATIONS24.map((rot6) => SLOT_CUBE.map((cube) => SLOT_OF_CUBE.get(applyRot(rot6, cube).join(","))));
+  var FLAT_DIR = PIECES2.map((p) => ROTATIONS24.map((rot6) => SLOT_OF_CUBE.get(applyRot(rot6, SLOT_CUBE[p.id]).join(","))));
+  var MOVE_TABLES = Object.values(MOVES4).map((m) => {
+    const dest = SLOT_CUBE.map((cube, slot) => cube[m.axis] === m.sign ? SLOT_OF_CUBE.get(applyRot(ROTATIONS24[m.rotIdx], cube).join(",")) : slot);
+    return { name: m.name, dest, rot: m.rotIdx };
+  });
+  function canonicalInto(state, out) {
+    const slot0 = state.indexOf(0);
+    const r = ROT_HOME[slot0][state[8 + slot0]];
+    for (let slot = 0; slot < 8; slot++) {
+      const dest = ROT_DEST[r][slot];
+      out[dest] = state[slot];
+      out[8 + dest] = COMPOSE[r][state[8 + slot]];
+    }
+    return out;
   }
-  for (const m of Object.values(MOVES4)) m.words = describe2(m.name);
-  var keyOf2 = (state) => state.join(",");
-  var TABLE = /* @__PURE__ */ new Map();
-  {
-    const start2 = solvedState4();
-    TABLE.set(keyOf2(start2), []);
+  var canonical = (state) => canonicalInto(state, new Uint8Array(STATE_SIZE2));
+  function keyOfCanonical(c) {
+    let a = 0, b = 0;
+    for (let slot = 0; slot < 8; slot++) {
+      a = a * 8 + c[slot];
+      b = b * 32 + (c[slot] < 4 ? c[8 + slot] : FLAT_DIR[c[slot]][c[8 + slot]]);
+    }
+    return a + ":" + b;
+  }
+  var keyOf2 = (state) => keyOfCanonical(canonical(state));
+  var DIST = null;
+  function buildDist() {
+    DIST = /* @__PURE__ */ new Map();
+    const start2 = canonical(solvedState4());
+    DIST.set(keyOfCanonical(start2), 0);
     let frontier = [start2];
-    while (frontier.length) {
+    const moved2 = new Uint8Array(STATE_SIZE2), canon2 = new Uint8Array(STATE_SIZE2);
+    for (let d = 1; frontier.length; d++) {
       const next = [];
-      for (const state of frontier) {
-        const path = TABLE.get(keyOf2(state));
-        for (const name of Object.keys(MOVES4)) {
-          if (path.length && MOVES4[path[path.length - 1]].base === MOVES4[name].base) continue;
-          const moved2 = apply3(state, name);
-          const k = keyOf2(moved2);
-          if (TABLE.has(k)) continue;
-          TABLE.set(k, [...path, name]);
-          next.push(moved2);
+      for (const s of frontier) {
+        for (const mt of MOVE_TABLES) {
+          for (let slot = 0; slot < 8; slot++) {
+            const dest = mt.dest[slot];
+            moved2[dest] = s[slot];
+            moved2[8 + dest] = dest === slot ? s[8 + slot] : COMPOSE[mt.rot][s[8 + slot]];
+          }
+          canonicalInto(moved2, canon2);
+          const k = keyOfCanonical(canon2);
+          if (DIST.has(k)) continue;
+          DIST.set(k, d);
+          next.push(Uint8Array.from(canon2));
         }
       }
       frontier = next;
     }
+    return DIST.size;
   }
-  var STATE_COUNT = TABLE.size;
-  var GOD_NUMBER = Math.max(...[...TABLE.values()].map((p) => p.length));
-  function autoFix2(f) {
+  function solve(state) {
+    if (!isState(state)) return null;
+    if (isSolved4(state)) return [];
+    if (!DIST) buildDist();
+    let cur = Uint8Array.from(state);
+    let d = DIST.get(keyOf2(cur));
+    if (d == null) return null;
+    const out = [];
+    while (d > 0) {
+      let picked = null;
+      for (const n of Object.keys(MOVES4)) {
+        const moved2 = apply3(cur, n);
+        if (DIST.get(keyOf2(moved2)) === d - 1) {
+          picked = n;
+          cur = moved2;
+          break;
+        }
+      }
+      if (!picked) return null;
+      out.push(picked);
+      d--;
+    }
+    return isSolved4(cur) ? simplify3(out) : null;
+  }
+  var warm = () => {
+    if (!DIST) return buildDist();
+    return DIST.size;
+  };
+  var STATE_COUNT = 136080;
+  var GOD_NUMBER = 9;
+  function randomScramble3(len = 12, rng = Math.random) {
+    for (let attempt = 0; attempt < 100; attempt++) {
+      const out = [];
+      for (let guard = 0; out.length < len && guard < len * 50; guard++) {
+        const base = BASE_NAMES3[Math.floor(rng() * BASE_NAMES3.length)];
+        if (out.length && MOVES4[out[out.length - 1]].axis === MOVES4[base].axis) continue;
+        out.push(base + ["", "2", "'"][Math.floor(rng() * 3)]);
+      }
+      if (out.length < len) continue;
+      if (!isSolved4(applyAll4(solvedState4(), out))) return out;
+    }
+    return ["R"];
+  }
+  var randomState3 = (rng = Math.random) => applyAll4(solvedState4(), randomScramble3(16, rng));
+  var randomFacelets2 = (rng = Math.random) => {
+    for (let i = 0; i < 100; i++) {
+      const f = facelets2(randomState3(rng));
+      if (f) return f;
+    }
+    return facelets2(solvedState4());
+  };
+  var paintError2 = () => null;
+  function stateFromFacelets(f) {
     if (!f || f.length !== SIZE2 || [...f].some((c) => c > 5)) return null;
-    if (TABLE.has(keyOf2(f))) return null;
     const used = [...new Set(f)];
     if (used.length !== 4) return null;
+    if (new Set(CENTRES.map((i) => f[i])).size !== 4) return null;
     const perms2 = [];
     const gen = (a, l) => {
       if (l === a.length) {
@@ -8438,42 +8779,60 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       }
     };
     gen([...FACE_COLOURS], 0);
-    for (const p of perms2) {
-      const map = new Map(used.map((c, i) => [c, p[i]]));
+    perms2.sort((a, b) => b.filter((c, i) => c === used[i]).length - a.filter((c, i) => c === used[i]).length);
+    for (const perm of perms2) {
+      const map = new Map(used.map((c, i) => [c, perm[i]]));
       const g = Uint8Array.from(f, (c) => map.get(c));
-      if (TABLE.has(keyOf2(g))) return g;
+      const state = solvedState4();
+      let ok = true;
+      for (let face = 0; face < 4 && ok; face++) {
+        const piece = 4 + FACE_COLOURS.indexOf(g[centreSlot(face)]);
+        state[4 + face] = piece;
+        const rot6 = ROTATIONS24.findIndex((r) => {
+          const d = applyRot(r, SLOT_CUBE[piece]);
+          return d[0] === SLOT_CUBE[4 + face][0] && d[1] === SLOT_CUBE[4 + face][1] && d[2] === SLOT_CUBE[4 + face][2];
+        });
+        if (rot6 < 0) ok = false;
+        else state[8 + 4 + face] = rot6;
+      }
+      for (const corner of CORNERS) {
+        if (!ok) break;
+        const slot = CORNERS.indexOf(corner);
+        const colours = CORNER_FACELETS2[corner].map((i) => g[i]);
+        if (new Set(colours).size !== 3) {
+          ok = false;
+          break;
+        }
+        const piece = PIECES2.findIndex((pc) => pc.kind === "corner" && pc.slots.every((sl) => colours.includes(FACE_COLOURS[FACELETS3[sl].face])));
+        if (piece < 0) {
+          ok = false;
+          break;
+        }
+        state[slot] = piece;
+        const homeNormals = PIECE_STICKERS[piece].map((st) => st.normalCube);
+        const curNormals = PIECE_STICKERS[piece].map((st) => {
+          const face = CORNER_FACELETS2[corner].map((i) => FACELETS3[i].face).find((fc) => g[cornerSlot(corner, fc)] === st.colour);
+          return SLOT_CUBE[4 + face];
+        });
+        const rot6 = ROTATIONS24.findIndex((r) => homeNormals.every((n, i) => {
+          const d = applyRot(r, n);
+          return d[0] === curNormals[i][0] && d[1] === curNormals[i][1] && d[2] === curNormals[i][2];
+        }));
+        if (rot6 < 0) ok = false;
+        else state[8 + slot] = rot6;
+      }
+      if (!ok || (/* @__PURE__ */ new Set([...state.slice(0, 8)])).size !== 8) continue;
+      const back = facelets2(state);
+      if (back && equal3(back, g)) return state;
     }
     return null;
   }
-  function solve(state) {
-    if (!state || state.length !== SIZE2) return null;
-    if (isSolved4(state)) return [];
-    const standard = TABLE.has(keyOf2(state)) ? state : autoFix2(state);
-    if (!standard) return null;
-    return simplify3(invert3(TABLE.get(keyOf2(standard))));
-  }
-  function randomScramble3(len = 10, rng = Math.random) {
-    for (let attempt = 0; attempt < 100; attempt++) {
-      const out = [];
-      for (let guard = 0; out.length < len && guard < len * 50; guard++) {
-        const base = BASE_NAMES3[Math.floor(rng() * BASE_NAMES3.length)];
-        if (out.length && MOVES4[out[out.length - 1]].base === base) continue;
-        out.push(base + (rng() < 0.5 ? "" : "'"));
-      }
-      if (out.length < len) continue;
-      if (!isSolved4(applyAll4(solvedState4(), out))) return out;
-    }
-    return ["U"];
-  }
-  var ALL_STATES = [...TABLE.keys()].map((k) => Uint8Array.from(k.split(",").map(Number)));
-  var randomState3 = (rng = Math.random) => Uint8Array.from(ALL_STATES[Math.floor(rng() * ALL_STATES.length)]);
-  var randomFacelets2 = (rng = Math.random) => randomState3(rng);
-  var paintError2 = () => null;
   function validate3(f, colorNames = ["white", "red", "green", "yellow", "orange", "blue"]) {
+    if (isState(f)) return { ok: true, messages: [], counts: [0, 0, 0, 0, 0, 0], blanks: 0 };
     const counts = [0, 0, 0, 0, 0, 0];
     let blanks = 0;
     if (!f || f.length !== SIZE2) {
-      return { ok: false, messages: ["A Pyraminx Duo painting needs 16 stickers."], counts, blanks: SIZE2 };
+      return { ok: false, messages: ["A Pyramorphix painting needs 16 stickers."], counts, blanks: SIZE2 };
     }
     for (const c of f) {
       if (c > 5) blanks++;
@@ -8484,30 +8843,49 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     const used = counts.map((c, k) => [c, k]).filter(([c]) => c > 0);
     if (!blanks && (used.length !== 4 || used.some(([c]) => c !== 4))) {
       const detail = used.map(([c, k]) => `${c} ${colorNames[k]}`).join(", ");
-      messages.push(`A Pyraminx Duo has exactly 4 colours with 4 stickers each; this painting has ${detail}.`);
+      messages.push(`A Pyramorphix has exactly 4 colours with 4 stickers each; this painting has ${detail}.`);
     }
     if (messages.length) return { ok: false, messages, counts, blanks };
-    const centreColours = CENTRES.map((i) => f[i]);
-    if (new Set(centreColours).size !== 4) {
+    if (new Set(CENTRES.map((i) => f[i])).size !== 4) {
       messages.push("The four face centres must all be different colours.");
       return { ok: false, messages, counts, blanks };
     }
-    const triples = CORNERS.map((c) => CORNER_FACELETS2[c].map((i) => f[i]));
-    const badCorner = CORNERS.filter((c, i) => new Set(triples[i]).size !== 3);
-    const tripleSets = new Set(triples.map((t) => [...t].sort().join(",")));
-    if (badCorner.length || tripleSets.size !== 4) {
-      const where = badCorner.length ? ` Corner${badCorner.length > 1 ? "s" : ""} ${badCorner.join(", ")} ${badCorner.length > 1 ? "have" : "has"} a repeated colour.` : "";
-      messages.push(`Each corner must show three different colours, and no two corners are the same piece.${where} Check the painting against your Duo.`);
+    const state = stateFromFacelets(f);
+    if (!state) {
+      messages.push("Each corner must show three different colours, and no two corners are the same piece. Check the painting against your Pyramorphix.");
       return { ok: false, messages, counts, blanks };
     }
-    if (!TABLE.has(keyOf2(f)) && !autoFix2(f)) {
-      messages.push("That arrangement can't be reached by turning a real Pyraminx Duo: two centres are probably swapped, or a corner is twisted the wrong way. Re-check the painting.");
+    if (!solve(state)) {
+      messages.push("That arrangement can't be reached by turning a real Pyramorphix: a corner is probably twisted the wrong way. Re-check the painting.");
     }
     return { ok: messages.length === 0, messages, counts, blanks };
   }
-  var facelets2 = (state) => state && state.length === SIZE2 ? Uint8Array.from(state) : null;
   function fromFacelets2(f) {
-    return validate3(f).ok ? Uint8Array.from(f) : null;
+    const state = stateFromFacelets(f);
+    if (!state) return null;
+    if (solve(state)) return state;
+    for (let slot = 4; slot < 8; slot++) {
+      for (let k = 1; k < 3; k++) {
+        const cand = Uint8Array.from(state);
+        const axisCube = SLOT_CUBE[slot];
+        const twistIdx = ROTATIONS24.findIndex((rot6) => {
+          const d = applyRot(rot6, axisCube);
+          return d[0] === axisCube[0] && d[1] === axisCube[1] && d[2] === axisCube[2] && rotKey(rot6) !== rotKey(ROTATIONS24[IDENTITY]);
+        });
+        let idx = IDENTITY;
+        for (let i = 0; i < k; i++) idx = composeIdx(twistIdx, idx);
+        cand[8 + slot] = composeIdx(idx, cand[8 + slot]);
+        if (solve(cand)) return cand;
+      }
+    }
+    return null;
+  }
+  function autoFix2(f) {
+    if (!f || f.length !== SIZE2) return null;
+    const state = fromFacelets2(f);
+    if (!state) return null;
+    const g = facelets2(state);
+    return g && !equal3(g, f) ? g : null;
   }
   var ROTATIONS3 = [];
   {
@@ -8544,27 +8922,41 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       ROTATIONS3.push({ moves: [], dest });
     }
   }
-  var isInShape2 = () => true;
-  var shapeRestore2 = () => [];
-  var outsideCount2 = () => 0;
-  var shapeKey2 = () => "in-shape";
+  var shapeKey2 = (state) => isInShape2(state) ? "in-shape" : "out-of-shape";
   var isFixedCentre = () => false;
   var dragMove2 = () => null;
   var dragLayers2 = (axis, layer) => [layer];
   var halfOnly2 = () => false;
   var turnName2 = () => null;
+  function dragSnap(angle) {
+    const step = Math.PI / 2;
+    const q = Math.abs(angle) < 0.3 ? 0 : Math.max(-2, Math.min(2, Math.round(-angle / step)));
+    return { q, to: -q * step };
+  }
   function decode2(state) {
-    return PIECES2.map((piece) => ({ ...piece, colours: piece.slots.map((i) => state[i]) }));
+    const out = [];
+    for (let slot = 0; slot < 8; slot++) {
+      const piece = state[slot], rot6 = ROTATIONS24[state[8 + slot]];
+      const Q = M_COLS.map((c) => mul(c, 1 / M_SCALE));
+      const basis = [0, 1, 2].map((i) => {
+        const e = [0, 0, 0];
+        e[i] = 1;
+        const cubeVec = Q.map((col) => dot3(col, e));
+        const rotated = applyRot(rot6, cubeVec);
+        return add(add(mul(Q[0], rotated[0]), mul(Q[1], rotated[1])), mul(Q[2], rotated[2]));
+      });
+      const centroid = PIECE_CENTROID[piece];
+      const p = add(add(mul(basis[0], centroid[0]), mul(basis[1], centroid[1])), mul(basis[2], centroid[2]));
+      out.push({ id: piece, slot, p, o: basis, colours: PIECE_STICKERS[piece].map((s) => s.colour) });
+    }
+    return out.sort((a, b) => a.id - b.id);
   }
   var DUO = {
-    // N=220 sits next to the tower's 224 in app.js SIZES without colliding with 2..6.
-    // tower:true because the app uses .tower to mean "not a cube"; `duo`/`kind` let
-    // integration tell the Duo apart from the actual tower where behaviour differs.
     N: 220,
     tower: true,
     duo: true,
-    kind: "pyraminx-duo",
-    label: "Pyraminx Duo",
+    kind: "pyramorphix",
+    label: "Pyramorphix",
     S: 4,
     SIZE: SIZE2,
     STATE_SIZE: STATE_SIZE2,
@@ -8582,16 +8974,14 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     VERTEX_POS,
     PIECE_SOLIDS,
     FACELET_POLYGONS,
-    pieceSigns,
-    pieceSolid,
-    rotateAbout,
+    PIECE_STICKERS,
+    SLOT_CUBE,
     MOVES: MOVES4,
     BASE_NAMES: BASE_NAMES3,
     ROTATIONS: ROTATIONS3,
     PIECES: PIECES2,
     cornerSlot,
     centreSlot,
-    compose: compose2,
     decode: decode2,
     dragSnap,
     dragMove: dragMove2,
@@ -8624,6 +9014,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     paintError: paintError2,
     autoFix: autoFix2,
     solve,
+    warm,
     isFixedCentre
   };
 
@@ -9269,7 +9660,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       shadow.position.y = -1.42;
       stageRing.position.y = -1.44;
       shownF = P4.solvedState();
-      shownMask = new Uint8Array(P4.SIZE);
+      shownMask = new Uint8Array(P4.STATE_SIZE);
       if (animateIntro && !prefersReducedMotion()) buildAnim = { t0: performance.now(), dur: 440 };
       else {
         buildAnim = null;
@@ -9279,11 +9670,37 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       rebuildSliceBand();
     }
     function paintDuo(f, mask) {
-      if (!f || f.length !== P4.SIZE) return;
       shownF = f;
       shownMask = mask;
-      for (let i = 0; i < tiles.length; i++) {
-        if (tiles[i]) tiles[i].material = mask && mask[i] ? dimMat : f[i] > 5 ? blankMat : duoTileMats[f[i]];
+      if (f.length === P4.SIZE) {
+        for (const g of cubies2) {
+          g.userData.pos = [...g.userData.c];
+          g.userData.quat.identity();
+          g.position.set(...g.userData.pos);
+          g.quaternion.identity();
+        }
+        for (let i = 0; i < tiles.length; i++) {
+          if (tiles[i]) tiles[i].material = f[i] > 5 ? blankMat : duoTileMats[f[i]];
+        }
+        return;
+      }
+      for (const pc of P4.decode(f)) {
+        const g = cubies2[pc.id];
+        if (!g) continue;
+        const pos2 = pc.p.map((v) => v * DUO_SCALE);
+        g.userData.pos = pos2;
+        const basis = new T4.Matrix4().makeBasis(
+          new T4.Vector3(...pc.o[0]),
+          new T4.Vector3(...pc.o[1]),
+          new T4.Vector3(...pc.o[2])
+        );
+        g.userData.quat.setFromRotationMatrix(basis);
+        g.position.set(...pos2);
+        g.quaternion.copy(g.userData.quat);
+        const piece = P4.PIECES[pc.id];
+        piece.slots.forEach((slot, k) => {
+          if (tiles[slot]) tiles[slot].material = duoTileMats[pc.colours[k]];
+        });
       }
     }
     const shadowCanvas = document.createElement("canvas");
@@ -9987,8 +10404,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
           const track = new T4.Mesh(new T4.TorusGeometry(rOrb, 0.032, 12, 96), rotTrackMat);
           track.renderOrder = 3;
           g.add(trackShadow, track);
-          const sub = new T4.Group();
-          if (!ccw) sub.scale.set(1, -1, 1);
+          const sub2 = new T4.Group();
+          if (!ccw) sub2.scale.set(1, -1, 1);
           const aSpan = 0.35 * Math.PI, baseA = -0.14 * Math.PI;
           const oSW = 0.17, oHW = 0.48, oHL = 0.4;
           for (let k = 0; k < 3; k++) {
@@ -10008,9 +10425,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
             const coreMesh = new T4.Mesh(coreGeo, rotCoreMat);
             coreMesh.position.z = -0.022;
             coreMesh.renderOrder = 5;
-            sub.add(shMesh, rimMesh, coreMesh);
+            sub2.add(shMesh, rimMesh, coreMesh);
           }
-          g.add(sub);
+          g.add(sub2);
           hint.add(g);
           let badgeObj = null;
           if (badgeLabel) {
@@ -10024,12 +10441,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
           }
           hintItems.push({
             group: g,
-            sub,
+            sub: sub2,
             kind: "orbit",
             ccw,
             nV,
             moveDirLocal: null,
-            baseSubPos: sub.position.clone(),
+            baseSubPos: sub2.position.clone(),
             basePos: g.position.clone(),
             badge: badgeObj
           });
@@ -10040,10 +10457,10 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
           const vV = new T4.Vector3().crossVectors(axisV, uV);
           const g = new T4.Group();
           g.quaternion.setFromRotationMatrix(new T4.Matrix4().makeBasis(uV, vV, axisV));
-          g.position.copy(axisV).multiplyScalar(DUO_SCALE * 0.86);
-          const ccw = move.angle > 0, r = 0.82;
-          const sub = new T4.Group();
-          if (!ccw) sub.scale.set(1, -1, 1);
+          g.position.copy(axisV).multiplyScalar(DUO_SCALE * 0.62);
+          const ccw = move.angle > 0, r = 1.05;
+          const sub2 = new T4.Group();
+          if (!ccw) sub2.scale.set(1, -1, 1);
           const shMesh = new T4.Mesh(new T4.ShapeGeometry(arcShape(r, SW + 3.4 * e, HW + 3.6 * e, HL, e * 1.4, 2.2 * e)), arrowShadowMat);
           shMesh.position.z = -0.022;
           shMesh.renderOrder = 3;
@@ -10059,13 +10476,13 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
           const coreMesh = new T4.Mesh(coreGeo, arrowCoreMat);
           coreMesh.position.z = 2e-3;
           coreMesh.renderOrder = 5;
-          sub.add(shMesh, rimMesh, coreMesh);
-          g.add(sub);
+          sub2.add(shMesh, rimMesh, coreMesh);
+          g.add(sub2);
           hint.add(g);
           let badgeObj = null;
           if (badgeLabel) {
             badgeObj = badge(badgeLabel);
-            badgeObj.position.copy(axisV).multiplyScalar(DUO_SCALE + 0.38);
+            badgeObj.position.copy(axisV).multiplyScalar(DUO_SCALE * 0.62 + 0.55);
             badgeObj.userData.basePos = badgeObj.position.clone();
             badgeObj.userData.nV = axisV.clone();
             badgeObj.userData.label = badgeLabel;
@@ -10074,12 +10491,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
           }
           hintItems.push({
             group: g,
-            sub,
+            sub: sub2,
             kind: "arc",
             ccw,
             nV: axisV,
             moveDirLocal: null,
-            baseSubPos: sub.position.clone(),
+            baseSubPos: sub2.position.clone(),
             basePos: g.position.clone(),
             badge: badgeObj
           });
@@ -10098,12 +10515,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
             const across = (v) => dims[v[0] ? 0 : v[1] ? 1 : 2];
             const len = (it.kind === "line" && Math.abs(it.dir[0]) < 0.5 ? across(up2) : across(right2)) - 0.88;
             const r = Math.max(0.62, Math.min(across(up2), across(right2)) * 0.275);
-            const sub = new T4.Group();
+            const sub2 = new T4.Group();
             let shadowShape, rimShape, coreShape, badgeAt, moveDirLocal = null;
             if (it.kind === "line") {
               const ang = Math.atan2(it.dir[1], it.dir[0]);
-              sub.position.set(it.at[0], it.at[1], 0);
-              sub.rotation.z = ang;
+              sub2.position.set(it.at[0], it.at[1], 0);
+              sub2.rotation.z = ang;
               moveDirLocal = new T4.Vector3(it.dir[0], it.dir[1], 0).normalize();
               shadowShape = lineShape(len, SW + 3.4 * e, HW + 3.6 * e, HL, e * 1.4, 2.2 * e);
               rimShape = lineShape(len, SW + 1.8 * e, HW + 2.2 * e, HL, e * 0.8, 1.3 * e);
@@ -10115,7 +10532,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
               }
               badgeAt = [it.at[0] + px * 0.46, it.at[1] + py * 0.46];
             } else {
-              if (!it.ccw) sub.scale.set(1, -1, 1);
+              if (!it.ccw) sub2.scale.set(1, -1, 1);
               shadowShape = arcShape(r, SW + 3.4 * e, HW + 3.6 * e, HL, e * 1.4, 2.2 * e);
               rimShape = arcShape(r, SW + 1.8 * e, HW + 2.2 * e, HL, e * 0.8, 1.3 * e);
               coreShape = arcShape(r, SW, HW, HL);
@@ -10136,8 +10553,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
             const coreMesh = new T4.Mesh(coreGeo, arrowCoreMat);
             coreMesh.position.z = 2e-3;
             coreMesh.renderOrder = 5;
-            sub.add(shMesh, rimMesh, coreMesh);
-            g.add(sub);
+            sub2.add(shMesh, rimMesh, coreMesh);
+            g.add(sub2);
             hint.add(g);
             let badgeObj = null;
             if (badgeLabel && !badged && it === first) {
@@ -10152,12 +10569,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
             }
             hintItems.push({
               group: g,
-              sub,
+              sub: sub2,
               kind: it.kind,
               ccw: !!it.ccw,
               nV,
               moveDirLocal,
-              baseSubPos: sub.position.clone(),
+              baseSubPos: sub2.position.clone(),
               basePos: g.position.clone(),
               badge: badgeObj
             });
@@ -10339,14 +10756,17 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const hit = raycaster.intersectObjects(tiles.filter(Boolean), false)[0];
       if (!hit) return null;
       const facelet = hit.object.userData.facelet;
+      const nrm = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+      const quat = new T4.Quaternion();
+      hit.object.getWorldQuaternion(quat);
       return {
         facelet,
         point: hit.point.clone(),
-        n: [...P4.FACELETS[facelet].n],
-        c: [...hit.object.userData.centroid],
+        n: [nrm.x, nrm.y, nrm.z],
+        c: [hit.point.x, hit.point.y, hit.point.z],
         na: -1,
         pieceId: hit.object.userData.pieceId,
-        quat: hit.object.quaternion.clone(),
+        quat,
         hoverGeo: hit.object.userData.hoverGeo
       };
     }
@@ -10379,10 +10799,11 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       return Math.atan2(pt.dot(v), pt.dot(u));
     }
     function beginDuoTurn(g, dx, dy, e) {
-      const fl = P4.FACELETS[g.hit.facelet];
-      const cands = fl.corner ? [fl.corner] : P4.FACELETS.slice(fl.face * 4, fl.face * 4 + 3).map((x) => x.corner);
+      const slot = shownF && shownF.length === P4.STATE_SIZE ? shownF.indexOf(g.hit.pieceId) : g.hit.pieceId;
+      const cube = P4.SLOT_CUBE[slot < 0 ? g.hit.pieceId : slot];
+      const bases = ["R", "U", "F"].map((b, axis) => cube[axis] > 0 ? b : "LDB"[axis]);
       let best = null;
-      for (const base of cands) {
+      for (const base of bases) {
         const axisV = new T4.Vector3(...P4.MOVES[base].axisVector).normalize();
         const tangent = new T4.Vector3().crossVectors(axisV, g.hit.point);
         const a = toScreen(g.hit.point), b = toScreen(g.hit.point.clone().add(tangent));
@@ -10432,7 +10853,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const d = drag;
       drag = null;
       if (d.duo) {
-        const step = 2 * Math.PI / 3;
+        const step = Math.PI / 2;
         const { q: q2, to: to2 } = P4.dragSnap(d.angle);
         anim = {
           kind: "settle",
@@ -10443,7 +10864,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
           dur: 120 + 380 * Math.min(1, Math.abs(to2 - d.angle) / step),
           ease: easeOut,
           done: () => {
-            if (q2 && hooks2.onUserTurn) hooks2.onUserTurn(q2 > 0 ? d.base + "'" : d.base);
+            if (q2 && hooks2.onUserTurn) hooks2.onUserTurn(d.base + (Math.abs(q2) === 2 ? "2" : q2 < 0 ? "'" : ""));
           }
         };
         invalidate();
@@ -10552,12 +10973,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
           while (da > Math.PI) da -= 2 * Math.PI;
           while (da < -Math.PI) da += 2 * Math.PI;
           if (drag.duo && Math.abs(da) > 0.65) da = 0;
-          drag.angle = clamp(drag.angle + da, drag.duo ? -2.2 : -Math.PI, drag.duo ? 2.2 : Math.PI);
+          drag.angle = clamp(drag.angle + da, -Math.PI, Math.PI);
           drag.lastA = a;
         } else {
           if (a != null) drag.lastA = a;
           const along = (e.clientX - drag.x0) * drag.t.ux + (e.clientY - drag.y0) * drag.t.uy;
-          drag.angle = clamp(drag.sign * along / drag.t.pxPerUnit, drag.duo ? -2.2 : -Math.PI, drag.duo ? 2.2 : Math.PI);
+          drag.angle = clamp(drag.sign * along / drag.t.pxPerUnit, -Math.PI, Math.PI);
         }
         pivot.quaternion.setFromAxisAngle(drag.axisVec || axisVec[drag.axis], drag.angle);
         invalidate();
@@ -11097,7 +11518,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   ];
   var ITEMS = /* @__PURE__ */ new Map();
   var byCat = { beginner: [], f2l: [], oll: [], pll: [], twolook: [], patterns: [] };
-  var add = (cat, item) => {
+  var add2 = (cat, item) => {
     item.cat = cat;
     item.algs = [item.alg, ...item.alts || []];
     item.moves = parseAlg(item.alg).moves;
@@ -11106,22 +11527,22 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     return item;
   };
   for (const [id, name, alg, focus, note] of BEGINNER_DATA) {
-    add("beginner", { id, name, group: "Building blocks", alg, focus, goal: "exact", diagram: "iso", kind: "case", note });
+    add2("beginner", { id, name, group: "Building blocks", alg, focus, goal: "exact", diagram: "iso", kind: "case", note });
   }
   for (const [num, group, alg, ...alts] of F2L_DATA) {
-    add("f2l", { id: "F2L-" + num, name: "F2L " + num, group, alg, alts, focus: "f2l", goal: "f2l", diagram: "iso", kind: "case" });
+    add2("f2l", { id: "F2L-" + num, name: "F2L " + num, group, alg, alts, focus: "f2l", goal: "f2l", diagram: "iso", kind: "case" });
   }
   for (const [num, nick, group, alg, ...alts] of OLL_DATA) {
-    add("oll", { id: "OLL-" + num, name: `OLL ${num}`, nick, group, alg, alts, focus: "oll", goal: "top", diagram: "oll", kind: "case" });
+    add2("oll", { id: "OLL-" + num, name: `OLL ${num}`, nick, group, alg, alts, focus: "oll", goal: "top", diagram: "oll", kind: "case" });
   }
   for (const [id, name, group, alg, ...alts] of PLL_DATA) {
-    add("pll", { id: "PLL-" + id, name, group, alg, alts, focus: "all", goal: "solved", diagram: "pll", kind: "case" });
+    add2("pll", { id: "PLL-" + id, name, group, alg, alts, focus: "all", goal: "solved", diagram: "pll", kind: "case" });
   }
   for (const [id, name, alg, note] of TWO_LOOK_EDGES) {
-    add("twolook", { id, name, group: "Step 1 · top cross", alg, focus: "eo", goal: "edges", diagram: "eo", kind: "case", note });
+    add2("twolook", { id, name, group: "Step 1 · top cross", alg, focus: "eo", goal: "edges", diagram: "eo", kind: "case", note });
   }
   for (const [id, name, alg] of PATTERN_DATA) {
-    add("patterns", { id, name, group: "From solved", alg, focus: "all", goal: "exact", diagram: "iso", kind: "pattern" });
+    add2("patterns", { id, name, group: "From solved", alg, focus: "all", goal: "exact", diagram: "iso", kind: "pattern" });
   }
   function groupsIn(cat) {
     let list = byCat[cat].map((it) => ({ it, group: it.group }));
@@ -11649,14 +12070,14 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   var COLOR_NAMES3 = ["white", "red", "green", "yellow", "orange", "blue"];
   function solveCFOP(f, { crossColor = 0, twoLook = false } = {}) {
     const stages = [];
-    const add2 = (id, label, mv, extra = {}) => {
+    const add3 = (id, label, mv, extra = {}) => {
       if (mv.length) stages.push({ id, label, moves: mv, ...extra });
     };
     let g = Uint8Array.from(f);
     if (!normalize(g)) throw new Error("unsolvable: centres");
     const rot6 = [[], ["x"], ["x'"], ["x2"], ["z"], ["z'"]].find((r) => applyAll(g, r)[31] === crossColor);
     if (!rot6) throw new Error("unknown cross colour");
-    add2("orient", `Turn the cube so ${COLOR_NAMES3[crossColor]} is on the bottom`, rot6, { note: "A whole-cube rotation, not a turn." });
+    add3("orient", `Turn the cube so ${COLOR_NAMES3[crossColor]} is on the bottom`, rot6, { note: "A whole-cube rotation, not a turn." });
     g = applyAll(g, rot6);
     let fn = normalize(g);
     const run = (mv) => {
@@ -11664,7 +12085,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       fn = applyAll(fn, mv);
     };
     const cross4 = solveCross(fn);
-    add2("cross", "Cross", cross4, { note: `Four ${COLOR_NAMES3[crossColor]} edges around the bottom centre, each matching its side.` });
+    add3("cross", "Cross", cross4, { note: `Four ${COLOR_NAMES3[crossColor]} edges around the bottom centre, each matching its side.` });
     run(cross4);
     let pairNo = 0;
     for (; ; ) {
@@ -11678,7 +12099,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       }
       if (!best) throw new Error("F2L search failed");
       pairNo++;
-      add2("f2l", `Pair ${pairNo} · ${best.s.name} slot`, best.path, { note: "Bring the corner and its edge together on top, then drop them in." });
+      add3("f2l", `Pair ${pairNo} · ${best.s.name} slot`, best.path, { note: "Bring the corner and its edge together on top, then drop them in." });
       run(best.path);
     }
     const step = (id, title, algs, goal, allowPost, note) => {
@@ -11689,7 +12110,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         if (allowPost && solvedAnyAUF(g)) return;
         throw new Error("no " + id + " case matched");
       }
-      add2(id, `${title} · ${hit.alg.label}`, hit.moves, { ref: hit.alg.ref, note });
+      add3(id, `${title} · ${hit.alg.label}`, hit.moves, { ref: hit.alg.ref, note });
       g = applyAll(g, hit.moves);
     };
     if (twoLook) {
@@ -11706,7 +12127,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     if (!isSolved(g)) {
       const auf = AUF.find((a) => isSolved(applyAll(g, a)));
       if (!auf) throw new Error("last layer not solved");
-      add2("auf", "Align the top layer", auf);
+      add3("auf", "Align the top layer", auf);
       g = applyAll(g, auf);
     }
     return { stages, moves: stages.flatMap((s) => s.moves) };
@@ -11769,9 +12190,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   }
   var PM = null;
   var TM = null;
-  var DIST = null;
+  var DIST2 = null;
   function init2() {
-    if (DIST) return;
+    if (DIST2) return;
     PM = new Uint16Array(5040 * 9);
     TM = new Uint16Array(729 * 9);
     const cp = new Int8Array(8), co = new Int8Array(8), np = new Int8Array(8), no = new Int8Array(8);
@@ -11791,17 +12212,17 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         TM[t * 9 + m] = rankTwist(no);
       }
     }
-    DIST = new Uint8Array(5040 * 729).fill(255);
+    DIST2 = new Uint8Array(5040 * 729).fill(255);
     const q = new Uint32Array(5040 * 729);
     let head = 0, tail = 0;
-    DIST[0] = 0;
+    DIST2[0] = 0;
     q[tail++] = 0;
     while (head < tail) {
-      const s = q[head++], p = s / 729 | 0, t = s - p * 729, d = DIST[s] + 1;
+      const s = q[head++], p = s / 729 | 0, t = s - p * 729, d = DIST2[s] + 1;
       for (let m = 0; m < 9; m++) {
         const n = PM[p * 9 + m] * 729 + TM[t * 9 + m];
-        if (DIST[n] === 255) {
-          DIST[n] = d;
+        if (DIST2[n] === 255) {
+          DIST2[n] = d;
           q[tail++] = n;
         }
       }
@@ -11820,12 +12241,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     let p = rankPerm(cp), t = rankTwist(co);
     const out = [];
     let last = -1;
-    while (DIST[p * 729 + t] > 0) {
-      const d = DIST[p * 729 + t];
+    while (DIST2[p * 729 + t] > 0) {
+      const d = DIST2[p * 729 + t];
       let picked = -1;
       for (let m = 0; m < 9; m++) {
         if ((m / 3 | 0) === last) continue;
-        if (DIST[PM[p * 9 + m] * 729 + TM[t * 9 + m]] === d - 1) {
+        if (DIST2[PM[p * 9 + m] * 729 + TM[t * 9 + m]] === d - 1) {
           picked = m;
           break;
         }
@@ -11925,13 +12346,13 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     }
     if (!best) throw new Error("unknown colour");
     const stages = [];
-    const add2 = (id, label, moves2, extra = {}) => {
+    const add3 = (id, label, moves2, extra = {}) => {
       if (moves2.length) stages.push({ id, label, moves: moves2, ...extra });
     };
     const name = COLOR_NAMES[crossColor];
-    add2("orient", `Turn the cube so a ${name} corner is at the back, bottom left`, best.r.moves, { note: "A whole-cube rotation, not a turn." });
+    add3("orient", `Turn the cube so a ${name} corner is at the back, bottom left`, best.r.moves, { note: "A whole-cube rotation, not a turn." });
     let fn = best.fn;
-    add2("layer", `First layer · ${name}`, best.fl, { note: `Four ${name} stickers on the bottom, each corner matching its neighbours.` });
+    add3("layer", `First layer · ${name}`, best.fl, { note: `Four ${name} stickers on the bottom, each corner matching its neighbours.` });
     fn = P2.applyAll(fn, best.fl);
     if (!topOriented(fn)) {
       let hit = null;
@@ -11940,7 +12361,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         if (topOriented(P2.applyAll(fn, mv)) && (!hit || mv.length < hit.mv.length)) hit = { alg, mv };
       }
       if (!hit) throw new Error("no top-face case matched");
-      add2("oll", `Top face · ${hit.alg.label}`, hit.mv, { ref: hit.alg.ref, note: "Turn every top corner so its top colour faces up." });
+      add3("oll", `Top face · ${hit.alg.label}`, hit.mv, { ref: hit.alg.ref, note: "Turn every top corner so its top colour faces up." });
       fn = P2.applyAll(fn, hit.mv);
     }
     if (!solvedUpToAUF(fn)) {
@@ -11950,12 +12371,12 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         if (solvedUpToAUF(P2.applyAll(fn, mv)) && (!hit || mv.length < hit.mv.length)) hit = { alg, mv };
       }
       if (!hit) throw new Error("no last-layer case matched");
-      add2("pll", `Top corners · ${hit.alg.label}`, hit.mv, { ref: hit.alg.ref, note: hit.alg.note });
+      add3("pll", `Top corners · ${hit.alg.label}`, hit.mv, { ref: hit.alg.ref, note: hit.alg.note });
       fn = P2.applyAll(fn, hit.mv);
     }
     const auf = AUF2.find((a) => P2.equal(P2.applyAll(fn, a), SOLVED));
     if (!auf) throw new Error("last layer not solved");
-    add2("auf", "Align the top layer", auf);
+    add3("auf", "Align the top layer", auf);
     return stages;
   }
   function solve22(f, { method = "fewest", crossColor = 0 } = {}) {
@@ -12517,8 +12938,8 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     [0, 0, 1, 0, 1, 0, -1, 0, 0],
     [0, -1, 0, 1, 0, 0, 0, 0, 1]
   ];
-  var IDENTITY = [1, 0, 0, 0, 1, 0, 0, 0, 1];
-  function mul(a, b) {
+  var IDENTITY2 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  function mul2(a, b) {
     const r = new Array(9);
     for (let i = 0; i < 3; i++)
       for (let j = 0; j < 3; j++)
@@ -12633,7 +13054,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
               if (home[0] * v[0] + home[1] * v[1] + home[2] * v[2] === k)
                 stickers.push({ normal: v, face: f, color: DEFAULT_COLORS[f] });
             }
-            if (stickers.length) this.cubies.push({ home, m: IDENTITY.slice(), stickers });
+            if (stickers.length) this.cubies.push({ home, m: IDENTITY2.slice(), stickers });
           }
     }
     position(cubie) {
@@ -12644,9 +13065,9 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       return this.cubies.filter((c) => move.layers.includes(this.position(c)[move.axis]));
     }
     applyParsed(move) {
-      let r = IDENTITY;
-      for (let i = 0; i < move.turns; i++) r = mul(QUARTER[move.axis], r);
-      for (const c of this.affected(move)) c.m = mul(r, c.m);
+      let r = IDENTITY2;
+      for (let i = 0; i < move.turns; i++) r = mul2(QUARTER[move.axis], r);
+      for (const c of this.affected(move)) c.m = mul2(r, c.m);
     }
     apply(text) {
       for (const t of parseMoves(text)) this.applyParsed(parseMove(t, this.n));
@@ -12676,7 +13097,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         for (let r = 0; r < n; r++)
           for (let c = 0; c < n; c++) at.set(faceCell(f, r, c, n).join(",") + f, list[i++]);
       for (const c of this.cubies) {
-        c.m = IDENTITY.slice();
+        c.m = IDENTITY2.slice();
         for (const s of c.stickers) s.color = at.get(c.home.join(",") + s.face);
       }
       return this;
@@ -12724,7 +13145,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     }
     reset() {
       for (const c of this.cubies) {
-        c.m = IDENTITY.slice();
+        c.m = IDENTITY2.slice();
         for (const s of c.stickers) s.color = DEFAULT_COLORS[s.face];
       }
       return this;
@@ -12760,7 +13181,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     for (const m of moves2) s = turn(s, permOf(m));
     return s;
   };
-  var compose3 = (moves2) => {
+  var compose2 = (moves2) => {
     let p = Array.from({ length: 54 }, (_, i) => i);
     for (const m of moves2) {
       const q = permOf(m);
@@ -12791,7 +13212,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
   });
   var expandAlg = (text) => text.replace(/\(([^)]*)\)x(\d+)/g, (_, body, n) => Array(Number(n)).fill(body).join(" ")).trim().split(/\s+/).filter(Boolean);
   var TURNS = (face) => [[], [face], [face + "2"], [face + "'"]];
-  var unit = (id, moves2) => ({ id, moves: moves2, perm: compose3(moves2) });
+  var unit = (id, moves2) => ({ id, moves: moves2, perm: compose2(moves2) });
   function reach(s, units, deep, better) {
     const path = [];
     const dive = (x, left) => {
@@ -12820,7 +13241,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
         const path = reach(s, units, deep, (x) => keep.every((p) => right(x, p)) && done.every((p) => right(x, p)) && pieces.filter((p) => right(x, p)).length > done.length);
         if (!path) return null;
         path.forEach((u, i) => out.push({ step: stepId, id: i === path.length - 1 ? u.id : "guide.out", moves: u.moves }));
-        s = turn(s, compose3(path.flatMap((u) => u.moves)));
+        s = turn(s, compose2(path.flatMap((u) => u.moves)));
       }
       return s;
     };
@@ -12831,7 +13252,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       const path = reach(s, units, deep, goal);
       if (!path) return null;
       for (const u of path) out.push({ step: stepId, id: u.id, moves: u.moves });
-      return turn(s, compose3(path.flatMap((u) => u.moves)));
+      return turn(s, compose2(path.flatMap((u) => u.moves)));
     };
   }
   var hold = (stepId, id, moves2) => (s, out) => {
@@ -12961,7 +13382,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       }
       return p;
     };
-    const compose4 = (moves2) => {
+    const compose3 = (moves2) => {
       let p = Int16Array.from(ids);
       for (const m of moves2) {
         const q = permOf2(m);
@@ -12977,7 +13398,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       centre[f] = [];
       for (let r = 1; r < n - 1; r++) for (let c = 1; c < n - 1; c++) centre[f].push(at(f, r, c));
     }
-    const e = { n, size, permOf: permOf2, compose: compose4, at, centre, unit: (id, moves2) => ({ id, moves: moves2, perm: compose4(moves2) }) };
+    const e = { n, size, permOf: permOf2, compose: compose3, at, centre, unit: (id, moves2) => ({ id, moves: moves2, perm: compose3(moves2) }) };
     engines.set(n, e);
     return e;
   }
@@ -14170,9 +14591,11 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     const f = Uint8Array.from(facelets3);
     if (opts.size === DUO.N || f.length === DUO.SIZE) {
       const t02 = performance.now();
-      if (DUO.isSolved(f)) return { ok: true, stages: [], moves: [], ms: 0 };
-      const moves2 = DUO.solve(f);
-      if (!moves2) return { ok: false, error: "This position is impossible on a real Pyraminx Duo. Check the painting." };
+      const state = f.length === DUO.STATE_SIZE ? f : DUO.fromFacelets(f);
+      if (!state) return { ok: false, error: "This position is impossible on a real Pyramorphix. Check the painting." };
+      if (DUO.isSolved(state)) return { ok: true, stages: [], moves: [], ms: 0 };
+      const moves2 = DUO.solve(state);
+      if (!moves2) return { ok: false, error: "This position is impossible on a real Pyramorphix. Check the painting." };
       return { ok: true, stages: [{ id: "solution", label: "Shortest route found", moves: moves2 }], moves: moves2, ms: performance.now() - t02 };
     }
     if (opts.size === TOWER.N || f.length === TOWER.STATE_SIZE || f.length === TOWER.SIZE) return solveTower(f, performance.now());
@@ -14303,7 +14726,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       },
       /**
        * Colours at arbitrary points inside the guide square, for faces that are not a grid
-       * (the Pyraminx Duo's triangle). Each point is {x, y} or [x, y], normalised to the
+       * (the Pyramorphix's triangle). Each point is {x, y} or [x, y], normalised to the
        * guide square: 0..1 across it, origin at its top-left — the same square guide(1, 1)
        * returns, so an overlay drawn from guide() lines up with the sampling. Each colour is
        * the median of a small box around the point, `box` of the guide's side across
@@ -15149,25 +15572,33 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "Turn the whole cube to your right, so the side that was on your left now faces the camera.": "סובבו את כל הקובייה ימינה, כך שהצד שהיה משמאל יפנה עכשיו למצלמה.",
     "Keep the same side on top. Do not turn a layer, turn the whole cube.": "שמרו על אותו צד למעלה. אל תסובבו שכבה, סובבו את כל הקובייה.",
     "Turn the whole cube to your left, so the side that was on your left now faces the camera.": "סובבו את כל הקובייה שמאלה, כך שהצד שהיה משמאל יפנה עכשיו למצלמה.",
-    "Pyraminx Duo": "פיראמינקס דו",
-    Corners: "פינות",
-    "Corner cycle": "מחזור פינות",
-    "Twist two": "סובב שתיים",
-    "Copy your Pyraminx Duo: pick a colour, then click stickers on the 3D model or on the map. Hold it with one corner pointing up and one face to the front.": "העתיקו את הפיראמינקס דו שלכם: בחרו צבע, ואז לחצו על מדבקות במודל התלת־ממדי או במפה. החזיקו אותו עם פינה אחת למעלה וצד אחד קדימה.",
-    "That painting is not a real Pyraminx Duo position.": "הצביעה הזאת היא לא מצב אמיתי של פיראמינקס דו.",
-    "The shortest possible route. The Pyraminx Duo has only 324 positions, so no position needs more than 4 turns.": "הדרך הקצרה ביותר. לפיראמינקס דו יש רק 324 מצבים, אז שום מצב לא צריך יותר מ־4 סיבובים.",
-    "Hold the Pyraminx Duo with one triangular face to the camera and one corner pointing straight up.": "החזיקו את הפיראמינקס דו עם צד משולש אחד למצלמה ופינה אחת ישר למעלה.",
+    Pyramorphix: "פיראמורפיקס",
+    Sections: "חתכים",
+    "Copy your Pyramorphix: first turn it back into a pyramid shape. Then pick a colour and click stickers on the 3D model or on the map, holding it with one corner pointing up and one face to the front.": "העתיקו את הפיראמורפיקס שלכם: קודם סובבו אותו בחזרה לצורת פירמידה. אחר כך בחרו צבע ולחצו על מדבקות במודל התלת־ממדי או במפה, כשהוא מוחזק עם פינה אחת למעלה וצד אחד קדימה.",
+    "That painting is not a real Pyramorphix position.": "הצביעה הזאת היא לא מצב אמיתי של פיראמורפיקס.",
+    "The shortest possible route. The Pyramorphix has 136,080 positions, and no position needs more than 9 turns.": "הדרך הקצרה ביותר. לפיראמורפיקס יש 136,080 מצבים, ושום מצב לא צריך יותר מ־9 סיבובים.",
+    "Hold the Pyramorphix, in pyramid shape, with one triangular face to the camera and one corner pointing straight up.": "החזיקו את הפיראמורפיקס, בצורת פירמידה, עם צד משולש אחד למצלמה ופינה אחת ישר למעלה.",
     "Turn the whole puzzle to your left by a third of a turn, so the side that was on your left now faces the camera. Keep the same corner pointing up.": "סובבו את כל הפאזל שמאלה בשליש סיבוב, כך שהצד שהיה משמאל יפנה עכשיו למצלמה. שמרו על אותה פינה למעלה.",
     "Turn the whole puzzle to your left by another third of a turn, so the last side face now faces the camera. Keep the same corner pointing up.": "סובבו את כל הפאזל שמאלה בעוד שליש סיבוב, כך שהצד האחרון יפנה עכשיו למצלמה. שמרו על אותה פינה למעלה.",
     "Tip the top corner away from the camera until the underside faces the camera. The corner that was at the back should now point straight up.": "הטו את הפינה העליונה הרחק מהמצלמה עד שהצד התחתון יפנה למצלמה. הפינה שהייתה מאחור צריכה עכשיו להצביע ישר למעלה.",
-    "Top corner, clockwise": "הפינה העליונה, עם כיוון השעון",
-    "Top corner, counterclockwise": "הפינה העליונה, נגד כיוון השעון",
-    "Front-left corner, clockwise": "הפינה הקדמית־שמאלית, עם כיוון השעון",
-    "Front-left corner, counterclockwise": "הפינה הקדמית־שמאלית, נגד כיוון השעון",
-    "Front-right corner, clockwise": "הפינה הקדמית־ימנית, עם כיוון השעון",
-    "Front-right corner, counterclockwise": "הפינה הקדמית־ימנית, נגד כיוון השעון",
-    "Back corner, clockwise": "הפינה האחורית, עם כיוון השעון",
-    "Back corner, counterclockwise": "הפינה האחורית, נגד כיוון השעון"
+    "Right section, clockwise": "החתך הימני, עם כיוון השעון",
+    "Right section, half turn": "החתך הימני, חצי סיבוב",
+    "Right section, counter-clockwise": "החתך הימני, נגד כיוון השעון",
+    "Left section, clockwise": "החתך השמאלי, עם כיוון השעון",
+    "Left section, half turn": "החתך השמאלי, חצי סיבוב",
+    "Left section, counter-clockwise": "החתך השמאלי, נגד כיוון השעון",
+    "Top section, clockwise": "החתך העליון, עם כיוון השעון",
+    "Top section, half turn": "החתך העליון, חצי סיבוב",
+    "Top section, counter-clockwise": "החתך העליון, נגד כיוון השעון",
+    "Bottom section, clockwise": "החתך התחתון, עם כיוון השעון",
+    "Bottom section, half turn": "החתך התחתון, חצי סיבוב",
+    "Bottom section, counter-clockwise": "החתך התחתון, נגד כיוון השעון",
+    "Front section, clockwise": "החתך הקדמי, עם כיוון השעון",
+    "Front section, half turn": "החתך הקדמי, חצי סיבוב",
+    "Front section, counter-clockwise": "החתך הקדמי, נגד כיוון השעון",
+    "Back section, clockwise": "החתך האחורי, עם כיוון השעון",
+    "Back section, half turn": "החתך האחורי, חצי סיבוב",
+    "Back section, counter-clockwise": "החתך האחורי, נגד כיוון השעון"
   };
 
   // src/lang/ar.json
@@ -15979,25 +16410,33 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "Turn the whole cube to your right, so the side that was on your left now faces the camera.": "أدر المكعب كله إلى يمينك، بحيث يواجه الجانب الذي كان على يسارك الكاميرا الآن.",
     "Keep the same side on top. Do not turn a layer, turn the whole cube.": "حافظ على نفس الجانب في الأعلى. لا تدير طبقة، أدر المكعب كله.",
     "Turn the whole cube to your left, so the side that was on your left now faces the camera.": "أدر المكعب كله إلى يسارك، بحيث يواجه الجانب الذي كان على يسارك الكاميرا الآن.",
-    "Pyraminx Duo": "بيرامينكس ديو",
-    Corners: "الزوايا",
-    "Corner cycle": "دورة الزوايا",
-    "Twist two": "لفّ اثنتين",
-    "Copy your Pyraminx Duo: pick a colour, then click stickers on the 3D model or on the map. Hold it with one corner pointing up and one face to the front.": "انسخ بيرامينكس ديو الخاص بك: اختر لونًا، ثم انقر على الملصقات في النموذج ثلاثي الأبعاد أو على الخريطة. أمسكه بزاوية واحدة لأعلى ووجه واحد للأمام.",
-    "That painting is not a real Pyraminx Duo position.": "هذا التلوين ليس وضعًا حقيقيًا لبيرامينكس ديو.",
-    "The shortest possible route. The Pyraminx Duo has only 324 positions, so no position needs more than 4 turns.": "أقصر طريق ممكن. لبيرامينكس ديو 324 وضعًا فقط، لذا لا يحتاج أي وضع إلى أكثر من 4 لفات.",
-    "Hold the Pyraminx Duo with one triangular face to the camera and one corner pointing straight up.": "أمسك بيرامينكس ديو بوجه مثلث واحد نحو الكاميرا وزاوية واحدة لأعلى مباشرة.",
+    Pyramorphix: "بيرامورفيكس",
+    Sections: "الأقسام",
+    "Copy your Pyramorphix: first turn it back into a pyramid shape. Then pick a colour and click stickers on the 3D model or on the map, holding it with one corner pointing up and one face to the front.": "انسخ البيرامورفيكس الخاص بك: أعده أولًا إلى شكل الهرم. ثم اختر لونًا وانقر على الملصقات في النموذج ثلاثي الأبعاد أو على الخريطة، ممسكًا به بزاوية واحدة لأعلى ووجه واحد للأمام.",
+    "That painting is not a real Pyramorphix position.": "هذا التلوين ليس وضعًا حقيقيًا للبيرامورفيكس.",
+    "The shortest possible route. The Pyramorphix has 136,080 positions, and no position needs more than 9 turns.": "أقصر طريق ممكن. للبيرامورفيكس 136,080 وضعًا، ولا يحتاج أي وضع إلى أكثر من 9 لفات.",
+    "Hold the Pyramorphix, in pyramid shape, with one triangular face to the camera and one corner pointing straight up.": "أمسك البيرامورفيكس، على شكل هرم، بوجه مثلث واحد نحو الكاميرا وزاوية واحدة لأعلى مباشرة.",
     "Turn the whole puzzle to your left by a third of a turn, so the side that was on your left now faces the camera. Keep the same corner pointing up.": "أدر اللغز كله إلى يسارك بمقدار ثلث لفة، حتى يواجه الجانب الذي كان على يسارك الكاميرا الآن. أبقِ الزاوية نفسها لأعلى.",
     "Turn the whole puzzle to your left by another third of a turn, so the last side face now faces the camera. Keep the same corner pointing up.": "أدر اللغز كله إلى يسارك ثلث لفة آخر، حتى يواجه الوجه الجانبي الأخير الكاميرا الآن. أبقِ الزاوية نفسها لأعلى.",
     "Tip the top corner away from the camera until the underside faces the camera. The corner that was at the back should now point straight up.": "أمل الزاوية العلوية بعيدًا عن الكاميرا حتى يواجه الجانب السفلي الكاميرا. يجب أن تشير الزاوية التي كانت في الخلف الآن لأعلى مباشرة.",
-    "Top corner, clockwise": "الزاوية العلوية، باتجاه عقارب الساعة",
-    "Top corner, counterclockwise": "الزاوية العلوية، عكس اتجاه عقارب الساعة",
-    "Front-left corner, clockwise": "الزاوية الأمامية اليسرى، باتجاه عقارب الساعة",
-    "Front-left corner, counterclockwise": "الزاوية الأمامية اليسرى، عكس اتجاه عقارب الساعة",
-    "Front-right corner, clockwise": "الزاوية الأمامية اليمنى، باتجاه عقارب الساعة",
-    "Front-right corner, counterclockwise": "الزاوية الأمامية اليمنى، عكس اتجاه عقارب الساعة",
-    "Back corner, clockwise": "الزاوية الخلفية، باتجاه عقارب الساعة",
-    "Back corner, counterclockwise": "الزاوية الخلفية، عكس اتجاه عقارب الساعة"
+    "Right section, clockwise": "القسم الأيمن، باتجاه عقارب الساعة",
+    "Right section, half turn": "القسم الأيمن، نصف دورة",
+    "Right section, counter-clockwise": "القسم الأيمن، عكس اتجاه عقارب الساعة",
+    "Left section, clockwise": "القسم الأيسر، باتجاه عقارب الساعة",
+    "Left section, half turn": "القسم الأيسر، نصف دورة",
+    "Left section, counter-clockwise": "القسم الأيسر، عكس اتجاه عقارب الساعة",
+    "Top section, clockwise": "القسم العلوي، باتجاه عقارب الساعة",
+    "Top section, half turn": "القسم العلوي، نصف دورة",
+    "Top section, counter-clockwise": "القسم العلوي، عكس اتجاه عقارب الساعة",
+    "Bottom section, clockwise": "القسم السفلي، باتجاه عقارب الساعة",
+    "Bottom section, half turn": "القسم السفلي، نصف دورة",
+    "Bottom section, counter-clockwise": "القسم السفلي، عكس اتجاه عقارب الساعة",
+    "Front section, clockwise": "القسم الأمامي، باتجاه عقارب الساعة",
+    "Front section, half turn": "القسم الأمامي، نصف دورة",
+    "Front section, counter-clockwise": "القسم الأمامي، عكس اتجاه عقارب الساعة",
+    "Back section, clockwise": "القسم الخلفي، باتجاه عقارب الساعة",
+    "Back section, half turn": "القسم الخلفي، نصف دورة",
+    "Back section, counter-clockwise": "القسم الخلفي، عكس اتجاه عقارب الساعة"
   };
 
   // src/lang/es.json
@@ -16809,25 +17248,33 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "Turn the whole cube to your right, so the side that was on your left now faces the camera.": "Gira todo el cubo a tu derecha, para que el lado que estaba a tu izquierda mire ahora a la cámara.",
     "Keep the same side on top. Do not turn a layer, turn the whole cube.": "Mantén el mismo lado arriba. No gires una capa, gira todo el cubo.",
     "Turn the whole cube to your left, so the side that was on your left now faces the camera.": "Gira todo el cubo a tu izquierda, para que el lado que estaba a tu izquierda mire ahora a la cámara.",
-    "Pyraminx Duo": "Pyraminx Duo",
-    Corners: "Esquinas",
-    "Corner cycle": "Ciclo de esquinas",
-    "Twist two": "Girar dos",
-    "Copy your Pyraminx Duo: pick a colour, then click stickers on the 3D model or on the map. Hold it with one corner pointing up and one face to the front.": "Copia tu Pyraminx Duo: elige un color y haz clic en las pegatinas del modelo 3D o del mapa. Sostenlo con una esquina hacia arriba y una cara al frente.",
-    "That painting is not a real Pyraminx Duo position.": "Esa pintura no es una posición real del Pyraminx Duo.",
-    "The shortest possible route. The Pyraminx Duo has only 324 positions, so no position needs more than 4 turns.": "La ruta más corta posible. El Pyraminx Duo solo tiene 324 posiciones, así que ninguna necesita más de 4 giros.",
-    "Hold the Pyraminx Duo with one triangular face to the camera and one corner pointing straight up.": "Sostén el Pyraminx Duo con una cara triangular hacia la cámara y una esquina apuntando hacia arriba.",
+    Pyramorphix: "Pyramorphix",
+    Sections: "Secciones",
+    "Copy your Pyramorphix: first turn it back into a pyramid shape. Then pick a colour and click stickers on the 3D model or on the map, holding it with one corner pointing up and one face to the front.": "Copia tu Pyramorphix: primero vuelve a darle forma de pirámide. Después elige un color y haz clic en las pegatinas del modelo 3D o del mapa, sosteniéndolo con una esquina hacia arriba y una cara al frente.",
+    "That painting is not a real Pyramorphix position.": "Esa pintura no es una posición real del Pyramorphix.",
+    "The shortest possible route. The Pyramorphix has 136,080 positions, and no position needs more than 9 turns.": "La ruta más corta posible. El Pyramorphix tiene 136.080 posiciones y ninguna necesita más de 9 giros.",
+    "Hold the Pyramorphix, in pyramid shape, with one triangular face to the camera and one corner pointing straight up.": "Sostén el Pyramorphix, en forma de pirámide, con una cara triangular hacia la cámara y una esquina apuntando hacia arriba.",
     "Turn the whole puzzle to your left by a third of a turn, so the side that was on your left now faces the camera. Keep the same corner pointing up.": "Gira todo el rompecabezas a tu izquierda un tercio de vuelta, para que el lado que estaba a tu izquierda mire ahora a la cámara. Mantén la misma esquina hacia arriba.",
     "Turn the whole puzzle to your left by another third of a turn, so the last side face now faces the camera. Keep the same corner pointing up.": "Gira todo el rompecabezas a tu izquierda otro tercio de vuelta, para que la última cara lateral mire ahora a la cámara. Mantén la misma esquina hacia arriba.",
     "Tip the top corner away from the camera until the underside faces the camera. The corner that was at the back should now point straight up.": "Inclina la esquina superior lejos de la cámara hasta que la parte inferior mire a la cámara. La esquina que estaba atrás debe apuntar ahora hacia arriba.",
-    "Top corner, clockwise": "Esquina superior, en sentido horario",
-    "Top corner, counterclockwise": "Esquina superior, en sentido antihorario",
-    "Front-left corner, clockwise": "Esquina delantera izquierda, en sentido horario",
-    "Front-left corner, counterclockwise": "Esquina delantera izquierda, en sentido antihorario",
-    "Front-right corner, clockwise": "Esquina delantera derecha, en sentido horario",
-    "Front-right corner, counterclockwise": "Esquina delantera derecha, en sentido antihorario",
-    "Back corner, clockwise": "Esquina trasera, en sentido horario",
-    "Back corner, counterclockwise": "Esquina trasera, en sentido antihorario"
+    "Right section, clockwise": "Sección derecha, en sentido horario",
+    "Right section, half turn": "Sección derecha, media vuelta",
+    "Right section, counter-clockwise": "Sección derecha, en sentido antihorario",
+    "Left section, clockwise": "Sección izquierda, en sentido horario",
+    "Left section, half turn": "Sección izquierda, media vuelta",
+    "Left section, counter-clockwise": "Sección izquierda, en sentido antihorario",
+    "Top section, clockwise": "Sección superior, en sentido horario",
+    "Top section, half turn": "Sección superior, media vuelta",
+    "Top section, counter-clockwise": "Sección superior, en sentido antihorario",
+    "Bottom section, clockwise": "Sección inferior, en sentido horario",
+    "Bottom section, half turn": "Sección inferior, media vuelta",
+    "Bottom section, counter-clockwise": "Sección inferior, en sentido antihorario",
+    "Front section, clockwise": "Sección delantera, en sentido horario",
+    "Front section, half turn": "Sección delantera, media vuelta",
+    "Front section, counter-clockwise": "Sección delantera, en sentido antihorario",
+    "Back section, clockwise": "Sección trasera, en sentido horario",
+    "Back section, half turn": "Sección trasera, media vuelta",
+    "Back section, counter-clockwise": "Sección trasera, en sentido antihorario"
   };
 
   // src/lang/fr.json
@@ -17639,25 +18086,33 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "Turn the whole cube to your right, so the side that was on your left now faces the camera.": "Tournez tout le cube vers votre droite, pour que le côté qui était à votre gauche fasse maintenant face à la caméra.",
     "Keep the same side on top. Do not turn a layer, turn the whole cube.": "Gardez le même côté en haut. Ne tournez pas une couche, tournez tout le cube.",
     "Turn the whole cube to your left, so the side that was on your left now faces the camera.": "Tournez tout le cube vers votre gauche, pour que le côté qui était à votre gauche fasse maintenant face à la caméra.",
-    "Pyraminx Duo": "Pyraminx Duo",
-    Corners: "Coins",
-    "Corner cycle": "Cycle de coins",
-    "Twist two": "Tourner deux",
-    "Copy your Pyraminx Duo: pick a colour, then click stickers on the 3D model or on the map. Hold it with one corner pointing up and one face to the front.": "Copiez votre Pyraminx Duo : choisissez une couleur, puis cliquez sur les autocollants du modèle 3D ou de la carte. Tenez-le avec un coin vers le haut et une face devant.",
-    "That painting is not a real Pyraminx Duo position.": "Cette peinture n'est pas une position réelle du Pyraminx Duo.",
-    "The shortest possible route. The Pyraminx Duo has only 324 positions, so no position needs more than 4 turns.": "Le chemin le plus court possible. Le Pyraminx Duo n'a que 324 positions, donc aucune n'a besoin de plus de 4 tours.",
-    "Hold the Pyraminx Duo with one triangular face to the camera and one corner pointing straight up.": "Tenez le Pyraminx Duo avec une face triangulaire vers la caméra et un coin pointant vers le haut.",
+    Pyramorphix: "Pyramorphix",
+    Sections: "Sections",
+    "Copy your Pyramorphix: first turn it back into a pyramid shape. Then pick a colour and click stickers on the 3D model or on the map, holding it with one corner pointing up and one face to the front.": "Copiez votre Pyramorphix : remettez-le d'abord en forme de pyramide. Puis choisissez une couleur et cliquez sur les autocollants du modèle 3D ou de la carte, en le tenant avec un coin vers le haut et une face devant.",
+    "That painting is not a real Pyramorphix position.": "Cette peinture n'est pas une position réelle du Pyramorphix.",
+    "The shortest possible route. The Pyramorphix has 136,080 positions, and no position needs more than 9 turns.": "Le chemin le plus court possible. Le Pyramorphix a 136 080 positions et aucune n'a besoin de plus de 9 tours.",
+    "Hold the Pyramorphix, in pyramid shape, with one triangular face to the camera and one corner pointing straight up.": "Tenez le Pyramorphix, en forme de pyramide, avec une face triangulaire vers la caméra et un coin pointant vers le haut.",
     "Turn the whole puzzle to your left by a third of a turn, so the side that was on your left now faces the camera. Keep the same corner pointing up.": "Tournez tout le puzzle vers votre gauche d'un tiers de tour, pour que le côté qui était à votre gauche fasse maintenant face à la caméra. Gardez le même coin vers le haut.",
     "Turn the whole puzzle to your left by another third of a turn, so the last side face now faces the camera. Keep the same corner pointing up.": "Tournez tout le puzzle vers votre gauche d'un autre tiers de tour, pour que la dernière face latérale fasse maintenant face à la caméra. Gardez le même coin vers le haut.",
     "Tip the top corner away from the camera until the underside faces the camera. The corner that was at the back should now point straight up.": "Basculez le coin supérieur loin de la caméra jusqu'à ce que le dessous fasse face à la caméra. Le coin qui était derrière doit maintenant pointer vers le haut.",
-    "Top corner, clockwise": "Coin supérieur, sens horaire",
-    "Top corner, counterclockwise": "Coin supérieur, sens antihoraire",
-    "Front-left corner, clockwise": "Coin avant-gauche, sens horaire",
-    "Front-left corner, counterclockwise": "Coin avant-gauche, sens antihoraire",
-    "Front-right corner, clockwise": "Coin avant-droit, sens horaire",
-    "Front-right corner, counterclockwise": "Coin avant-droit, sens antihoraire",
-    "Back corner, clockwise": "Coin arrière, sens horaire",
-    "Back corner, counterclockwise": "Coin arrière, sens antihoraire"
+    "Right section, clockwise": "Section droite, sens horaire",
+    "Right section, half turn": "Section droite, demi-tour",
+    "Right section, counter-clockwise": "Section droite, sens antihoraire",
+    "Left section, clockwise": "Section gauche, sens horaire",
+    "Left section, half turn": "Section gauche, demi-tour",
+    "Left section, counter-clockwise": "Section gauche, sens antihoraire",
+    "Top section, clockwise": "Section supérieure, sens horaire",
+    "Top section, half turn": "Section supérieure, demi-tour",
+    "Top section, counter-clockwise": "Section supérieure, sens antihoraire",
+    "Bottom section, clockwise": "Section inférieure, sens horaire",
+    "Bottom section, half turn": "Section inférieure, demi-tour",
+    "Bottom section, counter-clockwise": "Section inférieure, sens antihoraire",
+    "Front section, clockwise": "Section avant, sens horaire",
+    "Front section, half turn": "Section avant, demi-tour",
+    "Front section, counter-clockwise": "Section avant, sens antihoraire",
+    "Back section, clockwise": "Section arrière, sens horaire",
+    "Back section, half turn": "Section arrière, demi-tour",
+    "Back section, counter-clockwise": "Section arrière, sens antihoraire"
   };
 
   // src/lang/de.json
@@ -18469,25 +18924,33 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "Turn the whole cube to your right, so the side that was on your left now faces the camera.": "Drehe den ganzen Würfel nach rechts, sodass die Seite, die links war, jetzt zur Kamera zeigt.",
     "Keep the same side on top. Do not turn a layer, turn the whole cube.": "Behalte dieselbe Seite oben. Drehe keine Ebene, drehe den ganzen Würfel.",
     "Turn the whole cube to your left, so the side that was on your left now faces the camera.": "Drehe den ganzen Würfel nach links, sodass die Seite, die links war, jetzt zur Kamera zeigt.",
-    "Pyraminx Duo": "Pyraminx Duo",
-    Corners: "Ecken",
-    "Corner cycle": "Eckenzyklus",
-    "Twist two": "Zwei drehen",
-    "Copy your Pyraminx Duo: pick a colour, then click stickers on the 3D model or on the map. Hold it with one corner pointing up and one face to the front.": "Kopiere deinen Pyraminx Duo: Wähle eine Farbe und klicke dann auf Aufkleber im 3D-Modell oder auf der Karte. Halte ihn mit einer Ecke nach oben und einer Fläche nach vorne.",
-    "That painting is not a real Pyraminx Duo position.": "Diese Bemalung ist keine echte Pyraminx-Duo-Position.",
-    "The shortest possible route. The Pyraminx Duo has only 324 positions, so no position needs more than 4 turns.": "Der kürzeste mögliche Weg. Der Pyraminx Duo hat nur 324 Positionen, also braucht keine mehr als 4 Drehungen.",
-    "Hold the Pyraminx Duo with one triangular face to the camera and one corner pointing straight up.": "Halte den Pyraminx Duo mit einer dreieckigen Fläche zur Kamera und einer Ecke gerade nach oben.",
+    Pyramorphix: "Pyramorphix",
+    Sections: "Schnitte",
+    "Copy your Pyramorphix: first turn it back into a pyramid shape. Then pick a colour and click stickers on the 3D model or on the map, holding it with one corner pointing up and one face to the front.": "Kopiere deinen Pyramorphix: Bringe ihn zuerst wieder in Pyramidenform. Wähle dann eine Farbe und klicke auf Aufkleber im 3D-Modell oder auf der Karte, mit einer Ecke nach oben und einer Fläche nach vorne.",
+    "That painting is not a real Pyramorphix position.": "Diese Bemalung ist keine echte Pyramorphix-Position.",
+    "The shortest possible route. The Pyramorphix has 136,080 positions, and no position needs more than 9 turns.": "Der kürzeste mögliche Weg. Der Pyramorphix hat 136.080 Positionen und keine braucht mehr als 9 Drehungen.",
+    "Hold the Pyramorphix, in pyramid shape, with one triangular face to the camera and one corner pointing straight up.": "Halte den Pyramorphix in Pyramidenform mit einer dreieckigen Fläche zur Kamera und einer Ecke gerade nach oben.",
     "Turn the whole puzzle to your left by a third of a turn, so the side that was on your left now faces the camera. Keep the same corner pointing up.": "Drehe das ganze Puzzle um eine Dritteldrehung nach links, sodass die Seite, die links war, jetzt zur Kamera zeigt. Halte dieselbe Ecke nach oben.",
     "Turn the whole puzzle to your left by another third of a turn, so the last side face now faces the camera. Keep the same corner pointing up.": "Drehe das ganze Puzzle um eine weitere Dritteldrehung nach links, sodass die letzte Seitenfläche jetzt zur Kamera zeigt. Halte dieselbe Ecke nach oben.",
     "Tip the top corner away from the camera until the underside faces the camera. The corner that was at the back should now point straight up.": "Kippe die obere Ecke von der Kamera weg, bis die Unterseite zur Kamera zeigt. Die Ecke, die hinten war, sollte jetzt gerade nach oben zeigen.",
-    "Top corner, clockwise": "Obere Ecke, im Uhrzeigersinn",
-    "Top corner, counterclockwise": "Obere Ecke, gegen den Uhrzeigersinn",
-    "Front-left corner, clockwise": "Vordere linke Ecke, im Uhrzeigersinn",
-    "Front-left corner, counterclockwise": "Vordere linke Ecke, gegen den Uhrzeigersinn",
-    "Front-right corner, clockwise": "Vordere rechte Ecke, im Uhrzeigersinn",
-    "Front-right corner, counterclockwise": "Vordere rechte Ecke, gegen den Uhrzeigersinn",
-    "Back corner, clockwise": "Hintere Ecke, im Uhrzeigersinn",
-    "Back corner, counterclockwise": "Hintere Ecke, gegen den Uhrzeigersinn"
+    "Right section, clockwise": "Rechter Schnitt, im Uhrzeigersinn",
+    "Right section, half turn": "Rechter Schnitt, halbe Drehung",
+    "Right section, counter-clockwise": "Rechter Schnitt, gegen den Uhrzeigersinn",
+    "Left section, clockwise": "Linker Schnitt, im Uhrzeigersinn",
+    "Left section, half turn": "Linker Schnitt, halbe Drehung",
+    "Left section, counter-clockwise": "Linker Schnitt, gegen den Uhrzeigersinn",
+    "Top section, clockwise": "Oberer Schnitt, im Uhrzeigersinn",
+    "Top section, half turn": "Oberer Schnitt, halbe Drehung",
+    "Top section, counter-clockwise": "Oberer Schnitt, gegen den Uhrzeigersinn",
+    "Bottom section, clockwise": "Unterer Schnitt, im Uhrzeigersinn",
+    "Bottom section, half turn": "Unterer Schnitt, halbe Drehung",
+    "Bottom section, counter-clockwise": "Unterer Schnitt, gegen den Uhrzeigersinn",
+    "Front section, clockwise": "Vorderer Schnitt, im Uhrzeigersinn",
+    "Front section, half turn": "Vorderer Schnitt, halbe Drehung",
+    "Front section, counter-clockwise": "Vorderer Schnitt, gegen den Uhrzeigersinn",
+    "Back section, clockwise": "Hinterer Schnitt, im Uhrzeigersinn",
+    "Back section, half turn": "Hinterer Schnitt, halbe Drehung",
+    "Back section, counter-clockwise": "Hinterer Schnitt, gegen den Uhrzeigersinn"
   };
 
   // src/i18n.js
@@ -19966,7 +20429,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     5: [["Faces", "U D L R F B"], ["Wide", "Uw Dw Lw Rw Fw Bw"], ["Inner", "2U 2D 2L 2R 2F 2B"], ["Deep", "3Uw 3Dw 3Lw 3Rw 3Fw 3Bw"], ["Slices", "M E S"], ["Rotate", "x y z"]],
     6: [["Faces", "U D L R F B"], ["Wide", "Uw Dw Lw Rw Fw Bw"], ["Inner", "2U 2D 2L 2R 2F 2B"], ["Deep", "3Uw 3Dw 3Lw 3Rw 3Fw 3Bw"], ["Slices", "M E S"], ["Rotate", "x y z"]],
     [TOWER_N]: [["Ends", "U D"], ["Inner", "2U 2D"], ["Two layers", "Uw Dw"], ["Sides", "R L F B"], ["Rotate", "y x2 z2"]],
-    [DUO_N]: [["Corners", "U L R B"]]
+    [DUO_N]: [["Sections", "R L U D F B"]]
   };
   var QUICK_SEQS = {
     2: [["Sexy", "R U R' U'"], ["Sune", "R U R' U R U2 R'"], ["T-Perm", "R U R' U' R' F R2 U' R' U' R U R' F'"]],
@@ -19975,7 +20438,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     5: [["Sexy", "R U R' U'"], ["Checker", "R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2"]],
     6: [["Sexy", "R U R' U'"], ["Checker", "R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2"]],
     [TOWER_N]: [["Checker", "R2 F2 U2 D2 R2 F2"], ["Shape-shift", "R Uw F' Dw"], ["Sexy", "R Uw R' Uw'"]],
-    [DUO_N]: [["Corner cycle", "U L U' L'"], ["Twist two", "U L' U' L"]]
+    [DUO_N]: [["Sexy", "R U R' U'"], ["Checker", "R2 U2 F2"]]
   };
   function renderPad() {
     const P4 = main.P, pad = $("pad");
@@ -19984,7 +20447,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     for (const [label, bases] of PAD_GROUPS[P4.N]) {
       const row = el("div", { class: "pad-group" }, el("span", {}, label));
       for (const b of bases.split(" ")) {
-        const attrs = { type: "button", title: P4.describe(b).replace(/, clockwise$/, ""), onclick: () => userMove(P4.duo ? b + (padMod === "2" ? "'" : padMod) : P4.tower && b.endsWith("2") ? b : b + padMod) };
+        const attrs = { type: "button", title: P4.describe(b).replace(/, clockwise$/, ""), onclick: () => userMove(P4.tower && b.endsWith("2") ? b : b + padMod) };
         if (/^[UDLRFB]$/.test(b)) attrs["data-face"] = b;
         row.append(el("button", attrs, b));
       }
@@ -20102,7 +20565,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     5: { fewest: "Reduction: solve the centres, pair up the edges, then finish it like a 3×3. It takes a few hundred turns." },
     6: { fewest: "Reduction: solve the centres, pair up the edges, then finish it like a 3×3. It takes a few hundred turns." },
     [TOWER_N]: { fewest: "Restores the tower shape first, then solves it. The first time takes a few seconds." },
-    [DUO_N]: { fewest: "The shortest possible route. The Pyraminx Duo has only 324 positions, so no position needs more than 4 turns." }
+    [DUO_N]: { fewest: "The shortest possible route. The Pyramorphix has 136,080 positions, and no position needs more than 9 turns." }
   };
   var STAGE_COLORS = ["#4b68ff", "#10b15a", "#ff8412", "#e2223a", "#8b5cf6", "#06b6d4", "#eab308", "#ec4899"];
   var methodOf = () => main.P.N >= 5 ? "fewest" : main.P.N === 2 ? settings.method2 === "layers" ? "layers" : "fewest" : settings.method === "layers" ? "fewest" : settings.method;
@@ -20598,7 +21061,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       $("editNet").innerHTML = netSVG({ n: P4.N, label: "Unfolded cube map. Click a sticker to paint it." });
       editSvg = $("editNet").firstElementChild;
     }
-    $("setupNote").textContent = P4.duo ? "Copy your Pyraminx Duo: pick a colour, then click stickers on the 3D model or on the map. Hold it with one corner pointing up and one face to the front." : P4.tower ? "First bring your tower back to its normal rectangular shape. Then copy it: pick a color, then click stickers on the 3D model or on the map. Hold it standing, any side to the front." : P4.N === 3 ? "Copy a real cube: pick a colour, then click stickers on the 3D cube or on the map. Centres stay fixed, so hold your cube with the same centres facing you." : `Copy a real cube: pick a colour, then click stickers on the 3D cube or on the map. A ${P4.N}×${P4.N} has no fixed centres, so hold it any way up and paint every sticker.`;
+    $("setupNote").textContent = P4.duo ? "Copy your Pyramorphix: first turn it back into a pyramid shape. Then pick a colour and click stickers on the 3D model or on the map, holding it with one corner pointing up and one face to the front." : P4.tower ? "First bring your tower back to its normal rectangular shape. Then copy it: pick a color, then click stickers on the 3D model or on the map. Hold it standing, any side to the front." : P4.N === 3 ? "Copy a real cube: pick a colour, then click stickers on the 3D cube or on the map. Centres stay fixed, so hold your cube with the same centres facing you." : `Copy a real cube: pick a colour, then click stickers on the 3D cube or on the map. A ${P4.N}×${P4.N} has no fixed centres, so hold it any way up and paint every sticker.`;
     $("edPatternsSec").hidden = P4.N !== 3;
     const pal = $("palette");
     pal.innerHTML = "";
@@ -20638,7 +21101,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     if (main.P.tower) {
       const state = main.P.fromFacelets(draft);
       if (!state) {
-        toast(main.P.duo ? "That painting is not a real Pyraminx Duo position." : "That painting is not a real tower position.");
+        toast(main.P.duo ? "That painting is not a real Pyramorphix position." : "That painting is not a real tower position.");
         return false;
       }
       setCube(main, state, null, "set");
@@ -21968,7 +22431,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
     "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"
   ];
   async function loadThree() {
-    const add2 = (src) => new Promise((res) => {
+    const add3 = (src) => new Promise((res) => {
       const s = document.createElement("script");
       s.src = src;
       s.onload = () => res(!!window.THREE);
@@ -21976,7 +22439,7 @@ html[dir="rtl"] :is(.pane) { text-align: right; }
       document.head.append(s);
     });
     if (window.THREE) return true;
-    for (const src of THREE_FALLBACKS) if (await add2(src)) return true;
+    for (const src of THREE_FALLBACKS) if (await add3(src)) return true;
     return false;
   }
   var hooks = {

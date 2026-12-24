@@ -59,6 +59,7 @@ function solveTower(input, t0) {
 /** Build the tables a size needs, so the first solve is quick. */
 export function warm(size = 3) {
   if (size === 224) warmOptimal();
+  else if (size === DUO.N) DUO.warm();
   else if (size === 2) two.init();
   else { twophase.init(); cfop.init(); if (size === 4) four.init(); }
 }
@@ -86,11 +87,13 @@ function check3(f3) {
  */
 export function solveCube(facelets, opts = {}) {
   const f = Uint8Array.from(facelets);
-  if (opts.size === DUO.N || f.length === DUO.SIZE) {
+  if (opts.size === DUO.N || f.length === DUO.SIZE) { // state length 24 would collide with 2x2 facelets
     const t0 = performance.now();
-    if (DUO.isSolved(f)) return { ok: true, stages: [], moves: [], ms: 0 };
-    const moves = DUO.solve(f);
-    if (!moves) return { ok: false, error: 'This position is impossible on a real Pyraminx Duo. Check the painting.' };
+    const state = f.length === DUO.STATE_SIZE ? f : DUO.fromFacelets(f);
+    if (!state) return { ok: false, error: 'This position is impossible on a real Pyramorphix. Check the painting.' };
+    if (DUO.isSolved(state)) return { ok: true, stages: [], moves: [], ms: 0 };
+    const moves = DUO.solve(state);
+    if (!moves) return { ok: false, error: 'This position is impossible on a real Pyramorphix. Check the painting.' };
     return { ok: true, stages: [{ id: 'solution', label: 'Shortest route found', moves }], moves, ms: performance.now() - t0 };
   }
   if (opts.size === TOWER.N || f.length === TOWER.STATE_SIZE || f.length === TOWER.SIZE) return solveTower(f, performance.now());
