@@ -9,6 +9,7 @@ const cls = (f, mask, i) => (mask && mask[i] ? 'sd' : 's' + (f[i] > 5 ? 6 : f[i]
 const NET_ORIGIN = [[3, 0], [6, 3], [3, 3], [3, 6], [0, 3], [9, 3]];
 export function netSVG({ n = 3, label = 'Unfolded cube map' } = {}) {
   if (n === 224) return towerNet(label);
+  if (n === 220) return duoNet(label);
   const c = 30 / n, g = 3 / n, rx = (1.8 * 3) / n;
   let s = `<svg class="net" data-n="${n}" viewBox="-1 -1 ${12 * 10 + 2 + 3} ${9 * 10 + 2 + 2}" role="img" aria-label="${label}">`;
   for (let k = 0; k < 6; k++) {
@@ -29,8 +30,30 @@ function towerNet(label) {
   }
   return s + '</svg>';
 }
+// The Pyraminx Duo: a 2x2 grid of big triangles (faces F R / L D), each split by its edge
+// midpoints into 3 corner stickers + the centre. data-i follows the model order: per face
+// the 3 corners counter-clockwise from outside, then the centre. Drawn counter-clockwise
+// here means top -> bottom-left -> bottom-right.
+function duoNet(label) {
+  const faces = ['F', 'R', 'L', 'D'];
+  let s = `<svg class="net duo-net" data-n="220" viewBox="-1 -1 88 80" role="img" aria-label="${label}">`;
+  faces.forEach((name, f) => {
+    const ox = (f % 2) * 44, oy = ((f / 2) | 0) * 40;
+    const v = [[ox + 20, oy + 2], [ox + 2, oy + 36], [ox + 38, oy + 36]]; // CCW: top, BL, BR
+    const mid = [0, 1, 2].map((k) => [(v[k][0] + v[(k + 1) % 3][0]) / 2, (v[k][1] + v[(k + 1) % 3][1]) / 2]);
+    const tris = [0, 1, 2].map((k) => [v[k], mid[k], mid[(k + 2) % 3]]);
+    tris.push([mid[0], mid[1], mid[2]]);
+    tris.forEach((tri, k) => {
+      const c = [0, 1].map((a) => (tri[0][a] + tri[1][a] + tri[2][a]) / 3);
+      const pts = tri.map(([x, y]) => `${(c[0] + (x - c[0]) * 0.92).toFixed(2)},${(c[1] + (y - c[1]) * 0.92).toFixed(2)}`).join(' ');
+      s += `<polygon class="s6" data-i="${f * 4 + k}" points="${pts}"/>`;
+    });
+    s += `<text class="duo-net-label" x="${ox + 1}" y="${oy + 8}">${name}</text>`;
+  });
+  return s + '</svg>';
+}
 export function paintNet(svg, f, mask) {
-  const rects = svg.querySelectorAll('rect');
+  const rects = svg.querySelectorAll('[data-i]');
   if (rects.length !== f.length) return;
   for (const r of rects) {
     const i = +r.dataset.i;

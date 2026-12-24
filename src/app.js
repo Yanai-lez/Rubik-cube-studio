@@ -3,6 +3,7 @@
 import { randomState } from './cube.js';
 import { puzzle as cube } from './nxn.js';
 import { TOWER } from './tower-puzzle.js';
+import { DUO } from './pyraminx-duo.js';
 import { createView, FINISHES, STICKER_HEX } from './view3d.js';
 import { netSVG, paintNet, topSVG, isoSVG } from './diagrams.js';
 import { CATEGORIES, ITEMS, groupsIn, itemsIn, setupFor, goalReached, topArrows } from './algs.js';
@@ -10,7 +11,7 @@ import { PATTERN_DATA } from './algs-ll.js';
 import { solveCube } from './solver-api.js';
 import { createCamera } from './camera.js';
 import { initLanguage } from './i18n.js';
-import { classifyCube, classifyTower, readCells, rgbToLab, dist, PROTOS, SCAN_STEPS, faceGrid, frontColours, explain } from './vision.js';
+import { classifyCube, classifyTower, classifyDuo, SCAN_STEPS_DUO, faceGridDuo, DUO_SAMPLE_POINTS, DUO_GUIDE_TRIANGLE, readCells, rgbToLab, dist, PROTOS, SCAN_STEPS, faceGrid, frontColours, explain } from './vision.js';
 import { arrowsFor, partWayTurn } from './arrows.js';
 import { GUIDE_METHODS, GUIDE_METHOD_MAP, setupGuideStep, guideStepReached } from './guide.js';
 
@@ -75,10 +76,11 @@ function switchEl(label, checked, onchange, id) {
 }
 
 const TOWER_N = TOWER.N; // the 2×2×4 sits in the size list under this number
-const puzzle = (n) => (n === TOWER_N ? TOWER : cube(n));
-const sizeName = (n) => (n === TOWER_N ? TOWER.label : `${n}×${n}`);
+const DUO_N = DUO.N;
+const puzzle = (n) => (n === TOWER_N ? TOWER : n === DUO_N ? DUO : cube(n));
+const sizeName = (n) => (n === TOWER_N ? TOWER.label : n === DUO_N ? DUO.label : `${n}×${n}`);
 const P3 = puzzle(3);
-const SIZES = [2, 3, 4, 5, 6, TOWER_N];
+const SIZES = [2, 3, 4, 5, 6, TOWER_N, DUO_N];
 const zeros = (P) => new Uint8Array(P.stateSize || P.SIZE);
 
 // ---------- settings ----------
@@ -744,6 +746,7 @@ const PAD_GROUPS = {
   5: [['Faces', 'U D L R F B'], ['Wide', 'Uw Dw Lw Rw Fw Bw'], ['Inner', '2U 2D 2L 2R 2F 2B'], ['Deep', '3Uw 3Dw 3Lw 3Rw 3Fw 3Bw'], ['Slices', 'M E S'], ['Rotate', 'x y z']],
   6: [['Faces', 'U D L R F B'], ['Wide', 'Uw Dw Lw Rw Fw Bw'], ['Inner', '2U 2D 2L 2R 2F 2B'], ['Deep', '3Uw 3Dw 3Lw 3Rw 3Fw 3Bw'], ['Slices', 'M E S'], ['Rotate', 'x y z']],
   [TOWER_N]: [['Ends', 'U D'], ['Inner', '2U 2D'], ['Two layers', 'Uw Dw'], ['Sides', 'R L F B'], ['Rotate', 'y x2 z2']],
+  [DUO_N]: [['Corners', 'U L R B']],
 };
 const QUICK_SEQS = {
   2: [['Sexy', "R U R' U'"], ['Sune', "R U R' U R U2 R'"], ['T-Perm', "R U R' U' R' F R2 U' R' U' R U R' F'"]],
@@ -752,6 +755,7 @@ const QUICK_SEQS = {
   5: [['Sexy', "R U R' U'"], ['Checker', 'R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2']],
   6: [['Sexy', "R U R' U'"], ['Checker', 'R2 L2 U2 D2 F2 B2 2R2 2L2 2U2 2D2 2F2 2B2']],
   [TOWER_N]: [['Checker', 'R2 F2 U2 D2 R2 F2'], ['Shape-shift', "R Uw F' Dw"], ['Sexy', "R Uw R' Uw'"]],
+  [DUO_N]: [['Corner cycle', "U L U' L'"], ['Twist two', "U L' U' L"]],
 };
 function renderPad() {
   const P = main.P, pad = $('pad');
@@ -760,7 +764,7 @@ function renderPad() {
   for (const [label, bases] of PAD_GROUPS[P.N]) {
     const row = el('div', { class: 'pad-group' }, el('span', {}, label));
     for (const b of bases.split(' ')) {
-      const attrs = { type: 'button', title: P.describe(b).replace(/, clockwise$/, ''), onclick: () => userMove(P.tower && b.endsWith('2') ? b : b + padMod) };
+      const attrs = { type: 'button', title: P.describe(b).replace(/, clockwise$/, ''), onclick: () => userMove(P.duo ? b + (padMod === '2' ? "'" : padMod) : P.tower && b.endsWith('2') ? b : b + padMod) };
       if (/^[UDLRFB]$/.test(b)) attrs['data-face'] = b;
       row.append(el('button', attrs, b));
     }
@@ -840,6 +844,7 @@ const METHODS = {
   5: [['fewest', 'Fewest moves']],
   6: [['fewest', 'Fewest moves']],
   [TOWER_N]: [['fewest', 'Fewest moves']],
+  [DUO_N]: [['fewest', 'Fewest moves']],
 };
 const METHOD_NOTES = {
   2: {
@@ -859,6 +864,7 @@ const METHOD_NOTES = {
   5: { fewest: 'Reduction: solve the centres, pair up the edges, then finish it like a 3\u00d73. It takes a few hundred turns.' },
   6: { fewest: 'Reduction: solve the centres, pair up the edges, then finish it like a 3\u00d73. It takes a few hundred turns.' },
   [TOWER_N]: { fewest: 'Restores the tower shape first, then solves it. The first time takes a few seconds.' },
+  [DUO_N]: { fewest: 'The shortest possible route. The Pyraminx Duo has only 324 positions, so no position needs more than 4 turns.' },
 };
 const STAGE_COLORS = ['#4b68ff', '#10b15a', '#ff8412', '#e2223a', '#8b5cf6', '#06b6d4', '#eab308', '#ec4899'];
 const methodOf = () => (main.P.N >= 5 ? 'fewest' : main.P.N === 2 ? (settings.method2 === 'layers' ? 'layers' : 'fewest') : settings.method === 'layers' ? 'fewest' : settings.method);
@@ -1238,7 +1244,9 @@ function renderSetup() {
   if (!draft) return;
   const P = main.P, S = P.S, v = P.validate(draft, COLOR_NAMES);
   if (+editSvg.dataset.n !== P.N) { $('editNet').innerHTML = netSVG({ n: P.N, label: 'Unfolded cube map. Click a sticker to paint it.' }); editSvg = $('editNet').firstElementChild; }
-  $('setupNote').textContent = P.tower
+  $('setupNote').textContent = P.duo
+    ? 'Copy your Pyraminx Duo: pick a colour, then click stickers on the 3D model or on the map. Hold it with one corner pointing up and one face to the front.'
+    : P.tower
     ? 'First bring your tower back to its normal rectangular shape. Then copy it: pick a color, then click stickers on the 3D model or on the map. Hold it standing, any side to the front.'
     : P.N === 3
     ? 'Copy a real cube: pick a colour, then click stickers on the 3D cube or on the map. Centres stay fixed, so hold your cube with the same centres facing you.'
@@ -1270,7 +1278,7 @@ function commitDraft() {
   scrambleText = '';
   if (main.P.tower) {
     const state = main.P.fromFacelets(draft);
-    if (!state) { toast('That painting is not a real tower position.'); return false; }
+    if (!state) { toast(main.P.duo ? 'That painting is not a real Pyraminx Duo position.' : 'That painting is not a real tower position.'); return false; }
     setCube(main, state, null, 'set');
   } else setCube(main, draft, null, 'set');
   draftDirty = false;
@@ -1749,8 +1757,9 @@ const cam = (() => {
   const allowFor = (N) => (N === TOWER_N ? 1 : N >= 4 ? 2 : N === 3 ? 1 : 0);
   /** Columns and rows of one side: square for cubes; the tower's sides are 2 wide and 4 high. */
   const shapeOf = (N, face = 2) => (N === TOWER_N ? TOWER.FACE_SHAPE[face] : { cols: N, rows: N });
-  const scanShape = () => (st.mode === 'scan' && st.scan ? shapeOf(st.scan.N, SCAN_STEPS[Math.min(st.scan.step, 5)].face) : shapeOf(main.P.N));
-  const modeForTab = () => (tab === 'setup' ? 'setup' : (tab === 'learn' || tab === 'guide') ? 'learn' : 'follow');
+  const stepsFor = (N) => (N === DUO_N ? SCAN_STEPS_DUO : SCAN_STEPS);
+  const scanShape = () => (st.mode === 'scan' && st.scan ? shapeOf(st.scan.N, stepsFor(st.scan.N)[Math.min(st.scan.step, stepsFor(st.scan.N).length - 1)].face) : shapeOf(main.P.N));
+  const modeForTab = () => (tab === 'setup' || main.P.duo ? 'setup' : (tab === 'learn' || tab === 'guide') ? 'learn' : 'follow');
   const errText = (e) => {
     const inFrame = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
     if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError' || e.name === 'NotSupported' || e.name === 'InsecureContext')) {
@@ -1828,7 +1837,7 @@ const cam = (() => {
     if (camera && camera.on) go(); else turnOn(go);
   }
   function tickScan() {
-    const sc = st.scan, { cols, rows } = scanShape(), sample = camera.sample(cols, rows);
+    const sc = st.scan, { cols, rows } = scanShape(), sample = sc.N === DUO_N ? camera.samplePoints(DUO_SAMPLE_POINTS) : camera.sample(cols, rows);
     if (!sample) return;
     const labs = sample.rgbs.map(rgbToLab);
     const moved = sc.prev && sc.prev.length === labs.length ? Math.max(...labs.map((l, i) => dist(l, sc.prev[i]))) : 99;
@@ -1837,7 +1846,7 @@ const cam = (() => {
     if (moved < 9 && flat) sc.still++;
     else { sc.still = 0; if (moved > 16) sc.armed = true; }
     sc.hist.push(sample.rgbs); if (sc.hist.length > 4) sc.hist.shift();
-    sc.live = readCells(labs, st.means || PROTOS);
+    sc.live = readCells(labs, st.means || PROTOS, sc.N === DUO_N ? [1, 2, 3, 5] : null);
     // Manual only: never auto-capture, so the user can turn the cube first.
     draw(sc.live);
   }
@@ -1853,13 +1862,13 @@ const cam = (() => {
   }
   function capture() {
     const sc = st.scan;
-    if (!sc || sc.step >= 6 || !sc.hist.length) return;
+    if (!sc || sc.step >= stepsFor(sc.N).length || !sc.hist.length) return;
     const k = sc.hist.length, rgbs = sc.hist[0].map((_, i) => [0, 1, 2].map((ch) => Math.round(sc.hist.reduce((a, h) => a + h[i][ch], 0) / k)));
-    const step = SCAN_STEPS[sc.step], labs = rgbs.map(rgbToLab);
-    sc.caps.push({ rgbs, labs, grid: faceGrid(main.P, step.face, step.up), cells: readCells(labs, st.means || PROTOS) });
+    const step = stepsFor(sc.N)[sc.step], labs = rgbs.map(rgbToLab);
+    sc.caps.push({ rgbs, labs, grid: sc.N === DUO_N ? faceGridDuo(main.P, step.face, step.upCorner) : faceGrid(main.P, step.face, step.up), cells: readCells(labs, st.means || PROTOS, sc.N === DUO_N ? [1, 2, 3, 5] : null) });
     sc.step++; sc.armed = false; sc.still = 0; sc.flash = performance.now();
     audio.click();
-    if (sc.step === 6) finishScan(); else render(true);
+    if (sc.step === stepsFor(sc.N).length) finishScan(); else render(true);
   }
   function back() {
     const sc = st.scan;
@@ -1871,7 +1880,7 @@ const cam = (() => {
     const sc = st.scan, Pz = main.P, rgbs = new Array(Pz.SIZE);
     for (const c of sc.caps) c.grid.forEach((fi, k) => { rgbs[fi] = c.rgbs[k]; });
     const valid = (g) => Pz.validate(g, COLOR_NAMES).ok;
-    const res = Pz.tower ? classifyTower(rgbs, valid) : classifyCube(rgbs, sc.N, valid);
+    const res = Pz.duo ? classifyDuo(rgbs, valid, st.means || PROTOS) : Pz.tower ? classifyTower(rgbs, valid) : classifyCube(rgbs, sc.N, valid);
     st.means = res.means; store.set('camColours', res.means);
     st.scan = null;
     st.note = res.valid
@@ -1924,6 +1933,23 @@ const cam = (() => {
     g.clearRect(0, 0, ov.width, ov.height);
     if (!gd.side) return;
     const N = st.mode === 'scan' && st.scan ? st.scan.N : main.P.N, cell = gd.wide / cols, lw = Math.max(2, gd.side / 140);
+    if (N === DUO_N && st.mode === 'scan') {
+      const gd2 = camera.guide(1, 1), px = (p) => gd2.x + p.x * gd2.wide, py = (p) => gd2.y + p.y * gd2.tall;
+      g.fillStyle = 'rgba(4, 6, 10, 0.5)';
+      g.beginPath(); g.rect(0, 0, ov.width, ov.height);
+      DUO_GUIDE_TRIANGLE.forEach((p, i) => i ? g.lineTo(px(p), py(p)) : g.moveTo(px(p), py(p)));
+      g.closePath(); g.fill('evenodd');
+      const flash = st.scan && performance.now() - st.scan.flash < 350;
+      g.lineWidth = lw * (flash ? 2.5 : 1.4); g.strokeStyle = flash ? '#46d08f' : 'rgba(255,255,255,0.95)';
+      g.beginPath(); DUO_GUIDE_TRIANGLE.forEach((p, i) => i ? g.lineTo(px(p), py(p)) : g.moveTo(px(p), py(p))); g.closePath(); g.stroke();
+      if (cells) cells.forEach((c, i) => {
+        const p = DUO_SAMPLE_POINTS[i], r = gd2.side * 0.045;
+        g.beginPath(); g.arc(px(p), py(p), r, 0, Math.PI * 2);
+        if (c.c >= 0 && c.sure >= 0.3) { g.lineWidth = lw * 1.1; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = STICKER_HEX[c.c]; g.fill(); }
+        else { g.lineWidth = lw; g.strokeStyle = 'rgba(255,255,255,0.7)'; g.setLineDash([lw * 2, lw * 2]); g.stroke(); g.setLineDash([]); }
+      });
+      return;
+    }
     g.fillStyle = 'rgba(4, 6, 10, 0.5)';
     g.beginPath(); g.rect(0, 0, ov.width, ov.height); g.roundRect(gd.x, gd.y, gd.wide, gd.tall, cell * 0.18); g.fill('evenodd');
     const flash = st.scan && performance.now() - st.scan.flash < 350;
@@ -2021,15 +2047,15 @@ const cam = (() => {
     if (st.mode === 'error') { title = 'Camera off'; say = st.error; dot = 'bad'; actions = [btn('Close', () => { st.mode = 'off'; render(true); })]; }
     else if (st.mode === 'starting') { title = 'Starting the camera\u2026'; say = 'Your browser may ask for permission first.'; actions = [btn('Cancel', turnOff, 'sm quiet')]; }
     else if (scanning) {
-      const step = SCAN_STEPS[Math.min(sc.step, 5)];
-      title = `Scan · side ${Math.min(sc.step + 1, 6)} of 6`;
+      const steps = stepsFor(N), step = steps[Math.min(sc.step, steps.length - 1)];
+      title = `Scan · side ${Math.min(sc.step + 1, steps.length)} of ${steps.length}`;
       const turnArrow = step.turn === 'y' ? '\u27f3 ' : step.turn === 'tip' ? '\u2913 ' : step.turn === 'tip2' ? '\u2913\u2913 ' : '';
       say = (turnArrow ? `<span class="turn-arrow">${turnArrow}</span>` : '') + step.say;
-      more = (sc.step === 0 && !sc.armed ? 'Fill the square with the side, stickers lined up with the grid. ' : '') + step.more + ' Press Take this side when you are ready.';
+      more = (sc.step === 0 && !sc.armed ? 'Fill the square with the side, stickers lined up with the grid. ' : '') + (step.more || '') + ' Press Take this side when you are ready.';
       dot = sc.still > 2 ? 'good' : 'warn';
-      faces = SCAN_STEPS.map((_, k) => {
+      faces = steps.map((_, k) => {
         const cap = sc.caps[k], cells = cap ? cap.cells.map((c) => c.c) : k === sc.step && sc.live ? sc.live.map((c) => (c.sure >= 0.3 ? c.c : -1)) : null;
-        const shape = shapeOf(N, SCAN_STEPS[k].face);
+        const shape = shapeOf(N, steps[k].face);
         return el('figure', { class: k === sc.step ? 'now' : '' }, mini(cells || new Array(shape.cols * shape.rows).fill(null), shape.cols), el('figcaption', {}, String(k + 1)));
       });
       actions = [btn('Take this side', capture, 'sm primary'), btn('Back', back), btn('Cancel', cancelScan, 'sm quiet')];

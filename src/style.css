@@ -265,6 +265,9 @@ button, summary, label { -webkit-tap-highlight-color: transparent; }
 svg.net { display: block; width: 100%; height: auto; }
 svg.net rect { transition: opacity .1s; }
 svg.net rect.s6 { fill: #3b414d; } svg.net rect.sd { fill: #2a2f39; }
+svg.net polygon { stroke: rgba(0, 0, 0, .35); stroke-width: .7; stroke-linejoin: round; transition: opacity .1s; }
+svg.net polygon.s6 { fill: #3b414d; } svg.net polygon.sd { fill: #2a2f39; }
+.duo-net-label { fill: var(--ink-3); font: 600 6px var(--font-ui); }
 svg.dia { display: block; width: 100%; height: 100%; }
 .dia-body { fill: var(--cbody); }
 .dia .s0, .dia .s1, .dia .s2, .dia .s3, .dia .s4, .dia .s5 { stroke: none; }
@@ -574,8 +577,8 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 .swatch[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); color: var(--ink); }
 .swatch.full { color: var(--good); } .swatch.over { color: var(--bad); }
 .net-wrap { padding: 14px; border-radius: 15px; background: var(--cbody); border: 1px solid rgba(255, 255, 255, .06); }
-.net-wrap svg rect { cursor: pointer; }
-.net-wrap svg rect:not(.ctr):hover { opacity: .82; }
+.net-wrap svg rect, .net-wrap svg polygon { cursor: pointer; }
+.net-wrap svg rect:not(.ctr):hover, .net-wrap svg polygon:hover { opacity: .82; }
 .net-wrap svg rect.ctr { cursor: not-allowed; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip {

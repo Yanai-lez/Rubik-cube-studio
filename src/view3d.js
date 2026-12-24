@@ -257,6 +257,7 @@ export function createView(canvas, hooks = {}) {
     for (const c of cubies) c.parent && c.parent.remove(c);
     pivot.quaternion.identity();
     P = puz; dims = puz.dims || [puz.N, puz.N, puz.N]; N = Math.max(...dims); H = dims.map((d) => (d - 1) / 2);
+    if (puz.duo) { dims = [3, 3, 3]; N = 3; H = [1, 1, 1]; return buildDuo(animateIntro); }
     if (puz.tower) return buildTower(animateIntro);
     cubies = []; tiles = new Array(P.SIZE);
     const tScale = currentFinish === 'stickerless' ? 1.085 : 1.0;
@@ -370,6 +371,132 @@ export function createView(canvas, hooks = {}) {
       g.position.set(...g.userData.pos);
       g.quaternion.copy(g.userData.quat);
       for (const { tile, color } of towerTiles[pc.id]) tile.material = tileMats[color];
+    }
+  }
+
+
+  // ---- the Pyraminx Duo: a tetrahedron apex-up, 8 chunky pieces, 16 triangular tiles ----
+  // Each face is split by its edge midpoints into 3 corner triangles + 1 centre triangle;
+  // all 16 tiles are congruent. Corner pieces are small tetrahedra at the vertices, centre
+  // pieces are pyramids from the face centre triangle to the puzzle centre, so a corner
+  // turn (corner + the 3 centres around it, via movePieces) rotates real solids.
+  const DUO_SCALE = 1.82;
+  function roundedTriShape(pts, r, PathClass = T.Shape) {
+    const s = new PathClass();
+    for (let i = 0; i < 3; i++) {
+      const p = pts[i], prev = pts[(i + 2) % 3], next = pts[(i + 1) % 3];
+      const toward = (q) => {
+        const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1;
+        return [p[0] + (dx / L) * r, p[1] + (dy / L) * r];
+      };
+      const a = toward(prev), b = toward(next);
+      if (i === 0) s.moveTo(a[0], a[1]); else s.lineTo(a[0], a[1]);
+      s.quadraticCurveTo(p[0], p[1], b[0], b[1]);
+    }
+    s.closePath();
+    return s;
+  }
+  /** Flat-shaded solid from vertices + triangular faces, wound outward from `centre`. */
+  function solidGeometry(verts, faces, centre) {
+    const pos = [];
+    for (const [a, b, c] of faces) {
+      let tri = [verts[a], verts[b], verts[c]];
+      const u = tri[1].clone().sub(tri[0]), v = tri[2].clone().sub(tri[0]);
+      const nrm = new T.Vector3().crossVectors(u, v);
+      const fc = tri[0].clone().add(tri[1]).add(tri[2]).multiplyScalar(1 / 3).sub(centre);
+      if (nrm.dot(fc) < 0) tri = [tri[0], tri[2], tri[1]];
+      for (const q of tri) pos.push(q.x, q.y, q.z);
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+    g.computeVertexNormals();
+    return g;
+  }
+  function buildDuo(animateIntro = false) {
+    cubies = []; tiles = new Array(P.SIZE); towerTiles = [];
+    const tScale = currentFinish === 'stickerless' ? 1.085 : 1.0;
+    const V3 = (a) => new T.Vector3(a[0], a[1], a[2]);
+    const vertexOf = {};
+    for (const fl of P.FACELETS) if (fl.corner) vertexOf[fl.corner] = V3(fl.p).multiplyScalar(DUO_SCALE);
+    // Per face: vertices CCW from outside (the model's first 3 facelets), edge midpoints, normal.
+    const faces = [];
+    for (let f = 0; f < 4; f++) {
+      const fl = P.FACELETS.slice(f * 4, f * 4 + 4);
+      const v = fl.slice(0, 3).map((x) => V3(x.p).multiplyScalar(DUO_SCALE));
+      const mid = [0, 1, 2].map((k) => v[k].clone().add(v[(k + 1) % 3]).multiplyScalar(0.5));
+      faces.push({ v, mid, n: V3(fl[0].n).normalize() });
+    }
+    // Tile triangle for a facelet: corner k -> [v_k, mid_k, mid_{k+2}], centre -> the 3 midpoints.
+    const triOf = (i) => {
+      const { v, mid } = faces[(i / 4) | 0], k = i % 4;
+      return k < 3 ? [v[k], mid[k], mid[(k + 2) % 3]] : [mid[0], mid[1], mid[2]];
+    };
+    const solved = P.solvedState();
+    for (const piece of P.PIECES) {
+      const verts = piece.kind === 'corner'
+        ? [vertexOf[piece.corner],
+           ...P.CORNERS.filter((cn) => cn !== piece.corner)
+             .map((cn) => vertexOf[piece.corner].clone().add(vertexOf[cn]).multiplyScalar(0.5))]
+        : [...faces[piece.face].mid, new T.Vector3()];
+      const centre = verts.reduce((a, q) => a.add(q), new T.Vector3()).multiplyScalar(0.25);
+      const g = new T.Group();
+      g.position.copy(centre);
+      g.userData.c = [centre.x, centre.y, centre.z];
+      g.userData.pos = [...g.userData.c];
+      g.userData.pieceId = piece.id;
+      g.userData.quat = new T.Quaternion();
+      g.userData.stagger = Math.min(0.32, centre.length() * 0.09);
+      const shrunk = verts.map((q) => q.clone().sub(centre).multiplyScalar(0.965));
+      const body = new T.Mesh(
+        solidGeometry(shrunk, [[0, 1, 2], [0, 3, 1], [1, 3, 2], [2, 3, 0]], new T.Vector3()), bodyMat);
+      body.userData.pieceId = piece.id;
+      g.add(body);
+      for (const i of piece.slots) {
+        const tri = triOf(i), n = faces[(i / 4) | 0].n;
+        const centroid = tri[0].clone().add(tri[1]).add(tri[2]).multiplyScalar(1 / 3);
+        const u = tri[1].clone().sub(tri[0]).normalize();
+        const w = new T.Vector3().crossVectors(n, u); // u x w = n
+        const pts2 = tri.map((q) => {
+          const d = q.clone().sub(centroid).multiplyScalar(0.9); // sticker gap
+          return [d.dot(u), d.dot(w)];
+        });
+        const geo = new T.ExtrudeGeometry(roundedTriShape(pts2, 0.09),
+          { depth: 0.022, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.013, bevelSegments: 3, curveSegments: 6 });
+        geo.translate(0, 0, 0.004);
+        const uv = geo.attributes.uv, gp = geo.attributes.position;
+        for (let k = 0; k < gp.count; k++) {
+          uv.setXY(k, clamp(gp.getX(k) / 1.7 + 0.5, 0, 1), clamp(gp.getY(k) / 1.7 + 0.5, 0, 1));
+        }
+        uv.needsUpdate = true;
+        const tile = new T.Mesh(geo, tileMats[solved[i]]);
+        tile.position.copy(centroid).addScaledVector(n, 0.015).sub(centre);
+        tile.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(u, w, n));
+        tile.scale.set(tScale, tScale, 1);
+        tile.userData.facelet = i;
+        tile.userData.pieceId = piece.id;
+        tile.userData.centroid = [centroid.x, centroid.y, centroid.z];
+        tiles[i] = tile;
+        g.add(tile);
+      }
+      root.add(g); cubies.push(g);
+    }
+    hitBox.geometry.dispose();
+    hitBox.geometry = new T.BoxGeometry(3, 3, 3);
+    hitBox.updateMatrixWorld();
+    shadow.position.y = -1.42; stageRing.position.y = -1.44;
+    shownF = P.solvedState(); shownMask = new Uint8Array(P.SIZE);
+    if (animateIntro && !prefersReducedMotion()) buildAnim = { t0: performance.now(), dur: 440 };
+    else { buildAnim = null; positionCubies(performance.now()); }
+    if (width > 1) resize();
+    rebuildSliceBand();
+  }
+  /** Colour the 16 Duo tiles from a 16-facelet state (state and facelets are the same). */
+  function paintDuo(f, mask) {
+    if (!f || f.length !== P.SIZE) return;
+    shownF = f; shownMask = mask;
+    for (let i = 0; i < tiles.length; i++) {
+      if (tiles[i]) tiles[i].material = mask && mask[i] ? dimMat : f[i] > 5 ? blankMat : tileMats[f[i]];
     }
   }
 
@@ -541,6 +668,20 @@ export function createView(canvas, hooks = {}) {
   })();
   hoverMesh.add(hoverTicks);
   scene.add(hoverMesh);
+  // Triangular hover frame for the Duo: all 16 tiles share one local frame (first edge
+  // along +x, centroid at the origin), so one geometry fits every tile via its quaternion.
+  const hoverTriMat = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, side: T.DoubleSide, depthWrite: false, toneMapped: false });
+  const hoverTri = (() => {
+    const s = DUO_SCALE * Math.sqrt(2 / 3), h = (s * Math.sqrt(3)) / 2; // tile side / height
+    const corners = [[-s / 2, -h / 3], [s / 2, -h / 3], [0, (2 * h) / 3]];
+    const shape = roundedTriShape(corners.map(([x, y]) => [x * 0.97, y * 0.97]), 0.1);
+    shape.holes.push(roundedTriShape(corners.map(([x, y]) => [x * 0.8, y * 0.8]), 0.08, T.Path));
+    const mesh = new T.Mesh(new T.ShapeGeometry(shape, 6), hoverTriMat);
+    mesh.visible = false;
+    mesh.renderOrder = 4;
+    scene.add(mesh);
+    return mesh;
+  })();
 
   // Full 3D wrapping highlight band for the entire rotating slice line
   const sliceBand = new T.Group();
@@ -615,7 +756,7 @@ export function createView(canvas, hooks = {}) {
   const hoverMotion = { dx: 0, dy: 0 };
 
   function resolveHoverSlice(hit) {
-    if (!hit || mode !== 'turn') return null;
+    if (!hit || mode !== 'turn' || (P && P.duo)) return null;
     const cands = [0, 1, 2].filter((k) => k !== hit.na).map((k) => {
       const a = toScreen(hit.point), b = toScreen(hit.point.clone().addScaledVector(axisVec[k], 0.5));
       const sx = b[0] - a[0], sy = b[1] - a[1], len = Math.hypot(sx, sy) || 1;
@@ -643,6 +784,7 @@ export function createView(canvas, hooks = {}) {
   }
 
   function updateHoverMesh() {
+    hoverTri.visible = false;
     const draggingTurn = mode === 'turn' && drag && drag.type === 'turn' && explodeCur <= 0.02;
     const hoveringSlice = mode === 'turn' && hoverSlice && !anim && !queue.length && (!drag || drag.type === 'pending') && explodeCur <= 0.02;
     if (draggingTurn) {
@@ -669,6 +811,15 @@ export function createView(canvas, hooks = {}) {
       return;
     }
     const { c, n } = hoveredHit;
+    if (P.duo) {
+      hoverMesh.visible = false;
+      hoverTri.position.set(c[0] + n[0] * 0.09, c[1] + n[1] * 0.09, c[2] + n[2] * 0.09);
+      if (hoveredHit.quat) hoverTri.quaternion.copy(hoveredHit.quat);
+      hoverTriMat.color.setHex(mode === 'paint' ? 0x5d82ff : 0xffffff);
+      hoverTriMat.opacity = mode === 'paint' ? 0.92 : 0.75;
+      hoverTri.visible = true;
+      return;
+    }
     hoverMesh.position.set(c[0] + n[0] * (BODY / 2 + 0.045), c[1] + n[1] * (BODY / 2 + 0.045), c[2] + n[2] * (BODY / 2 + 0.045));
     if (mode === 'turn' && hoverSlice) {
       const nV = new T.Vector3(n[0], n[1], n[2]);
@@ -695,6 +846,7 @@ export function createView(canvas, hooks = {}) {
   // ---- state ----
   let shownF = null, shownMask = null;
   function paint(f, mask) {
+    if (P && P.duo) return paintDuo(f, mask);
     if (P && P.tower) return paintTower(f, mask);
     if (f.length !== tiles.length) return;
     shownF = f; shownMask = mask;
@@ -1068,6 +1220,44 @@ export function createView(canvas, hooks = {}) {
           group: g, sub, kind: 'orbit', ccw, nV, moveDirLocal: null,
           baseSubPos: sub.position.clone(), basePos: g.position.clone(), badge: badgeObj,
         });
+      } else if (P.duo && move.axisVector) {
+        // Corner twist: an arc arrow ringed around the corner, in the plane across its axis.
+        const axisV = new T.Vector3(...move.axisVector).normalize();
+        const ref = Math.abs(axisV.y) < 0.9 ? new T.Vector3(0, 1, 0) : new T.Vector3(1, 0, 0);
+        const uV = new T.Vector3().crossVectors(ref, axisV).normalize();
+        const vV = new T.Vector3().crossVectors(axisV, uV); // uV x vV = axisV
+        const g = new T.Group();
+        g.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(uV, vV, axisV));
+        g.position.copy(axisV).multiplyScalar(DUO_SCALE * 0.86);
+        const ccw = move.angle > 0, r = 0.82;
+        const sub = new T.Group();
+        if (!ccw) sub.scale.set(1, -1, 1);
+        const shMesh = new T.Mesh(new T.ShapeGeometry(arcShape(r, SW + 3.4 * e, HW + 3.6 * e, HL, e * 1.4, 2.2 * e)), arrowShadowMat);
+        shMesh.position.z = -0.022; shMesh.renderOrder = 3;
+        const rimMesh = new T.Mesh(new T.ShapeGeometry(arcShape(r, SW + 1.8 * e, HW + 2.2 * e, HL, e * 0.8, 1.3 * e)), arrowRimMat);
+        rimMesh.position.z = -0.006; rimMesh.renderOrder = 4;
+        const coreGeo = mapArrowUV(
+          new T.ExtrudeGeometry(arcShape(r, SW, HW, HL), { depth: 0.024, bevelEnabled: true, bevelThickness: 0.013, bevelSize: 0.011, bevelSegments: 3, curveSegments: 12 }),
+          'arc', 0, r);
+        const coreMesh = new T.Mesh(coreGeo, arrowCoreMat);
+        coreMesh.position.z = 0.002; coreMesh.renderOrder = 5;
+        sub.add(shMesh, rimMesh, coreMesh);
+        g.add(sub);
+        hint.add(g);
+        let badgeObj = null;
+        if (badgeLabel) {
+          badgeObj = badge(badgeLabel);
+          badgeObj.position.copy(axisV).multiplyScalar(DUO_SCALE + 0.38);
+          badgeObj.userData.basePos = badgeObj.position.clone();
+          badgeObj.userData.nV = axisV.clone();
+          badgeObj.userData.label = badgeLabel;
+          badgeObj.renderOrder = 6;
+          hint.add(badgeObj);
+        }
+        hintItems.push({
+          group: g, sub, kind: 'arc', ccw, nV: axisV, moveDirLocal: null,
+          baseSubPos: sub.position.clone(), basePos: g.position.clone(), badge: badgeObj,
+        });
       } else {
         let badged = false;
         const items = arrowsFor(P, move), front = (x) => x.face <= 2;
@@ -1159,7 +1349,7 @@ export function createView(canvas, hooks = {}) {
   function placeCamera() {
     const r = orbit.base * orbit.zoom, sp = Math.sin(orbit.phi);
     camera.position.set(r * sp * Math.sin(orbit.theta), r * Math.cos(orbit.phi), r * sp * Math.cos(orbit.theta));
-    camera.lookAt(0, -0.34 * (N / 3), 0);
+    camera.lookAt(0, P && P.duo ? 0.02 : -0.34 * (N / 3), 0);
   }
   function resize() {
     const rect = canvas.getBoundingClientRect();
@@ -1177,6 +1367,8 @@ export function createView(canvas, hooks = {}) {
   let anim = null, idleWaiters = [];
   const axisVec = [new T.Vector3(1, 0, 0), new T.Vector3(0, 1, 0), new T.Vector3(0, 0, 1)];
   function grab(axis, layers) { for (const c of cubies) if (layers.includes(c.userData.c[axis])) pivot.add(c); }
+  const moveAxisVec = (move) => (move.axisVector ? new T.Vector3(...move.axisVector).normalize() : axisVec[move.axis]);
+  const moveAngle = (move) => (move.angle != null ? move.angle : move.turns * HALF_PI);
   function grabMove(move) {
     if (P && P.tower && shownF && shownF.length === P.STATE_SIZE) {
       const ids = new Set(P.movePieces(shownF, move.name));
@@ -1192,11 +1384,11 @@ export function createView(canvas, hooks = {}) {
     if (anim || !queue.length) { settleIdle(); return; }
     const it = queue.shift();
     const hurry = queue.length > 1 ? Math.max(0.3, 2.2 / (queue.length + 1)) : 1;
-    const span = Math.abs(it.move.turns) === 2 ? 1.42 : 1;
+    const span = it.move.axisVector ? 1.3 : Math.abs(it.move.turns) === 2 ? 1.42 : 1;
     const dur = Math.max(1, it.duration * hurry * span);
     grabMove(it.move);
     const useMagnetic = !prefersReducedMotion() && dur >= 105 && queue.length === 0;
-    anim = { kind: 'move', it, axis: it.move.axis, from: 0, to: it.move.turns * HALF_PI, t0: performance.now(), dur, ease: useMagnetic ? easeMagnetic : easeInOut };
+    anim = { kind: 'move', it, axis: it.move.axis, axisVec: moveAxisVec(it.move), from: 0, to: moveAngle(it.move), t0: performance.now(), dur, ease: useMagnetic ? easeMagnetic : easeInOut };
     hooks.onMoveStart && hooks.onMoveStart(it.move);
     invalidate();
   }
@@ -1233,7 +1425,7 @@ export function createView(canvas, hooks = {}) {
   function nudge(move) {
     if (anim || queue.length || drag) return;
     grabMove(move);
-    anim = { kind: 'nudge', axis: move.axis, amp: Math.sign(move.turns) * 0.32, t0: performance.now(), dur: 880 };
+    anim = { kind: 'nudge', axis: move.axis, axisVec: moveAxisVec(move), amp: Math.sign(moveAngle(move)) * 0.32, t0: performance.now(), dur: 880 };
     invalidate();
   }
 
@@ -1241,6 +1433,7 @@ export function createView(canvas, hooks = {}) {
   let mode = 'turn', drag = null;
   const pointers = new Map();
   function pick(e) {
+    if (P && P.duo) return pickDuo(e);
     if (P && P.tower) return pickTower(e);
     const rect = canvas.getBoundingClientRect();
     ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
@@ -1274,6 +1467,20 @@ export function createView(canvas, hooks = {}) {
       coord: [...piece.userData.coord], facelet: P.faceletAtView(c, face),
     };
   }
+  function pickDuo(e) {
+    const rect = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    root.updateMatrixWorld(true);
+    const hit = raycaster.intersectObjects(tiles.filter(Boolean), false)[0];
+    if (!hit) return null;
+    const facelet = hit.object.userData.facelet;
+    return {
+      facelet, point: hit.point.clone(), n: [...P.FACELETS[facelet].n],
+      c: [...hit.object.userData.centroid], na: -1,
+      pieceId: hit.object.userData.pieceId, quat: hit.object.quaternion.clone(),
+    };
+  }
   const toScreen = (v) => { const p = v.clone().project(camera); return [(p.x * 0.5 + 0.5) * width, (-p.y * 0.5 + 0.5) * height]; };
 
   /**
@@ -1292,7 +1499,46 @@ export function createView(canvas, hooks = {}) {
     if (Math.hypot(pt.dot(u), pt.dot(v)) < 0.25) return null;
     return Math.atan2(pt.dot(v), pt.dot(u));
   }
+  /** Pointer angle about an arbitrary axis line through the centre, measured on the plane
+   *  across the axis at the grabbed point. Increases with +rotation about `axisV`. */
+  function pointerAngleVec(e, axisV, throughPoint) {
+    const rect = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    const plane = new T.Plane(axisV, -axisV.dot(throughPoint));
+    const pt = new T.Vector3();
+    if (!raycaster.ray.intersectPlane(plane, pt)) return null;
+    const ref = Math.abs(axisV.y) < 0.9 ? new T.Vector3(0, 1, 0) : new T.Vector3(1, 0, 0);
+    const u = new T.Vector3().crossVectors(ref, axisV).normalize();
+    const v = new T.Vector3().crossVectors(axisV, u); // u x v = axisV
+    if (Math.hypot(pt.dot(u), pt.dot(v)) < 0.22) return null;
+    return Math.atan2(pt.dot(v), pt.dot(u));
+  }
+  /** Duo drag: candidate corners are the grabbed sticker's own corner, or the 3 corners of
+   *  a grabbed centre's face; the drag direction picks the one whose tangent best matches. */
+  function beginDuoTurn(g, dx, dy, e) {
+    const fl = P.FACELETS[g.hit.facelet];
+    const cands = fl.corner ? [fl.corner] : P.FACELETS.slice(fl.face * 4, fl.face * 4 + 3).map((x) => x.corner);
+    let best = null;
+    for (const base of cands) {
+      const axisV = new T.Vector3(...P.MOVES[base].axisVector).normalize();
+      const tangent = new T.Vector3().crossVectors(axisV, g.hit.point); // velocity per radian
+      const a = toScreen(g.hit.point), b = toScreen(g.hit.point.clone().add(tangent));
+      const sx = b[0] - a[0], sy = b[1] - a[1], len = Math.hypot(sx, sy) || 1;
+      const score = Math.abs((dx * sx + dy * sy) / len);
+      if (!best || score > best.score) best = { base, axisV, score, ux: sx / len, uy: sy / len, pxPerUnit: len };
+    }
+    grabMove(P.MOVES[best.base]);
+    drag = {
+      type: 'turn', duo: true, base: best.base, axisVec: best.axisV, angle: 0,
+      x0: g.x0, y0: g.y0, sign: 1,
+      t: { ux: best.ux, uy: best.uy, pxPerUnit: best.pxPerUnit },
+      throughPoint: g.hit.point.clone(),
+      lastA: e ? pointerAngleVec(e, best.axisV, g.hit.point) : null,
+    };
+  }
   function beginTurn(g, dx, dy, e) {
+    if (P.duo) return beginDuoTurn(g, dx, dy, e);
     const cand = [0, 1, 2].filter((k) => k !== g.hit.na).map((k) => {
       const a = toScreen(g.hit.point), b = toScreen(g.hit.point.clone().addScaledVector(axisVec[k], 0.5));
       const sx = b[0] - a[0], sy = b[1] - a[1], len = Math.hypot(sx, sy) || 1;
@@ -1316,6 +1562,18 @@ export function createView(canvas, hooks = {}) {
   }
   function endTurn() {
     const d = drag; drag = null;
+    if (d.duo) {
+      const step = (2 * Math.PI) / 3;
+      const q = Math.abs(d.angle) < 0.32 ? 0 : Math.sign(d.angle);
+      const to = q * step;
+      anim = {
+        kind: 'settle', axisVec: d.axisVec, from: d.angle, to, t0: performance.now(),
+        dur: 70 + 150 * Math.min(1, Math.abs(to - d.angle) / step), ease: easeOut,
+        done: () => { if (q && hooks.onUserTurn) hooks.onUserTurn(q > 0 ? d.base + "'" : d.base); },
+      };
+      invalidate();
+      return;
+    }
     const mag = Math.abs(d.angle);
     const q = mag < 0.3 ? 0 : Math.sign(d.angle) * Math.max(1, Math.min(2, Math.round(mag / HALF_PI)));
     const to = q * HALF_PI;
@@ -1389,19 +1647,19 @@ export function createView(canvas, hooks = {}) {
       else beginTurn(drag, dx, dy, e);
     }
     if (drag.type === 'turn') {
-      const a = P.tower ? pointerAngle(e, drag.axis, drag.through) : null;
+      const a = drag.duo ? pointerAngleVec(e, drag.axisVec, drag.throughPoint) : P.tower ? pointerAngle(e, drag.axis, drag.through) : null;
       if (a != null && drag.lastA != null) {
         let da = a - drag.lastA;
         while (da > Math.PI) da -= 2 * Math.PI;
         while (da < -Math.PI) da += 2 * Math.PI;
-        drag.angle = clamp(drag.angle + da, -Math.PI, Math.PI);
+        drag.angle = clamp(drag.angle + da, drag.duo ? -2.6 : -Math.PI, drag.duo ? 2.6 : Math.PI);
         drag.lastA = a;
       } else {
         if (a != null) drag.lastA = a;
         const along = (e.clientX - drag.x0) * drag.t.ux + (e.clientY - drag.y0) * drag.t.uy;
-        drag.angle = clamp((drag.sign * along) / drag.t.pxPerUnit, -Math.PI, Math.PI);
+        drag.angle = clamp((drag.sign * along) / drag.t.pxPerUnit, drag.duo ? -2.6 : -Math.PI, drag.duo ? 2.6 : Math.PI);
       }
-      pivot.quaternion.setFromAxisAngle(axisVec[drag.axis], drag.angle);
+      pivot.quaternion.setFromAxisAngle(drag.axisVec || axisVec[drag.axis], drag.angle);
       invalidate();
     } else if (drag.type === 'orbit') {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
@@ -1469,10 +1727,10 @@ export function createView(canvas, hooks = {}) {
     if (anim) {
       const t = clamp((now - anim.t0) / anim.dur, 0, 1);
       if (anim.kind === 'nudge') {
-        pivot.quaternion.setFromAxisAngle(axisVec[anim.axis], anim.amp * Math.sin(Math.PI * easeInOut(t)));
+        pivot.quaternion.setFromAxisAngle(anim.axisVec || axisVec[anim.axis], anim.amp * Math.sin(Math.PI * easeInOut(t)));
         if (t >= 1) finishAnim();
       } else {
-        pivot.quaternion.setFromAxisAngle(axisVec[anim.axis], anim.from + (anim.to - anim.from) * anim.ease(t));
+        pivot.quaternion.setFromAxisAngle(anim.axisVec || axisVec[anim.axis], anim.from + (anim.to - anim.from) * anim.ease(t));
         if (t >= 1) finishAnim();
       }
       busy = true;
