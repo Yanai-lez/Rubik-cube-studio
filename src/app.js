@@ -309,7 +309,7 @@ function showMove(m) {
   const g = $('glyph');
   g.textContent = m.name;
   if (!reducedMotion()) { g.classList.remove('pop'); void g.offsetWidth; g.classList.add('pop'); }
-  $('caption').innerHTML = `<b>${m.name}</b>${m.words}`;
+  $('caption').innerHTML = `<b><bdi>${m.name}</bdi></b><span dir="auto">${m.words}</span>`;
   audio.click();
 }
 function resetCaption() {
@@ -730,10 +730,10 @@ function makeTransport(host, getP, { showLoop = false } = {}) {
       const hi = p.half ? p.halfInfo : null;
       nextLine.title = hi ? `${hi.badge ? hi.badge + ' left' : 'Part way'} (${hi.move.name}) to finish ${n} — ${p.c.P.describe(hi.move.name)}` : words;
       const halfHtml = hi
-        ? `<span class="k">Part way</span>${hi.badge ? `<span class="cd-pill">${hi.badge} left</span>` : ''}<b>${hi.move.name}</b><span class="w">${hi.move.isRotation ? 'whole cube \u00b7 ' : ''}to finish ${n}</span><span class="n">${p.index + 1} / ${p.length}</span>`
-        : `<span class="k">Part way</span><span class="w">Finish: <b>${n}</b> ${words}</span>`;
+        ? `<span class="k">Part way</span>${hi.badge ? `<span class="cd-pill"><bdi>${hi.badge}</bdi> left</span>` : ''}<b><bdi>${hi.move.name}</bdi></b><span class="w" dir="auto">${hi.move.isRotation ? 'whole cube \u00b7 ' : ''}to finish <bdi>${n}</bdi></span><span class="n"><bdi>${p.index + 1} / ${p.length}</bdi></span>`
+        : `<span class="k">Part way</span><span class="w" dir="auto">Finish: <b><bdi>${n}</bdi></b> ${words}</span>`;
       const nextK = mv && mv.isRotation ? '<span class="k rot">Whole cube</span>' : '<span class="k">Next</span>';
-      nextLine.innerHTML = p.offPath ? 'Off the sequence.' : p.half ? halfHtml : end ? `All ${plural(p.length, 'move')} done.` : `${nextK}<b>${n}</b><span class="w">${words}</span><span class="n">${p.index + 1} / ${p.length}</span>`;
+      nextLine.innerHTML = p.offPath ? 'Off the sequence.' : p.half ? halfHtml : end ? `All ${plural(p.length, 'move')} done.` : `${nextK}<b><bdi>${n}</bdi></b><span class="w" dir="auto">${words}</span><span class="n"><bdi>${p.index + 1} / ${p.length}</bdi></span>`;
       let si = SPEEDS.indexOf(settings.speed); if (si < 0) si = 4;
       speed.value = si;
       arrows.querySelector('input').checked = settings.arrows;
@@ -2186,7 +2186,7 @@ async function loadThree() {
 }
 const hooks = {
   onMoveStart: showMove,
-  onDragPreview: (name) => { const m = ctx.P.MOVES[name]; if (m) { $('glyph').textContent = m.name; $('caption').innerHTML = `<b>${m.name}</b>${m.words}`; } },
+  onDragPreview: (name) => { const m = ctx.P.MOVES[name]; if (m) { $('glyph').textContent = m.name; $('caption').innerHTML = `<b><bdi>${m.name}</bdi></b><span dir="auto">${m.words}</span>`; } },
   onPreviewEnd: () => refreshHint(),
   onUserTurn: (name) => execute([name], { source: 'user', visual: false }),
   onPaint: paintAt,
