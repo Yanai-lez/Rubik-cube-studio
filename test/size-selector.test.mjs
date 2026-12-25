@@ -1,0 +1,19 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const css = fs.readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+const html = fs.readFileSync(new URL('../src/index.template.html', import.meta.url), 'utf8');
+
+test('all eight puzzles are in the size selector', () => {
+  const seg = html.match(/id="sizeSeg"[\s\S]*?<\/div>/)[0];
+  assert.equal((seg.match(/data-size=/g) || []).length, 8);
+  assert.match(seg, /Pyraminx/);
+});
+
+test('phone size selector is a 4x2 grid with no sideways scroll', () => {
+  assert.doesNotMatch(css, /\.size-seg \{[^}]*flex-wrap: nowrap/);
+  const phone = css.slice(css.indexOf('All eight puzzles visible'));
+  assert.match(phone, /grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
+  assert.match(phone, /overflow: visible/);
+});

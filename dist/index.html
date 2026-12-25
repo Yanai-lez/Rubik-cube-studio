@@ -872,7 +872,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
 @media (max-width: 860px) and (orientation: portrait) {
   #app { grid-template-rows: minmax(470px, 60%) minmax(0, 1fr); }
   .stage-mid { display: contents; }
-  .size-seg { order: 1; flex: 1 0 100%; flex-wrap: nowrap; justify-content: space-between; }
+  .size-seg { order: 1; flex: 1 0 100%; }
   .stage-top .cam-switch { order: 2; }
   .stage-top .pill { order: 3; margin-inline-start: auto; }
   .stage-bottom .readout { display: none; }
@@ -958,6 +958,21 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
 
 
 .size-seg::-webkit-scrollbar { display: none; }
+
+/* All eight puzzles visible at phone width: two compact rows of four, never a
+   sideways scroll that hides Pyraminx. Grid follows document direction, so
+   RTL languages mirror the rows and the selected puzzle is always on screen. */
+@media (max-width: 860px) and (orientation: portrait), (max-width: 560px) {
+  .size-seg {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px; width: 100%; max-width: 100%; overflow: visible;
+    border-radius: 20px;
+  }
+  .size-seg button {
+    min-width: 0; min-height: 36px; height: 36px; padding: 0 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+}
 
 </style>
 </head>
