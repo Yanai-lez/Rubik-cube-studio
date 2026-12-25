@@ -884,5 +884,8 @@
  "Turn the whole back layer a third of a turn counter-clockwise, looking straight at that corner. The glowing pieces move; the rest stays still.": "Tournez toute la couche arrière d'un tiers de tour dans le sens antihoraire, en regardant ce coin en face. Les pièces lumineuses bougent ; le reste ne bouge pas.",
  "Twist only the small back tip a third of a turn counter-clockwise, looking straight at that corner. Only the glowing tip moves.": "Tournez seulement la petite pointe arrière d'un tiers de tour dans le sens antihoraire, en regardant ce coin en face. Seule la pointe lumineuse bouge.",
  "Keys turn that corner layer. Hold Shift for counter-clockwise.": "Les touches tournent la couche du coin. Avec Shift, antihoraire.",
- "Alt twists only the little tip; add Shift for counter-clockwise.": "Alt ne tourne que la petite pointe ; ajoutez Shift pour l'antihoraire."
+ "Alt twists only the little tip; add Shift for counter-clockwise.": "Alt ne tourne que la petite pointe ; ajoutez Shift pour l'antihoraire.",
+ "J and K turn the inner layers; Y spins the whole tower.": "J et K tournent les couches internes ; Y fait pivoter toute la tour.",
+ "Keys turn that half clockwise. Hold Shift for counter-clockwise.": "Les touches tournent cette moitié dans le sens horaire. Avec Shift, antihoraire.",
+ "Keys for whole-cube rotations.": "Touches pour pivoter tout le cube."
 }

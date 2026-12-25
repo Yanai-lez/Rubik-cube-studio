@@ -884,5 +884,8 @@
  "Turn the whole back layer a third of a turn counter-clockwise, looking straight at that corner. The glowing pieces move; the rest stays still.": "סובב את כל השכבה האחורית שליש סיבוב נגד כיוון השעון, במבט ישר אל אותה פינה. החלקים הזוהרים זזים; השאר נשאר במקום.",
  "Twist only the small back tip a third of a turn counter-clockwise, looking straight at that corner. Only the glowing tip moves.": "סובב רק את הקצה הקטן האחורי שליש סיבוב נגד כיוון השעון, במבט ישר אל אותה פינה. רק הקצה הזוהר זז.",
  "Keys turn that corner layer. Hold Shift for counter-clockwise.": "המקשים מסובבים את שכבת הפינה. עם Shift נגד השעון.",
- "Alt twists only the little tip; add Shift for counter-clockwise.": "עם Alt מסובבים רק את הקצה הקטן; הוסיפו Shift לנגד השעון."
+ "Alt twists only the little tip; add Shift for counter-clockwise.": "עם Alt מסובבים רק את הקצה הקטן; הוסיפו Shift לנגד השעון.",
+ "J and K turn the inner layers; Y spins the whole tower.": "J ו־K מסובבים את השכבות הפנימיות; Y מסובב את כל המגדל.",
+ "Keys turn that half clockwise. Hold Shift for counter-clockwise.": "המקשים מסובבים את החצי עם השעון. עם Shift נגד השעון.",
+ "Keys for whole-cube rotations.": "מקשים לסיבוב כל הקובייה."
 }

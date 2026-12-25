@@ -824,6 +824,15 @@ function renderPad() {
     keys.textContent = 'U L R B'; keysNote.textContent = 'Keys turn that corner layer. Hold Shift for counter-clockwise.';
     slices.textContent = 'Alt+U L R B'; slicesNote.textContent = 'Alt twists only the little tip; add Shift for counter-clockwise.';
     $('gl').setAttribute('aria-label', '3D Pyraminx. Drag a tip to twist only the tip, drag a centre or edge to turn its layer, drag the background to look around. Keyboard: U L R B turn layers, Alt+U L R B twist tips, hold Shift for the opposite direction.');
+  } else if (keys && P.tower) {
+    keys.textContent = 'U D L R F B'; keysNote.textContent = 'Keys turn that face clockwise. Hold Shift for counter-clockwise.';
+    slices.textContent = 'J K, Y'; slicesNote.textContent = 'J and K turn the inner layers; Y spins the whole tower.';
+  } else if (keys && P.tetra) {
+    keys.textContent = 'U D L R F B'; keysNote.textContent = 'Keys turn that half clockwise. Hold Shift for counter-clockwise.';
+    slices.textContent = ''; slicesNote.textContent = '';
+  } else if (keys && P.N === 2) {
+    keys.textContent = 'U D L R F B'; keysNote.textContent = 'Keys turn that face clockwise. Hold Shift for counter-clockwise.';
+    slices.textContent = 'X Y Z'; slicesNote.textContent = 'Keys for whole-cube rotations.';
   } else if (keys) {
     keys.textContent = 'U D L R F B'; keysNote.textContent = 'Keys turn that face clockwise. Hold Shift for counter-clockwise.';
     slices.textContent = 'M E S, X Y Z'; slicesNote.textContent = 'Keys for slices and whole-cube rotations.';
@@ -1703,7 +1712,7 @@ function setSize(n) {
   clearSolution();
   draft = null; draftDirty = false;
   renderPad(); renderSizeSeg(); renderStats(); syncShapeTabs();
-  if (main.P.tower && (tab === 'guide' || tab === 'learn')) setTab('play');
+  if ((main.P.tower || main.P.tetra) && (tab === 'guide' || tab === 'learn')) setTab('play');
   if (tab === 'setup') { draft = draftFromMain(); renderSetup(); }
   if (tab === 'solve') renderSolve();
   if (tab === 'guide') renderGuide();
@@ -1714,7 +1723,7 @@ function setSize(n) {
 }
 /** The guide and the algorithm library teach cubes only. */
 function syncShapeTabs() {
-  for (const t of ['guide', 'learn']) $('tab-' + t).hidden = !!main.P.tower;
+  for (const t of ['guide', 'learn']) $('tab-' + t).hidden = !!(main.P.tower || main.P.tetra);
 }
 function renderSizeSeg() {
   for (const b of $('sizeSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(+b.dataset.size === main.P.N));
