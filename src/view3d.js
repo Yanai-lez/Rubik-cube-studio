@@ -1763,7 +1763,20 @@ export function createView(canvas, hooks = {}) {
       invalidate();
       return;
     }
-    const hit = e.button === 0 && !e.shiftKey ? pick(e) : null;
+    let hit = e.button === 0 && !e.shiftKey ? pick(e) : null;
+    if (!hit && mode === 'turn' && e.button === 0 && !e.shiftKey) {
+      // Touch-friendly grab: a fingertip starting just off a small piece
+      // (a Pyraminx tip in Guide, say) must still turn that piece, not
+      // orbit the camera (Yanai's video, 2026-12-25). Probe a ring of
+      // nearby points; far background still orbits.
+      for (const r of [14, 26]) {
+        for (let k = 0; k < 8 && !hit; k++) {
+          const a = (k / 8) * Math.PI * 2;
+          hit = pick({ clientX: e.clientX + Math.cos(a) * r, clientY: e.clientY + Math.sin(a) * r });
+        }
+        if (hit) break;
+      }
+    }
     if (hit && mode === 'turn') { hooks.onGrab && hooks.onGrab(); flush(); if (!hoverSlice) hoverSlice = resolveHoverSlice(hit); drag = { type: 'pending', hit, x0: e.clientX, y0: e.clientY }; }
     else if (hit && mode === 'paint') { hoverSlice = null; drag = { type: 'tap', hit, x0: e.clientX, y0: e.clientY }; }
     else { hoverSlice = null; drag = { type: 'orbit', x: e.clientX, y: e.clientY }; }
@@ -1804,7 +1817,7 @@ export function createView(canvas, hooks = {}) {
       const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
       // Pyramorphix: wait for a clearer direction before choosing among the
       // three candidate sections, so a square-face twist is not misread.
-      if (Math.hypot(dx, dy) < (P.tetra && drag.type === 'pending' ? 16 : 7)) return;
+      if (Math.hypot(dx, dy) < (P.tetra && drag.type === 'pending' ? 9 : 7)) return;
       if (drag.type === 'tap') drag = { type: 'orbit', x: e.clientX, y: e.clientY };
       else beginTurn(drag, dx, dy, e);
     }
