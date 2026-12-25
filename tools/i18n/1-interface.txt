@@ -80,11 +80,7 @@ Quick sequences¦רצפים מהירים¦تسلسلات سريعة¦Secuencias 
 Checker¦דמקה¦رقعة الشطرنج¦Damero¦Damier¦Schachbrett
 Cube in Cube¦קובייה בתוך קובייה¦مكعب داخل مكعب¦Cubo en cubo¦Cube dans le cube¦Würfel im Würfel
 PLL Parity¦זוגיות PLL¦تكافؤ PLL¦Paridad PLL¦Parité PLL¦PLL-Parität
-Session Telemetry¦נתוני אימון¦إحصاءات الجلسة¦Estadísticas de la sesión¦Statistiques de séance¦Sitzungsstatistik
 Clear¦ניקוי¦مسح¦Borrar¦Effacer¦Löschen
-Best PB¦שיא אישי¦أفضل رقم¦Mejor marca¦Record¦Bestzeit
-Avg TPS¦ממוצע TPS¦متوسط TPS¦TPS medio¦TPS moyen¦Ø TPS
-Scramble and solve by hand to track PB, Ao5, Ao12 & TPS.¦ערבבו ופתרו ידנית כדי לעקוב אחרי PB, Ao5, Ao12 ו־TPS.¦اخلط المكعب وحلّه يدويًا لتتبّع PB وAo5 وAo12 وTPS.¦Mezcla y resuelve a mano para registrar PB, Ao5, Ao12 y TPS.¦Mélangez et résolvez à la main pour suivre PB, Ao5, Ao12 et TPS.¦Mische und löse von Hand, um PB, Ao5, Ao12 und TPS zu erfassen.
 Controls and notation¦שליטה וסימונים¦التحكم والرموز¦Controles y notación¦Commandes et notation¦Steuerung und Notation
 Drag a face¦גרירת פאה¦اسحب وجهًا¦Arrastrar una cara¦Glisser une face¦Fläche ziehen
 Turns that layer. Drag across the middle to turn a slice.¦מסובב את השכבה. גרירה דרך האמצע מסובבת פרוסה.¦يدوّر تلك الطبقة. اسحب عبر الوسط لتدوير شريحة.¦Gira esa capa. Arrastra por el centro para girar un corte.¦Tourne cette couche. Glissez par le milieu pour tourner une tranche.¦Dreht diese Ebene. Über die Mitte ziehen dreht eine Mittelschicht.

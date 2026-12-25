@@ -17,7 +17,7 @@ A free, installable web app for playing with, painting, scanning and solving twi
 
 ## Features
 
-- **Play** — drag pieces with your finger or mouse, use the move pad, keyboard shortcuts, quick sequences, scramble, undo/redo and a timer.
+- **Play** — drag pieces with your finger or mouse, use the move pad, keyboard shortcuts, quick sequences, scramble and undo/redo.
 - **Solve** — step-by-step solutions with playback, plain-language explanations of every move, and highlighting of the part that is about to turn.
 - **Paint** — enter your real puzzle's colours on a net; your own colour scheme is kept exactly as painted, even if it differs from the standard one.
 - **Scan** — point your camera at each face and let the app read the colours for you.

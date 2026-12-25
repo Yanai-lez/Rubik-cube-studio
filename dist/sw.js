@@ -1,6 +1,6 @@
-// d2ab03075073 is replaced by build.mjs with a hash of the build. The same
+// 28f43107cb3f is replaced by build.mjs with a hash of the build. The same
 // version is embedded in index.html, so a page can tell whether it is stale.
-const VERSION = 'd2ab03075073';
+const VERSION = '28f43107cb3f';
 const CACHE = 'cube-studio-' + VERSION, FONTS = 'cube-studio-fonts';
 const CORE = ['./', './index.html', './tower.html', './three.min.js', './fonts/rubik.woff2', './fonts/martian-wght.woff2', './fonts/martian-wdth.woff2', './manifest.webmanifest', './logo.svg'];
 

@@ -24,7 +24,7 @@ html.booting[data-theme="dark"] #boot .boot-name{color:#eef2ff}
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./logo.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./logo.svg">
-<meta name="description" content="Cube Studio — 3D Rubik's cube simulator and solver: 2x2 to 6x6 and the 2x2x4 tower, with scrambles, a timer, painting and camera scanning.">
+<meta name="description" content="Cube Studio — 3D Rubik's cube simulator and solver: 2x2 to 6x6 and the 2x2x4 tower, with scrambles, painting and camera scanning.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Cube Studio">
 <meta property="og:title" content="Cube Studio — 3D Rubik's Cube Simulator & Solver">
@@ -40,7 +40,7 @@ html.booting[data-theme="dark"] #boot .boot-name{color:#eef2ff}
 <meta name="twitter:description" content="Turn, scramble and solve 2x2 to 6x6 cubes and the shape-shifting 2x2x4 tower.">
 <meta name="twitter:image" content="https://yanai-lez.github.io/Rubik-cube-studio/dist/icons/share-512.png">
 <title>Cube Studio — 3D Rubik's Cube Simulator &amp; Solver</title>
-<meta name="claude:search" content="An interactive 3D Rubik's cube in 2x2, 3x3 and 4x4 sizes that you turn by dragging, with a timer, scrambles and undo. It solves any position step by step, with arrows on the cube for each turn: the 3x3 in about 20 moves or by CFOP, the 2x2 optimally, the 4x4 by reduction. Paint in a real cube or scan it with a webcam, which then follows your turns as you solve. A practice library covers every F2L, OLL and PLL algorithm with diagrams and a drill. Also called a cube solver, speedcubing trainer or magic cube.">
+<meta name="claude:search" content="An interactive 3D Rubik's cube in 2x2, 3x3 and 4x4 sizes that you turn by dragging, with scrambles and undo. It solves any position step by step, with arrows on the cube for each turn: the 3x3 in about 20 moves or by CFOP, the 2x2 optimally, the 4x4 by reduction. Paint in a real cube or scan it with a webcam, which then follows your turns as you solve. A practice library covers every F2L, OLL and PLL algorithm with diagrams and a drill. Also called a cube solver, speedcubing trainer or magic cube.">
 <script>
 // Restore language, theme and puzzle before first paint, and keep the static
 // English 3x3 shell hidden until the app has applied them: one paint, no flash.
@@ -176,15 +176,7 @@ html.booting[data-theme="dark"] #boot .boot-name{color:#eef2ff}
     </div>
 
     <div class="pane" id="pane-play" role="tabpanel" aria-labelledby="tab-play">
-      <div class="hud-card" id="hudCard" data-state="idle">
-        <div class="hud">
-          <div class="timer" id="timer">0:00.00</div>
-          <div class="hud-meta">
-            <div class="hud-line"><b id="moveCount">0 turns</b><span class="tps-badge" id="tpsBadge" hidden>0.0 TPS</span></div>
-            <span id="playStatus">Free play</span>
-          </div>
-        </div>
-      </div>
+      <div class="play-status"><b id="moveCount">0 turns</b><span id="playStatus">Free play</span></div>
 
       <div class="row">
         <button class="btn primary grow" id="btnScramble"></button>
@@ -226,20 +218,6 @@ html.booting[data-theme="dark"] #boot .boot-name{color:#eef2ff}
         <div class="chips quick-seqs" id="quickSeqs" aria-label="Quick sequences"></div>
       </section>
 
-      <section class="stats-card" id="statsCard">
-        <div class="stats-head">
-          <h2>Session Telemetry</h2>
-          <button class="btn sm quiet" type="button" id="btnClearStats" hidden>Clear</button>
-        </div>
-        <div class="kpi-grid" id="kpiGrid">
-          <div class="kpi"><span>Best PB</span><b id="kpiBest">—</b></div>
-          <div class="kpi"><span>Ao5</span><b id="kpiAo5">—</b></div>
-          <div class="kpi"><span>Ao12</span><b id="kpiAo12">—</b></div>
-          <div class="kpi"><span>Avg TPS</span><b id="kpiTps">—</b></div>
-        </div>
-        <div class="spark-wrap" id="sparkWrap" hidden></div>
-        <div class="solve-log" id="solveLog"></div>
-      </section>
 
       <details class="help">
         <summary>Controls and notation</summary>
