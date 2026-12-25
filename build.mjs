@@ -23,7 +23,6 @@ const html = fs.readFileSync('src/index.template.html', 'utf8')
   .replace('__WORKER_SRC__', () => worker)
   .replace('/*__APP__*/', () => app);
 fs.mkdirSync('dist', { recursive: true });
-fs.writeFileSync('dist/index.html', html);
 // The 2×2×4 used to be its own page; old links now open it inside the app.
 const towerHtml = fs.readFileSync('src/tower.template.html', 'utf8');
 fs.writeFileSync('dist/tower.html', towerHtml);
@@ -31,8 +30,14 @@ fs.copyFileSync('node_modules/three/build/three.min.js', 'dist/three.min.js');
 fs.copyFileSync('pwa/manifest.webmanifest', 'dist/manifest.webmanifest');
 fs.copyFileSync('assets/cube-studio-logo.svg', 'dist/logo.svg');
 fs.cpSync('pwa/icons', 'dist/icons', { recursive: true });
-// The cache name follows the content, so every new build replaces the old cache on users' devices.
-const version = createHash('sha256').update(html).update(towerHtml);
+// The cache name follows the content, so every new build replaces the old
+// cache on users' devices. The same version is embedded in index.html so an
+// open stale page can recognise a newer service worker (see pwa/sw.js).
+const swSource = fs.readFileSync('pwa/sw.js', 'utf8');
+const version = createHash('sha256').update(html).update(towerHtml).update(swSource);
 for (const f of ['dist/manifest.webmanifest', 'dist/logo.svg', 'dist/three.min.js', ...fs.readdirSync('dist/icons').sort().map((n) => 'dist/icons/' + n), ...fs.readdirSync('dist/fonts').sort().map((n) => 'dist/fonts/' + n)]) version.update(fs.readFileSync(f));
-fs.writeFileSync('dist/sw.js', fs.readFileSync('pwa/sw.js', 'utf8').replaceAll('__VERSION__', version.digest('hex').slice(0, 12)));
-console.log(`dist/index.html ${(html.length / 1024).toFixed(0)} KB (app ${(app.length / 1024).toFixed(0)} KB, worker ${(worker.length / 1024).toFixed(0)} KB)`);
+const buildVersion = version.digest('hex').slice(0, 12);
+const finalHtml = html.replaceAll('__BUILD_VERSION__', buildVersion);
+fs.writeFileSync('dist/index.html', finalHtml);
+fs.writeFileSync('dist/sw.js', swSource.replaceAll('__VERSION__', buildVersion));
+console.log(`dist/index.html ${(finalHtml.length / 1024).toFixed(0)} KB (app ${(app.length / 1024).toFixed(0)} KB, worker ${(worker.length / 1024).toFixed(0)} KB, build ${buildVersion})`);

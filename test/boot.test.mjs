@@ -5,11 +5,24 @@ import fs from 'node:fs';
 const template = fs.readFileSync(new URL('../src/index.template.html', import.meta.url), 'utf8');
 const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 const build = fs.readFileSync(new URL('../build.mjs', import.meta.url), 'utf8');
+const sw = fs.readFileSync(new URL('../pwa/sw.js', import.meta.url), 'utf8');
 
-test('a service-worker update never reloads the page under the user', () => {
-  assert.ok(!template.includes('location.reload'), 'no self-refresh on controllerchange');
-  assert.ok(template.includes('controllerchange'), 'update is still announced');
-  assert.ok(template.includes('Update ready'), 'announced as applying next visit');
+test('a stale page updates promptly, once, and never under the user\'s fingers', () => {
+  // Regression: after PR #55 removed the 15s button, Yanai's phone still
+  // showed it — the CDN served the old index.html and the update toast only
+  // promised the *next* visit.
+  assert.ok(template.includes('name="cube-studio-build" content="__BUILD_VERSION__"'), 'page carries its build version');
+  assert.ok(build.includes("replaceAll('__BUILD_VERSION__', buildVersion)"), 'build stamps the version into the page');
+  assert.ok(build.includes("replaceAll('__VERSION__', buildVersion)"), 'same version stamps the service worker');
+  assert.ok(sw.includes('__cube_fresh'), 'navigation/precache fetches bypass the CDN edge cache');
+  assert.ok(sw.includes("req.mode === 'navigate'"), 'navigations are network-first');
+  assert.ok(sw.includes('cube-studio-version'), 'worker reports its version to open pages');
+  assert.ok(template.includes('version === pageBuild'), 'a current page never reloads');
+  assert.ok(template.includes('!interacted'), 'no reload after the user touches anything');
+  assert.ok(template.includes('cubestudio.updateReloadedFor'), 'at most one update reload per build per session');
+  assert.equal(template.match(/location\.reload\(\)/g).length, 1, 'exactly one guarded reload path');
+  assert.ok(template.includes('Update ready'), 'interacted pages still get the next-visit announcement');
+  for (const lang of ['he', 'ar', 'es', 'fr', 'de']) assert.ok(template.includes(lang + ':'), 'update announcement in ' + lang);
 });
 
 test('language, theme and puzzle restore before first paint', () => {
