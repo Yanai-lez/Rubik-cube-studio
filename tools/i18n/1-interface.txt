@@ -53,8 +53,6 @@ Set up¦צביעה¦الإعداد¦Configurar¦Saisie¦Eingabe
 Learn¦לימוד¦التعلّم¦Aprender¦Apprendre¦Lernen
 Solved¦פתורה¦محلول¦Resuelto¦Résolu¦Gelöst
 Free play¦משחק חופשי¦لعب حر¦Juego libre¦Jeu libre¦Freies Spiel
-15s Inspection¦בדיקה 15 שניות¦معاينة 15 ثانية¦Inspección 15 s¦Inspection 15 s¦15 s Inspektion
-Start a 15-second WCA inspection countdown before your first turn¦ספירה לאחור של 15 שניות (WCA) לפני הסיבוב הראשון¦عدّ تنازلي للمعاينة 15 ثانية (WCA) قبل أول حركة¦Cuenta atrás de inspección WCA de 15 segundos antes del primer giro¦Compte à rebours d'inspection WCA de 15 secondes avant le premier mouvement¦15-Sekunden-Inspektion (WCA) vor dem ersten Zug
 Undo (Ctrl+Z)¦ביטול פעולה (Ctrl+Z)¦تراجع (Ctrl+Z)¦Deshacer (Ctrl+Z)¦Annuler (Ctrl+Z)¦Rückgängig (Ctrl+Z)
 Undo¦ביטול פעולה¦تراجع¦Deshacer¦Annuler¦Rückgängig
 Redo (Ctrl+Shift+Z)¦ביצוע מחדש (Ctrl+Shift+Z)¦إعادة (Ctrl+Shift+Z)¦Rehacer (Ctrl+Shift+Z)¦Rétablir (Ctrl+Shift+Z)¦Wiederholen (Ctrl+Shift+Z)

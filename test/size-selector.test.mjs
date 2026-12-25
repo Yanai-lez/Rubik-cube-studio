@@ -17,3 +17,16 @@ test('phone size selector is a 4x2 grid with no sideways scroll', () => {
   assert.match(phone, /grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
   assert.match(phone, /overflow: visible/);
 });
+
+test('phone size selector rows are compact', () => {
+  const phone = css.slice(css.indexOf('All eight puzzles visible'));
+  assert.match(phone, /min-height: 30px; height: 30px/);
+  assert.match(phone, /font-size: 11px/);
+  assert.match(phone, /padding: 2px; border-radius: 16px/);
+});
+
+test('15s inspection timer is removed', () => {
+  const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /btnInspect|15s Inspection/);
+  assert.doesNotMatch(app, /inspecting|inspect0|15s WCA/);
+});

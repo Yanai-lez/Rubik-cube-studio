@@ -274,7 +274,7 @@ export const GUIDE_METHODS = [
         title: 'Stage 1 · Build the Cross Directly on Bottom',
         goalText: 'Solve all 4 White cross edges directly on D in 5 moves—skipping the Daisy completely.',
         why: 'Instead of lifting edges to Yellow and flipping them down, speedcubers insert edges directly onto the bottom while maintaining the clockwise colour ring (Green \u2192 Orange \u2192 Blue \u2192 Red when White is down), then align all 4 with one D turn.',
-        tip: 'Plan all 4 cross pieces during your 15-second inspection before your first turn—almost every cross takes 8 moves or fewer.',
+        tip: 'Plan all 4 cross pieces before your first turn—almost every cross takes 8 moves or fewer.',
         variants: [
           { label: '5-move Cross', alg: "R' F R D' L", base: YELLOW_UP },
           { label: 'Offset & align D', alg: "F' L' R D", base: YELLOW_UP },

@@ -356,13 +356,11 @@ label.check input { width: 16px; height: 16px; accent-color: var(--accent); }
   transition: border-color .22s, box-shadow .22s;
 }
 .hud-card[data-state="armed"] { border-color: color-mix(in srgb, var(--warn) 60%, var(--line)); }
-.hud-card[data-state="inspecting"] { border-color: var(--warn); box-shadow: 0 0 0 3px var(--warn-soft); }
 .hud-card[data-state="running"] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .hud-card[data-state="done"] { border-color: var(--good); box-shadow: 0 0 0 3px var(--good-soft); }
 
 .hud { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .timer { font: 600 38px/1 var(--font-mono); font-stretch: 82%; font-variant-numeric: tabular-nums; letter-spacing: -.025em; }
-.hud-card[data-state="inspecting"] .timer { color: var(--warn); }
 .hud-card[data-state="done"] .timer { color: var(--good); }
 .timer.sm { font-size: 26px; }
 .hud-meta { color: var(--ink-2); font-size: 12.5px; text-align: right; display: grid; gap: 2px; justify-items: end; }
@@ -372,8 +370,6 @@ label.check input { width: 16px; height: 16px; accent-color: var(--accent); }
   font: 600 11px/1 var(--font-mono); font-stretch: 85%; padding: 3px 6px; border-radius: 6px;
   background: var(--accent-soft); color: var(--accent);
 }
-.hud-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line-soft); }
-.hud-hint { font: 500 12px/1.2 var(--font-mono); font-stretch: 85%; color: var(--warn); }
 
 .scramble { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line-soft); }
 .scramble code { flex: 1; font: 500 12px/1.7 var(--font-mono); font-stretch: 85%; word-spacing: 3px; }
@@ -824,7 +820,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
 /* Phones: panels stay inside the stage, scroll instead of being cut off,
    and the bottom panel gets a bigger share of the screen. */
 @media (max-width: 860px) and (orientation: portrait) {
-  #app { grid-template-rows: minmax(380px, 52%) minmax(0, 1fr); }
+  #app { grid-template-rows: minmax(380px, 55%) minmax(0, 1fr); }
   .cam.follow { top: 96px; left: 10px; right: auto; width: min(248px, calc(100% - 20px)); max-height: calc(100% - 150px); overflow-y: auto; }
   .cam.scan { top: 96px; left: 8px; right: 8px; width: auto; max-height: calc(100% - 104px); grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
   .cam.scan .cam-feed { max-height: 34dvh; }
@@ -900,13 +896,15 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
    sideways scroll that hides Pyraminx. Grid follows document direction, so
    RTL languages mirror the rows and the selected puzzle is always on screen. */
 @media (max-width: 860px) and (orientation: portrait), (max-width: 560px) {
+  .stage-top { row-gap: 6px; }
   .size-seg {
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 2px; width: 100%; max-width: 100%; overflow: visible;
-    border-radius: 20px;
+    gap: 1px; width: 100%; max-width: 100%; overflow: visible;
+    padding: 2px; border-radius: 16px;
   }
   .size-seg button {
-    min-width: 0; min-height: 36px; height: 36px; padding: 0 2px;
+    min-width: 0; min-height: 30px; height: 30px; padding: 0 2px;
+    font-size: 11px; border-radius: 13px;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
 }

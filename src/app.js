@@ -91,9 +91,10 @@ const SPEEDS = [900, 720, 560, 440, 340, 260, 200, 150, 110, 80];
 const settings = Object.assign({
   speed: 340, sound: true, map: true, method: 'fewest', method2: 'fewest',
   cross: 0, cat: 'oll', focus: true, size: 3, arrows: true,
-  finish: 'matte', theme: 'auto', inspect: false, loop: false,
+  finish: 'matte', theme: 'auto', loop: false,
   guideMethod: 'beginner', guideStep: 0, guideFocus: true,
 }, store.get('settings', {}));
+delete settings.inspect; // removed feature: ignore old saved value
 if (!SIZES.includes(settings.size)) settings.size = 3;
 if (!FINISHES.some((f) => f.id === settings.finish)) settings.finish = 'matte';
 if (!['auto', 'light', 'dark'].includes(settings.theme)) settings.theme = 'auto';
@@ -364,39 +365,14 @@ function display() {
   refreshMini(); updatePill(); refreshHint();
 }
 
-// ---------- timer (with optional 15s WCA inspection + live TPS) ----------
+// ---------- timer (starts on first turn, with live TPS) ----------
 const timer = {
-  state: 'idle', t0: 0, ms: 0, raf: 0, inspect0: 0, cue8: false, cue12: false, penalty: 0,
+  state: 'idle', t0: 0, ms: 0, raf: 0,
   stopLoop() { cancelAnimationFrame(this.raf); this.raf = 0; },
   draw() {
-    const card = $('hudCard'), hint = $('inspectHint'), tps = $('tpsBadge');
+    const card = $('hudCard'), tps = $('tpsBadge');
     card.dataset.state = this.state;
-    if (this.state === 'inspecting') {
-      const elapsed = (performance.now() - this.inspect0) / 1000;
-      const rem = 15 - elapsed;
-      if (elapsed >= 8 && !this.cue8) { this.cue8 = true; audio.beep(760, 0.08); }
-      if (elapsed >= 12 && !this.cue12) { this.cue12 = true; audio.beep(1020, 0.11); }
-      if (rem > 0) {
-        $('timer').textContent = Math.ceil(rem).toString().padStart(2, '0') + 's';
-        hint.textContent = rem <= 3 ? 'Turn now!' : 'Inspecting…';
-        hint.hidden = false;
-        this.penalty = 0;
-      } else if (rem > -2) {
-        $('timer').textContent = '+2s';
-        hint.textContent = '+2s penalty';
-        hint.hidden = false;
-        this.penalty = 2000;
-      } else {
-        $('timer').textContent = 'DNF';
-        hint.textContent = 'Inspection exceeded';
-        hint.hidden = false;
-        this.penalty = 2000;
-      }
-      tps.hidden = true;
-      return;
-    }
-    hint.hidden = true;
-    const curMs = this.state === 'running' ? (performance.now() - this.t0) + this.penalty : this.ms;
+    const curMs = this.state === 'running' ? performance.now() - this.t0 : this.ms;
     $('timer').textContent = fmtTime(curMs);
     const turns = main ? main.P.countMoves(main.history) : 0;
     if ((this.state === 'running' || this.state === 'done') && turns > 0 && curMs >= 200) {
@@ -409,7 +385,7 @@ const timer = {
   loop() {
     this.stopLoop();
     const f = () => {
-      if (this.state !== 'running' && this.state !== 'inspecting') return;
+      if (this.state !== 'running') return;
       this.draw();
       this.raf = requestAnimationFrame(f);
     };
@@ -417,28 +393,22 @@ const timer = {
   },
   arm() {
     this.stopLoop();
-    this.ms = 0; this.penalty = 0; this.cue8 = false; this.cue12 = false;
-    if (settings.inspect) {
-      this.state = 'inspecting';
-      this.inspect0 = performance.now();
-      this.loop();
-    } else {
-      this.state = 'armed';
-      this.draw();
-    }
+    this.ms = 0;
+    this.state = 'armed';
+    this.draw();
   },
-  reset() { this.stopLoop(); this.state = 'idle'; this.ms = 0; this.penalty = 0; this.draw(); },
+  reset() { this.stopLoop(); this.state = 'idle'; this.ms = 0; this.draw(); },
   userMove() {
-    if (this.state === 'armed' || this.state === 'inspecting') {
+    if (this.state === 'armed') {
       this.state = 'running';
       this.t0 = performance.now();
       this.loop();
     }
   },
   assist() {
-    if (this.state === 'armed' || this.state === 'inspecting' || this.state === 'running') {
+    if (this.state === 'armed' || this.state === 'running') {
       this.stopLoop();
-      this.ms = this.state === 'running' ? (performance.now() - this.t0) + this.penalty : 0;
+      this.ms = this.state === 'running' ? performance.now() - this.t0 : 0;
       this.state = 'assisted';
       this.draw();
     }
@@ -446,10 +416,10 @@ const timer = {
   finish() {
     if (this.state === 'running') {
       this.stopLoop();
-      this.ms = (performance.now() - this.t0) + this.penalty;
+      this.ms = performance.now() - this.t0;
       this.state = 'done';
       this.draw();
-      return { timed: true, ms: this.ms, penalty: this.penalty };
+      return { timed: true, ms: this.ms };
     }
     return { timed: false };
   },
@@ -472,14 +442,12 @@ function updateHud() {
   $('playStatus').textContent = {
     idle: solved ? 'Solved' : 'Free play',
     armed: 'Timer starts on your first turn',
-    inspecting: 'Inspecting · turn to start',
     running: 'Solving',
     assisted: 'Solver helped, timer stopped',
     done: 'Solved',
   }[timer.state];
   $('btnUndo').disabled = !main.history.length; $('btnRedo').disabled = !main.redo.length;
   $('scrambleBox').hidden = !scrambleText; $('scrambleText').textContent = scrambleText;
-  $('btnInspect').setAttribute('aria-pressed', String(settings.inspect));
   timer.draw();
   renderMoveTape();
   updatePill();
@@ -858,13 +826,6 @@ function initPlay() {
   $('btnScramble').onclick = scramble;
   $('btnReset').onclick = resetCube;
   $('btnUndo').onclick = undo; $('btnRedo').onclick = redo;
-  $('btnInspect').onclick = () => {
-    settings.inspect = !settings.inspect;
-    saveSettings();
-    if (timer.state === 'armed' || timer.state === 'inspecting') timer.arm();
-    updateHud();
-    toast(settings.inspect ? '15s WCA inspection enabled' : 'Instant timer mode');
-  };
   $('btnCopyScramble').onclick = async () => {
     try { await navigator.clipboard.writeText(scrambleText); toast('Scramble copied'); } catch (_) { toast('Copy is blocked here. Select the text instead.'); }
   };
