@@ -21,7 +21,7 @@ A free, installable web app for playing with, painting, scanning and solving twi
 - **Solve** — step-by-step solutions with playback, plain-language explanations of every move, and highlighting of the part that is about to turn.
 - **Paint** — enter your real puzzle's colours on a net; your own colour scheme is kept exactly as painted, even if it differs from the standard one.
 - **Scan** — point your camera at each face and let the app read the colours for you.
-- **Learn** — a built-in guide and learning mode for the cube.
+- **Guide and Learn** — step-by-step solving guides and practice drills, including dedicated ones for the 2×2×4 tower, Pyramorphix and Pyraminx.
 - **Appearance** — finishes, an explode slider, and light/dark themes.
 - **Installable PWA** — add it to your home screen and use it offline; your puzzle, language and settings are remembered between visits.
 
@@ -50,9 +50,12 @@ src/          app source
   app.js        main UI and wiring
   view3d.js     3D rendering (Three.js), dragging and hover
   cube.js       cube model and move notation
-  nxn.js        big-cube (4×4–6×6) model
+  nxn.js        N×N cube model
   tower-puzzle.js  2×2×4 shape-shifting tower model
   pyraminx.js   Pyraminx model
+  pyraminx-duo.js  Pyramorphix model (the file keeps an earlier puzzle's name)
+  guide.js      cube solving guide
+  special-guide.js  tower, Pyramorphix and Pyraminx guides
   solver-api.js solver entry point (runs in a Web Worker)
   vision.js     camera colour scanning
   camera.js     camera capture UI
