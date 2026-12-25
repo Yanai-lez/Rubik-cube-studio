@@ -588,7 +588,9 @@ function dragCandidates(state, pieceId) {
  *  Returns q in -1..1 (positive = clockwise) and the target angle. */
 function dragSnap(angle) {
   const step = (2 * Math.PI) / 3;
-  const q = Math.abs(angle) < 0.3 ? 0 : Math.max(-1, Math.min(1, Math.round(-angle / step)));
+  // Commit once dragged past ~17°: requiring half the 120° step made
+  // tip drags feel broken on a phone (Yanai, 2026-12-25).
+  const q = Math.abs(angle) < 0.3 ? 0 : -Math.sign(angle);
   return { q, to: -q * step };
 }
 const dragName = (base, q) => base + (q < 0 ? "'" : '');

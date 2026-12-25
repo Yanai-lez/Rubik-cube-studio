@@ -687,7 +687,7 @@ const turnName = () => null;
  *  (positive = clockwise amount) and the target angle. */
 function dragSnap(angle) {
   const step = Math.PI / 2;
-  const q = Math.abs(angle) < 0.3 ? 0 : Math.max(-2, Math.min(2, Math.round(-angle / step)));
+  const q = Math.abs(angle) < 0.3 ? 0 : -Math.sign(angle) * Math.max(1, Math.min(2, Math.round(Math.abs(angle) / step)));
   return { q, to: -q * step };
 }
 /** Pieces placed for display: id, slot, display centroid, orientation basis
