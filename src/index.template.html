@@ -17,6 +17,7 @@ html.booting[data-theme="dark"] #boot .boot-name{color:#eef2ff}
 @keyframes bootspin{to{transform:rotate(360deg)}}
 </style>
 <meta name="theme-color" content="#061747">
+<meta name="cube-studio-build" content="__BUILD_VERSION__">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Cube Studio">
@@ -368,22 +369,70 @@ installButton.addEventListener("click", async () => {
   setTimeout(() => toast.classList.remove("show"), 4000);
 });
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-  // A new version never reloads the page under the user (that looked like the
-  // site loading two or three times). It applies on the next visit; say so once.
-  const hadController = !!navigator.serviceWorker.controller;
-  let announced = false;
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (!hadController || announced) return;
-    announced = true;
+  // Prompt updates without the old double-load: navigations are cache-busted
+  // in the service worker, so a returning visitor normally gets the new page
+  // first time. If a newer worker still activates while a stale page is open,
+  // reload exactly once for that build — but only before the user touches
+  // anything; after that, announce it and let the next visit apply it. The
+  // boot splash + restored language mean that reload never flashes English.
+  const pageBuild = document.querySelector('meta[name="cube-studio-build"]')?.content || "";
+  let interacted = false;
+  for (const type of ["pointerdown", "keydown", "touchstart"]) {
+    addEventListener(type, () => { interacted = true; }, { once: true, passive: true });
+  }
+  const updateText = {
+    en: "Update ready — it will apply next time you open Cube Studio.",
+    he: "עדכון מוכן — הוא יופעל בפעם הבאה שתפתח את Cube Studio.",
+    ar: "التحديث جاهز — سيُطبق في المرة القادمة التي تفتح فيها Cube Studio.",
+    es: "Actualización lista: se aplicará la próxima vez que abras Cube Studio.",
+    fr: "Mise à jour prête : elle s’appliquera à la prochaine ouverture de Cube Studio.",
+    de: "Update bereit – es wird beim nächsten Öffnen von Cube Studio angewendet.",
+  };
+  let announcedFor = "";
+  const handleWorkerVersion = (version) => {
+    if (!version || version === pageBuild || announcedFor === version) return;
+    announcedFor = version;
+    let reloadedFor = "";
+    try { reloadedFor = sessionStorage.getItem("cubestudio.updateReloadedFor") || ""; } catch (_) {}
+    if (!interacted && reloadedFor !== version) {
+      try { sessionStorage.setItem("cubestudio.updateReloadedFor", version); } catch (_) {}
+      location.reload();
+      return;
+    }
     const toast = document.getElementById("toast");
     if (!toast) return;
-    toast.textContent = "Update ready — it will apply next time you open Cube Studio.";
+    let lang = "en";
+    try { lang = localStorage.getItem("cubestudio.lang") || "en"; } catch (_) {}
+    toast.textContent = updateText[lang] || updateText.en;
     toast.classList.add("show");
     setTimeout(() => toast.classList.remove("show"), 5000);
+  };
+  const askWorkerVersion = (worker) => {
+    if (!worker) return;
+    try {
+      const channel = new MessageChannel();
+      channel.port1.onmessage = (event) => handleWorkerVersion(event.data?.version);
+      worker.postMessage({ type: "cube-studio-version-request" }, [channel.port2]);
+    } catch (_) { /* older worker: navigation cache-busting still applies */ }
+  };
+  navigator.serviceWorker.addEventListener("message", (event) => {
+    if (event.data?.type === "cube-studio-version") handleWorkerVersion(event.data.version);
   });
-  addEventListener("load", () => navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
-    .then((reg) => reg.update())
-    .catch(error => console.error("Service worker registration failed", error)));
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    askWorkerVersion(navigator.serviceWorker.controller);
+  });
+  navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
+    .then((reg) => {
+      askWorkerVersion(reg.active || navigator.serviceWorker.controller);
+      reg.addEventListener("updatefound", () => {
+        const installing = reg.installing;
+        installing?.addEventListener("statechange", () => {
+          if (installing.state === "installed" || installing.state === "activated") askWorkerVersion(installing);
+        });
+      });
+      return reg.update().then(() => askWorkerVersion(reg.active || navigator.serviceWorker.controller));
+    })
+    .catch(error => console.error("Service worker registration failed", error));
 }
 </script>
 </body>
