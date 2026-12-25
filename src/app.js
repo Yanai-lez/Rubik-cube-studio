@@ -15,6 +15,7 @@ import { initLanguage } from './i18n.js';
 import { classifyCube, classifyTower, classifyDuo, SCAN_STEPS_DUO, faceGridDuo, DUO_SAMPLE_POINTS, SCAN_STEPS_PYRAMINX, faceGridPyraminx, PYRAMINX_SAMPLE_POINTS, DUO_GUIDE_TRIANGLE, readCells, rgbToLab, dist, PROTOS, SCAN_STEPS, faceGrid, frontColours, explain } from './vision.js';
 import { arrowsFor, partWayTurn } from './arrows.js';
 import { GUIDE_METHODS, GUIDE_METHOD_MAP, setupGuideStep, guideStepReached } from './guide.js';
+import { SPECIAL_GUIDES, specialLearnItems } from './special-guide.js';
 import { schemeOf, throughScheme, repairPersisted, displayedSolved, historyForState } from './scheme.js';
 
 // ---------- small helpers ----------
@@ -156,8 +157,11 @@ function mainFor(n, saved) {
 let main = null;
 /** Solved as displayed (through the user's scheme), so status text matches the net/3D. */
 const solvedNow = () => (main.P.tower ? displayedSolved(main.P, main.f, main.scheme) : main.P.isSolved(main.f));
-const practice = mkCtx(P3);
-const guideCube = mkCtx(P3);
+let practice = mkCtx(P3);
+let guideCube = mkCtx(P3);
+const isSpecial = () => !!(main.P.tower || main.P.tetra);
+/** Practice/guide cubes follow the selected puzzle on special puzzles, 3x3 otherwise. */
+const ctxFor = (cur) => { const want = isSpecial() ? main.P : P3; return cur.P === want ? cur : mkCtx(want); };
 let ctx = null, tab = 'play', view = null;
 let draft = null, draftDirty = false, paintColor = 0;
 let solveP = null, learnP = null, guideP = null;
@@ -785,7 +789,7 @@ function renderSolve() {
     out.append(el('div', { class: 'empty' }, main.P.isSolved(main.f)
       ? 'The cube is already solved. Press Scramble above, or paint your own position on the Set up tab.'
       : 'Press Solve to get a move-by-move route from this exact position. Play it, step through it, or turn the cube yourself and it follows along.'));
-    if (!main.P.tower) out.append(el('div', { class: 'guide-cta-banner' },
+    out.append(el('div', { class: 'guide-cta-banner' },
       el('span', {}, 'New to cubing? Learn Daisy, Cross, CFOP & Roux step by step.'),
       el('button', { class: 'btn sm primary', type: 'button', onclick: () => setTab('guide') }, 'Open Guide')));
     return;
@@ -886,7 +890,7 @@ function initSolve() {
 }
 
 // ---------- Guide tab (Interactive step-by-step tutorials: Beginner Daisy, CFOP, Roux) ----------
-function currentGuideMethod() { return GUIDE_METHOD_MAP.get(guideUI.method) || GUIDE_METHODS[0]; }
+function currentGuideMethod() { return isSpecial() ? SPECIAL_GUIDES[main.P.N] : GUIDE_METHOD_MAP.get(guideUI.method) || GUIDE_METHODS[0]; }
 function currentGuideStep() {
   const m = currentGuideMethod();
   const idx = Math.max(0, Math.min(guideUI.step, m.steps.length - 1));
@@ -894,6 +898,8 @@ function currentGuideStep() {
   return m.steps[idx];
 }
 function loadGuideStep({ keepAnatomy = false } = {}) {
+  guideCube = ctxFor(guideCube);
+  if (tab === 'guide') ctx = guideCube;
   const step = currentGuideStep();
   if (guideP) guideP.pause();
   if (!keepAnatomy) guideUI.anatomyPart = 'all';
@@ -902,6 +908,7 @@ function loadGuideStep({ keepAnatomy = false } = {}) {
     variantIndex: guideUI.variant,
     focus: settings.guideFocus,
     anatomyPart: guideUI.anatomyPart,
+    P: isSpecial() ? main.P : null,
   });
   guideUI.reached = false;
   guideP = null;
@@ -913,12 +920,13 @@ function loadGuideStep({ keepAnatomy = false } = {}) {
 function renderGuide() {
   const m = currentGuideMethod(), step = currentGuideStep(), total = m.steps.length;
   const seg = $('guideMethodSeg');
-  if (!seg.childElementCount) {
-    for (const gm of GUIDE_METHODS) {
+  seg.innerHTML = '';
+  {
+    for (const gm of (isSpecial() ? [m] : GUIDE_METHODS)) {
       seg.append(el('button', {
         type: 'button', 'data-gmethod': gm.id,
         onclick: () => {
-          if (guideUI.method === gm.id) return;
+          if (isSpecial() || guideUI.method === gm.id) return;
           guideUI.method = gm.id; guideUI.step = 0; guideUI.variant = 0;
           settings.guideMethod = gm.id; settings.guideStep = 0; saveSettings();
           loadGuideStep();
@@ -928,7 +936,7 @@ function renderGuide() {
   }
   for (const b of seg.children) b.setAttribute('aria-pressed', String(b.dataset.gmethod === m.id));
   $('guideMethodNote').textContent = m.summary;
-  $('guideSizeNote').hidden = main.P.N === 3;
+  $('guideSizeNote').hidden = main.P.N === 3 || isSpecial();
   const doneCnt = m.steps.filter((s) => guideDone.has(s.id)).length;
   $('guideProgressLabel').textContent = `${m.label} · ${plural(total, 'step')}`;
   $('guideProgressCount').textContent = `${doneCnt} / ${total} completed`;
@@ -993,7 +1001,7 @@ function renderGuide() {
   }
 
   guideUI.chips = guideUI.setup.moves.map((n, i) => el('button', {
-    class: 'mv', type: 'button', title: P3.describe(n),
+    class: 'mv', type: 'button', title: guideCube.P.describe(n),
     onclick: () => guideP && guideP.jump(i),
   }, n));
   lesson.append(el('div', { class: 'stack' }, el('h2', {}, 'Guided moves (click any step or turn by hand)'), el('div', { class: 'mvs' }, guideUI.chips)));
@@ -1019,7 +1027,7 @@ function renderGuide() {
     tr,
     el('div', { class: 'row wrap' },
       el('button', { class: 'btn sm', type: 'button', onclick: () => loadGuideStep({ keepAnatomy: step.anatomy }) }, 'Reset lesson'),
-      !step.anatomy ? el('label', { class: 'check', for: 'chkGuideFocus' }, focusChk, 'Highlight key pieces') : null),
+      !step.anatomy && !isSpecial() ? el('label', { class: 'check', for: 'chkGuideFocus' }, focusChk, 'Highlight key pieces') : null),
     el('div', { class: 'guide-nav' },
       el('button', { class: 'btn sm', type: 'button', disabled: guideUI.step === 0, onclick: () => goStep(-1) }, '\u2190 Previous step'),
       guideUI.step < total - 1
@@ -1045,7 +1053,7 @@ function updateGuideProgress() {
       b.className = 'banner good';
       const hasNext = guideUI.step < m.steps.length - 1;
       b.append(
-        el('span', {}, hasNext ? `${step.short} complete! Ready for the next step.` : 'Cube solved! You completed the whole method.'),
+        el('span', {}, hasNext ? `${step.short} complete! Ready for the next step.` : isSpecial() ? 'Solved! You completed the whole guide.' : 'Cube solved! You completed the whole method.'),
         el('button', { class: 'btn sm', type: 'button', onclick: () => loadGuideStep({ keepAnatomy: step.anatomy }) }, 'Again'),
         hasNext ? el('button', { class: 'btn sm primary', type: 'button', onclick: () => { guideUI.step++; guideUI.variant = 0; settings.guideStep = guideUI.step; saveSettings(); loadGuideStep(); } }, 'Next step') : null);
     } else if (p.offPath) {
@@ -1062,7 +1070,7 @@ function updateGuideProgress() {
 function guideChanged(source) {
   if (source === 'set' || !guideUI.setup) { updateGuideProgress(); return; }
   const step = currentGuideStep(), m = currentGuideMethod();
-  const reachedNow = guideStepReached(step, guideCube.f, guideUI.setup.target);
+  const reachedNow = guideStepReached(step, guideCube.f, guideUI.setup.target, guideCube.P);
   if (reachedNow && !guideUI.reached) {
     guideUI.reached = true;
     const newlyDone = !guideDone.has(step.id);
@@ -1259,6 +1267,7 @@ function renderLearn() {
   updatePill();
 }
 function renderList() {
+  if (isSpecial()) return renderSpecialList();
   const chips = $('catChips');
   chips.innerHTML = '';
   for (const c of CATEGORIES) {
@@ -1293,7 +1302,37 @@ function renderList() {
   if (!shown) host.append(el('div', { class: 'empty' }, `Nothing in ${cat.label} matches \u201c${learn.q}\u201d.`));
 }
 
+function renderSpecialList() {
+  const g = SPECIAL_GUIDES[main.P.N], items = specialLearnItems(main.P.N);
+  const chips = $('catChips'); chips.innerHTML = '';
+  chips.append(el('button', { class: 'chip', type: 'button', 'aria-pressed': 'true' }, g.label));
+  $('catBlurb').textContent = g.summary;
+  $('learnSizeNote').hidden = true;
+  $('btnDrill').hidden = true;
+  const q = learn.q.trim().toLowerCase(), host = $('algGroups');
+  host.innerHTML = '';
+  const shown = items.filter((it) => !q || `${it.name} ${it.alg}`.toLowerCase().includes(q));
+  const list = el('div', { class: 'alg-list' });
+  for (const it of shown) {
+    list.append(el('button', { class: 'alg-row', type: 'button', onclick: () => openItem(it.id) },
+      el('div', { class: 'thumb' }, el('span', { class: 'glyph-sm' }, g.label)),
+      el('div', {}, el('div', { class: 'name' }, it.name), el('code', {}, it.alg)),
+      el('span', { class: 'tick', html: learned.has(it.id) ? icon('check') : '', title: learned.has(it.id) ? 'Learned' : null })));
+  }
+  host.append(el('div', { class: 'stack' }, el('div', { class: 'group-head' }, el('h2', {}, 'Guided practice'), el('span', {}, String(shown.length))), list));
+  const done = items.filter((i) => learned.has(i.id)).length;
+  $('learnCount').textContent = plural(items.length, 'drill');
+  $('learnDone').textContent = `${done} learned`;
+  $('learnBar').style.width = (items.length ? (done / items.length) * 100 : 0) + '%';
+  if (!shown.length) host.append(el('div', { class: 'empty' }, `Nothing in ${g.label} matches \u201c${learn.q}\u201d.`));
+}
 function openItem(id, algIndex = 0) {
+  if (isSpecial()) {
+    const item = specialLearnItems(main.P.N).find((i) => i.id === id); if (!item) return;
+    learn.open = { item, algIndex: 0, drill: null, hint: false };
+    practice = ctxFor(practice); ctx = practice;
+    resetCase(); renderLearn(); return;
+  }
   const item = ITEMS.get(id); if (!item) return;
   if (!itemsIn(learn.cat).includes(item)) { learn.cat = item.cat; settings.cat = item.cat; saveSettings(); }
   learn.open = { item, algIndex, drill: null };
@@ -1310,26 +1349,35 @@ function closeItem() {
 function resetCase() {
   const o = learn.open;
   if (learnP) learnP.pause();
-  o.setup = setupFor(o.item, { alg: o.item.algs[o.algIndex], focus: settings.focus, auf: o.drill ? o.drill.auf : 0 });
+  if (o.item.special) {
+    practice = ctxFor(practice); ctx = practice;
+    const P = practice.P, moves = P.parseAlg(o.item.alg).moves;
+    o.setup = { f: P.applyAll(P.solvedState(), P.invert(moves)), mask: zeros(P), moves, target: P.solvedState() };
+  } else o.setup = setupFor(o.item, { alg: o.item.algs[o.algIndex], focus: settings.focus, auf: o.drill ? o.drill.auf : 0 });
   learnP = null;
   setCube(practice, o.setup.f, o.setup.mask, 'set');
   learnP = new Player(practice, o.setup.moves, updateLearnProgress, { allowLoop: !o.drill });
 }
 function stepItem(delta) {
+  if (learn.open.item.special) {
+    const list = specialLearnItems(main.P.N), i = list.findIndex((x) => x.id === learn.open.item.id);
+    openItem(list[(i + delta + list.length) % list.length].id); return;
+  }
   const list = itemsIn(learn.cat), i = list.indexOf(learn.open.item);
   const next = list[(i + delta + list.length) % list.length] || list[0];
   openItem(next.id);
 }
 function algChips(moves) {
-  learn.chips = moves.map((n, i) => el('button', { class: 'mv', type: 'button', title: P3.describe(n), onclick: () => learnP && learnP.jump(i) }, n));
+  learn.chips = moves.map((n, i) => el('button', { class: 'mv', type: 'button', title: practice.P.describe(n), onclick: () => learnP && learnP.jump(i) }, n));
   return el('div', { class: 'mvs' }, learn.chips);
 }
 function renderDetail() {
   const o = learn.open, host = $('learnDetail');
   host.innerHTML = '';
   learn.banner = null; learn.chips = []; learn.transport = null;
-  const back = el('button', { class: 'btn sm quiet', type: 'button', html: icon('back') + `All ${catLabel(learn.cat)}`, onclick: closeItem });
+  const back = el('button', { class: 'btn sm quiet', type: 'button', html: icon('back') + (o.item.special ? `All ${SPECIAL_GUIDES[main.P.N].label}` : `All ${catLabel(learn.cat)}`), onclick: closeItem });
   if (o.drill) { renderDrill(host, back); return; }
+  if (o.item.special) return renderSpecialDetail(host, back);
   const it = o.item, turns = P3.countMoves(o.setup.moves);
   const chk = el('input', { type: 'checkbox', id: 'chkLearned' });
   chk.checked = learned.has(it.id);
@@ -1360,6 +1408,37 @@ function renderDetail() {
   learn.transport = makeTransport(tr, () => learnP, { showLoop: true });
   updateLearnProgress();
 }
+function renderSpecialDetail(host, back) {
+  const o = learn.open, it = o.item, P = practice.P;
+  const chk = el('input', { type: 'checkbox', id: 'chkLearned' });
+  chk.checked = learned.has(it.id);
+  chk.addEventListener('change', () => { if (chk.checked) learned.add(it.id); else learned.delete(it.id); saveLearned(); });
+  const hintBox = el('div', { class: 'banner', hidden: !o.hint });
+  const showHint = () => {
+    const p = learnP, next = p && p.moves[p.index];
+    hintBox.hidden = false;
+    hintBox.textContent = next ? `Hint: next turn is ${next} — ${P.describe(next)}` : 'Hint: you are at the end. Reset to try again.';
+  };
+  if (o.hint) showHint();
+  put(host,
+    el('div', { class: 'row' }, back, el('span', { class: 'grow' }),
+      el('button', { class: 'btn sm icon', type: 'button', title: 'Previous', 'aria-label': 'Previous', html: icon('back'), onclick: () => stepItem(-1) }),
+      el('button', { class: 'btn sm icon', type: 'button', title: 'Next', 'aria-label': 'Next', html: icon('fwd'), onclick: () => stepItem(1) })),
+    el('div', { class: 'detail-head' }, el('div', { class: 'thumb' }, el('span', { class: 'glyph-sm' }, SPECIAL_GUIDES[main.P.N].label)),
+      el('div', {}, el('h3', {}, it.name), el('p', { class: 'meta' }, `${SPECIAL_GUIDES[main.P.N].label} · ${plural(P.countMoves(o.setup.moves), 'turn')}`),
+        el('label', { class: 'check', for: 'chkLearned' }, chk, 'I know this one'))),
+    el('p', { class: 'note' }, it.note),
+    el('p', { class: 'note' }, 'Try it by hand on the 3D puzzle, press Play to watch, or ask for a hint.'),
+    algChips(o.setup.moves),
+    hintBox);
+  learn.banner = el('div', { hidden: true });
+  const tr = el('div', { class: 'transport' });
+  put(host, learn.banner, tr, el('div', { class: 'row wrap' },
+    el('button', { class: 'btn sm', type: 'button', onclick: () => { o.hint = true; showHint(); } }, 'Hint: next turn'),
+    el('button', { class: 'btn sm', type: 'button', onclick: () => { resetCase(); renderDetail(); } }, 'Reset position')));
+  learn.transport = makeTransport(tr, () => learnP, { showLoop: true });
+  updateLearnProgress();
+}
 function updateLearnProgress() {
   const p = learnP, o = learn.open;
   if (!p || !o || tab !== 'learn') return;
@@ -1372,12 +1451,12 @@ function updateLearnProgress() {
     b.hidden = false; b.innerHTML = '';
     if (p.offPath) {
       b.className = 'banner warn';
-      b.append(el('span', {}, 'That turn isn\u2019t part of this algorithm.'),
+      b.append(el('span', {}, o.item.special ? 'Off the guided moves—keep going your own way, or Undo / Reset.' : 'That turn isn\u2019t part of this algorithm.'),
         el('button', { class: 'btn sm', type: 'button', onclick: undo, disabled: !practice.history.length }, 'Undo'),
         el('button', { class: 'btn sm', type: 'button', onclick: () => { resetCase(); updateLearnProgress(); } }, 'Reset'));
     } else if (p.index >= p.length) {
       b.className = 'banner good';
-      b.append(el('span', {}, o.item.kind === 'pattern' ? 'Pattern made.' : 'Done. Run it again until your hands know it.'),
+      b.append(el('span', {}, o.item.kind === 'pattern' ? 'Pattern made.' : o.item.special ? 'Done! Try the next drill.' : 'Done. Run it again until your hands know it.'),
         el('button', { class: 'btn sm', type: 'button', onclick: () => { resetCase(); updateLearnProgress(); } }, 'Again'),
         el('button', { class: 'btn sm primary', type: 'button', onclick: () => stepItem(1) }, 'Next'));
     } else b.hidden = true;
@@ -1389,6 +1468,7 @@ function updateLearnProgress() {
 // drill: random cases from the current set, timed from the first turn
 let drillRaf = 0;
 function startDrill() {
+  if (isSpecial()) return;
   const pool = itemsIn(learn.cat).filter((i) => i.kind === 'case');
   if (!pool.length) return;
   learn.open = { item: pool[0], algIndex: 0, drill: { pool, n: 0, best: null, auf: 0, revealed: false, state: 'ready', t0: 0, ms: 0, onlyLearned: false } };
@@ -1482,6 +1562,7 @@ function setTab(name) {
   for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', String(b.dataset.tab === name));
   for (const p of ['play', 'solve', 'guide', 'setup', 'learn']) $('pane-' + p).hidden = p !== name;
   view.setMode(name === 'setup' ? 'paint' : 'turn');
+  if (name === 'guide') guideCube = ctxFor(guideCube);
   ctx = name === 'learn' && learn.open ? practice : name === 'guide' ? guideCube : main;
   if (name === 'setup') { if (!draftDirty || !draft || draft.length !== (main.P.tower ? main.P.SIZE : main.f.length)) { draft = draftFromMain(); draftDirty = false; } renderSetup(); }
   if (name === 'solve') renderSolve();
@@ -1505,7 +1586,10 @@ function setSize(n) {
   clearSolution();
   draft = null; draftDirty = false;
   renderPad(); renderSizeSeg(); syncShapeTabs();
-  if ((main.P.tower || main.P.tetra) && (tab === 'guide' || tab === 'learn')) setTab('play');
+  guideUI.step = 0; guideUI.variant = 0; guideP = null; guideUI.setup = null;
+  if (learn.open) { learn.open = null; learnP = null; }
+  if (tab === 'guide') { guideCube = ctxFor(guideCube); ctx = guideCube; loadGuideStep(); }
+  if (tab === 'learn') { practice = ctxFor(practice); ctx = main; }
   if (tab === 'setup') { draft = draftFromMain(); renderSetup(); }
   if (tab === 'solve') renderSolve();
   if (tab === 'guide') renderGuide();
@@ -1514,9 +1598,9 @@ function setSize(n) {
   solver.warm(n);
   cam.onSize();
 }
-/** The guide and the algorithm library teach cubes only. */
+/** Guide and Learn exist for every puzzle, special ones included. */
 function syncShapeTabs() {
-  for (const t of ['guide', 'learn']) $('tab-' + t).hidden = !!(main.P.tower || main.P.tetra);
+  for (const t of ['guide', 'learn']) $('tab-' + t).hidden = false;
 }
 function renderSizeSeg() {
   for (const b of $('sizeSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(+b.dataset.size === main.P.N));
@@ -2128,7 +2212,7 @@ async function start(saved) {
   addEventListener('resize', fitCubeToStage);
   updateHud(); display(); resetCaption();
   const wanted = (saved && saved.tab) || 'play';
-  if (wanted !== 'play' && ['solve', 'guide', 'setup', 'learn'].includes(wanted) && !(main.P.tower && (wanted === 'guide' || wanted === 'learn'))) setTab(wanted);
+  if (wanted !== 'play' && ['solve', 'guide', 'setup', 'learn'].includes(wanted)) setTab(wanted);
   requestAnimationFrame(() => document.documentElement.classList.remove('booting'));
   window.cubeStudio = {
     get main() { return main; }, practice, guideCube, execute, setTab, setSize, openItem, runSolve, settings, solveUI, learn, guideUI,

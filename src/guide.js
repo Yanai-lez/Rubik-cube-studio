@@ -425,8 +425,15 @@ export const GUIDE_METHODS = [
 export const GUIDE_METHOD_MAP = new Map(GUIDE_METHODS.map((m) => [m.id, m]));
 
 /** Compute the live 3D starting position, focus mask, moves, and target for a guide step + variant. */
-export function setupGuideStep(step, { variantIndex = 0, focus = true, anatomyPart = 'all' } = {}) {
+export function setupGuideStep(step, { variantIndex = 0, focus = true, anatomyPart = 'all', P = null } = {}) {
   const v = step.variants[Math.min(variantIndex, step.variants.length - 1)] || step.variants[0];
+  if (P && P.tower) {
+    // Special puzzles (tower/Pyramorphix/Pyraminx): invert the sequence from
+    // solved on the real model, so the guided moves reach the step goal.
+    const moves = P.parseAlg(v.alg).moves;
+    const f = P.applyAll(P.solvedState(), P.invert(moves));
+    return { f, mask: new Uint8Array(P.stateSize || P.SIZE), moves, target: P.solvedState(), variant: v };
+  }
   const moves = parseAlg(v.alg).moves;
   const base = v.base || YELLOW_UP;
   let f, target;
@@ -448,6 +455,6 @@ export function setupGuideStep(step, { variantIndex = 0, focus = true, anatomyPa
   return { f, mask, moves, target, variant: v };
 }
 
-export function guideStepReached(step, f, target) {
-  return step.check ? step.check(f, target) : equal(f, target);
+export function guideStepReached(step, f, target, P = null) {
+  return step.check ? step.check(f, target, P) : equal(f, target);
 }

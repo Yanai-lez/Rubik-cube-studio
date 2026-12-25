@@ -1,5 +1,5 @@
 // Button audit regression: every pad button and quick sequence must be a real
-// move on its puzzle, and guide/learn tabs hide on non-cube puzzles.
+// move on its puzzle, and guide/learn tabs show on every puzzle.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -44,7 +44,7 @@ test('every quick sequence parses and is legal from solved', () => {
   }
 });
 
-test('guide and learn tabs hide on tower and tetrahedral puzzles', () => {
-  assert.match(app, /tab-' \+ t\)\.hidden = !!\(main\.P\.tower \|\| main\.P\.tetra\)/);
-  assert.match(app, /\(main\.P\.tower \|\| main\.P\.tetra\) && \(tab === 'guide'/);
+test('guide and learn tabs show on every puzzle, special ones included', () => {
+  assert.match(app, /tab-' \+ t\)\.hidden = false/);
+  assert.doesNotMatch(app, /main\.P\.tetra\) && \(tab === 'guide'/);
 });
