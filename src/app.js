@@ -35,11 +35,6 @@ function el(tag, attrs = {}, ...kids) {
 const put = (host, ...kids) => { for (const k of kids.flat()) if (k != null && k !== false) host.append(k); return host; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-const fmtTime = (ms) => {
-  const cs = Math.floor(ms / 10), m = Math.floor(cs / 6000), s = Math.floor(cs / 100) % 60, c = cs % 100;
-  return `${m}:${String(s).padStart(2, '0')}.${String(c).padStart(2, '0')}`;
-};
-const fmtShortTime = (ms) => (ms >= 60000 ? fmtTime(ms) : (ms / 1000).toFixed(2) + 's');
 const reducedMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const store = {
   get(k, d) { try { const v = localStorage.getItem('cubestudio.' + k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } },
@@ -234,84 +229,6 @@ const audio = {
   },
 };
 
-// ---------- session telemetry & solve stats ----------
-const statsKey = (n) => 'solves' + n;
-const getSolves = (n) => store.get(statsKey(n), []);
-function recordSolve(n, entry) {
-  const list = getSolves(n);
-  list.push(entry);
-  if (list.length > 50) list.splice(0, list.length - 50);
-  store.set(statsKey(n), list);
-  renderStats();
-}
-function wcaAvg(list, count) {
-  if (list.length < count) return null;
-  const vals = list.slice(-count).map((s) => s.ms).sort((a, b) => a - b);
-  const trimmed = vals.slice(1, -1);
-  return trimmed.reduce((a, b) => a + b, 0) / trimmed.length;
-}
-function renderStats() {
-  const list = getSolves(main.P.N);
-  const clearBtn = $('btnClearStats');
-  clearBtn.hidden = !list.length;
-  if (!list.length) {
-    $('kpiBest').textContent = '—';
-    $('kpiAo5').textContent = '—';
-    $('kpiAo12').textContent = '—';
-    $('kpiTps').textContent = '—';
-    $('sparkWrap').hidden = true;
-    $('solveLog').innerHTML = '<p class="solve-empty">Scramble and solve by hand to track PB, Ao5, Ao12 &amp; TPS.</p>';
-    return;
-  }
-  const best = Math.min(...list.map((s) => s.ms));
-  const ao5 = wcaAvg(list, 5), ao12 = wcaAvg(list, 12);
-  const avgTps = list.reduce((a, s) => a + (s.tps || 0), 0) / list.length;
-  $('kpiBest').textContent = fmtShortTime(best);
-  $('kpiAo5').textContent = ao5 != null ? fmtShortTime(ao5) : '—';
-  $('kpiAo12').textContent = ao12 != null ? fmtShortTime(ao12) : '—';
-  $('kpiTps').textContent = avgTps > 0 ? avgTps.toFixed(1) : '—';
-
-  const spark = $('sparkWrap');
-  if (list.length >= 2) {
-    spark.hidden = false;
-    const recent = list.slice(-16);
-    const W = 280, H = 52, pad = 6;
-    const min = Math.min(...recent.map((s) => s.ms)), max = Math.max(...recent.map((s) => s.ms));
-    const span = Math.max(100, max - min);
-    const mean = recent.reduce((a, s) => a + s.ms, 0) / recent.length;
-    const xAt = (i) => pad + (i / (recent.length - 1)) * (W - pad * 2);
-    const yAt = (ms) => H - pad - ((ms - min) / span) * (H - pad * 2);
-    const pts = recent.map((s, i) => `${xAt(i).toFixed(1)},${yAt(s.ms).toFixed(1)}`).join(' ');
-    const area = `${pad},${H - pad} ${pts} ${(W - pad).toFixed(1)},${H - pad}`;
-    const meanY = yAt(mean).toFixed(1);
-    const dots = recent.map((s, i) => {
-      const isPb = s.ms === best;
-      return `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(s.ms).toFixed(1)}" r="${isPb ? 3.8 : 2.5}" fill="${isPb ? 'var(--good)' : 'var(--accent)'}"><title>${fmtShortTime(s.ms)} · ${s.turns} turns (${(s.tps || 0).toFixed(1)} TPS)</title></circle>`;
-    }).join('');
-    spark.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-label="Solve times trend chart">
-      <line x1="${pad}" y1="${meanY}" x2="${W - pad}" y2="${meanY}" stroke="var(--line)" stroke-dasharray="3 3" stroke-width="1"/>
-      <polygon points="${area}" fill="var(--accent)" opacity="0.1"/>
-      <polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      ${dots}
-    </svg>`;
-  } else {
-    spark.hidden = true;
-  }
-
-  const log = $('solveLog');
-  log.innerHTML = '';
-  const latest = list.slice(-5).reverse();
-  latest.forEach((s, idx) => {
-    const num = list.length - idx;
-    const isPb = s.ms === best;
-    log.append(el('div', { class: 'solve-item' },
-      el('span', { class: 'idx' }, `#${num}`),
-      el('span', { class: 'tm' + (isPb ? ' pb' : '') }, fmtTime(s.ms)),
-      el('span', { class: 'meta' }, `${plural(s.turns, 'turn')}${s.tps ? ` · ${s.tps.toFixed(1)} TPS` : ''}`),
-    ));
-  });
-}
-
 // ---------- stage furniture ----------
 let toastTimer = 0;
 function toast(msg, ms = 2600) {
@@ -365,66 +282,6 @@ function display() {
   refreshMini(); updatePill(); refreshHint();
 }
 
-// ---------- timer (starts on first turn, with live TPS) ----------
-const timer = {
-  state: 'idle', t0: 0, ms: 0, raf: 0,
-  stopLoop() { cancelAnimationFrame(this.raf); this.raf = 0; },
-  draw() {
-    const card = $('hudCard'), tps = $('tpsBadge');
-    card.dataset.state = this.state;
-    const curMs = this.state === 'running' ? performance.now() - this.t0 : this.ms;
-    $('timer').textContent = fmtTime(curMs);
-    const turns = main ? main.P.countMoves(main.history) : 0;
-    if ((this.state === 'running' || this.state === 'done') && turns > 0 && curMs >= 200) {
-      tps.textContent = `${(turns / (curMs / 1000)).toFixed(1)} TPS`;
-      tps.hidden = false;
-    } else {
-      tps.hidden = true;
-    }
-  },
-  loop() {
-    this.stopLoop();
-    const f = () => {
-      if (this.state !== 'running') return;
-      this.draw();
-      this.raf = requestAnimationFrame(f);
-    };
-    f();
-  },
-  arm() {
-    this.stopLoop();
-    this.ms = 0;
-    this.state = 'armed';
-    this.draw();
-  },
-  reset() { this.stopLoop(); this.state = 'idle'; this.ms = 0; this.draw(); },
-  userMove() {
-    if (this.state === 'armed') {
-      this.state = 'running';
-      this.t0 = performance.now();
-      this.loop();
-    }
-  },
-  assist() {
-    if (this.state === 'armed' || this.state === 'running') {
-      this.stopLoop();
-      this.ms = this.state === 'running' ? performance.now() - this.t0 : 0;
-      this.state = 'assisted';
-      this.draw();
-    }
-  },
-  finish() {
-    if (this.state === 'running') {
-      this.stopLoop();
-      this.ms = performance.now() - this.t0;
-      this.state = 'done';
-      this.draw();
-      return { timed: true, ms: this.ms };
-    }
-    return { timed: false };
-  },
-};
-
 function renderMoveTape() {
   const box = $('moveTapeBox'), tape = $('moveTape');
   const hist = main.history;
@@ -438,21 +295,12 @@ function renderMoveTape() {
 
 function updateHud() {
   $('moveCount').textContent = plural(main.P.countMoves(main.history), 'turn');
-  const solved = solvedNow();
-  $('playStatus').textContent = {
-    idle: solved ? 'Solved' : 'Free play',
-    armed: 'Timer starts on your first turn',
-    running: 'Solving',
-    assisted: 'Solver helped, timer stopped',
-    done: 'Solved',
-  }[timer.state];
+  $('playStatus').textContent = solvedNow() ? 'Solved' : main.history.length ? 'Solving' : 'Free play';
   $('btnUndo').disabled = !main.history.length; $('btnRedo').disabled = !main.redo.length;
   $('scrambleBox').hidden = !scrambleText; $('scrambleText').textContent = scrambleText;
-  timer.draw();
   renderMoveTape();
   updatePill();
 }
-
 // ---------- the one place the cube changes ----------
 /** Apply turns to the active cube. source: user | player | scramble | undo | redo. Resolves when the animation ends. */
 function execute(names, { source = 'user', duration, visual = true } = {}) {
@@ -480,27 +328,17 @@ function setCube(c, f, mask, source = 'set') {
 function afterChange(c, source) {
   if (c === ctx) refreshMini();
   if (c === main) {
-    if (source === 'set') { clearSolution(); timer.reset(); main.solved = solvedNow(); main.work = 0; }
+    if (source === 'set') { clearSolution(); main.solved = solvedNow(); main.work = 0; }
     else {
       if (solveP) solveP.sync();
-      if (source === 'user') { if (solveP && solveP.playing) solveP.pause(); timer.userMove(); }
-      if (source === 'player' || source === 'jump') timer.assist();
+      if (source === 'user' && solveP && solveP.playing) solveP.pause();
       const s = solvedNow();
       if (!s && (source === 'user' || source === 'player')) main.work++;
       if (s && !main.solved && source !== 'scramble') {
-        const info = timer.finish(); info.turns = main.P.countMoves(main.history);
-        if (info.timed && info.ms > 0) {
-          recordSolve(main.P.N, {
-            ms: Math.round(info.ms),
-            turns: info.turns,
-            tps: info.ms >= 100 ? +(info.turns / (info.ms / 1000)).toFixed(2) : 0,
-            scramble: scrambleText,
-            ts: Date.now(),
-          });
-        }
         // a real solve gets a flourish; turning a face and turning it back does not
-        const earned = info.timed || ((source === 'user' || source === 'player') && main.work >= 6);
-        if (earned) { const cur = main; view.whenIdle().then(() => { if (cur === main && solvedNow()) celebrate(info); }); }
+        if ((source === 'user' || source === 'player') && main.work >= 6) {
+          const cur = main; view.whenIdle().then(() => { if (cur === main && solvedNow()) celebrate(); });
+        }
       }
       if (s) main.work = 0;
       main.solved = s;
@@ -516,13 +354,13 @@ function afterChange(c, source) {
     learnChanged(source);
   }
 }
-function celebrate(info) {
+function celebrate() {
   if (!reducedMotion()) {
     view.spin();
     if (view.burst) view.burst();
   }
   audio.chime();
-  toast(info.timed ? `Solved in ${fmtTime(info.ms)} with ${plural(info.turns, 'turn')}` : 'Solved', 3600);
+  toast('Solved', 3600);
 }
 function userMove(name) {
   if (tab === 'setup' || !ctx.P.MOVES[name]) return;
@@ -548,7 +386,7 @@ function scramble() {
   setCube(main, main.P.solvedState(), null, 'set');
   scrambleText = seq.join(' ');
   execute(seq, { source: 'scramble', duration: main.P.N === 4 ? 50 : 62 });
-  timer.arm(); updateHud();
+  updateHud();
 }
 function resetCube() { scrambleText = ''; setCube(main, main.P.solvedState(), null, 'set'); resetCaption(); }
 
@@ -832,11 +670,6 @@ function initPlay() {
   $('btnCopyHistory').onclick = async () => {
     try { await navigator.clipboard.writeText(main.history.join(' ')); toast('Move history copied'); } catch (_) { toast('Copy is blocked here.'); }
   };
-  $('btnClearStats').onclick = () => {
-    store.set(statsKey(main.P.N), []);
-    renderStats();
-    toast(`${sizeName(main.P.N)} session stats cleared`);
-  };
   $('padMod').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     padMod = b.dataset.mod;
@@ -850,7 +683,6 @@ function initPlay() {
     for (const x of $('padMod').children) x.setAttribute('aria-pressed', String(x === b));
   });
   renderPad();
-  renderStats();
   $('algForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const p = main.P.parseAlg($('algInput').value), err = $('algError');
@@ -1655,7 +1487,7 @@ function setTab(name) {
   if (name === 'solve') renderSolve();
   if (name === 'guide') { if (!guideP) loadGuideStep(); else renderGuide(); }
   if (name === 'learn') renderLearn();
-  if (name === 'play') { updateHud(); renderStats(); }
+  if (name === 'play') updateHud();
   display(); resetCaption();
   refreshHint(); cam.onTab();
 }
@@ -1669,10 +1501,10 @@ function setSize(n) {
   settings.size = n; saveSettings();
   main = mainFor(n);
   if (ctx !== practice && ctx !== guideCube) ctx = main;
-  scrambleText = ''; timer.reset();
+  scrambleText = '';
   clearSolution();
   draft = null; draftDirty = false;
-  renderPad(); renderSizeSeg(); renderStats(); syncShapeTabs();
+  renderPad(); renderSizeSeg(); syncShapeTabs();
   if ((main.P.tower || main.P.tetra) && (tab === 'guide' || tab === 'learn')) setTab('play');
   if (tab === 'setup') { draft = draftFromMain(); renderSetup(); }
   if (tab === 'solve') renderSolve();
@@ -2294,12 +2126,12 @@ async function start(saved) {
     if (stageEl) new ResizeObserver(fitCubeToStage).observe(stageEl);
   }
   addEventListener('resize', fitCubeToStage);
-  timer.draw(); updateHud(); display(); resetCaption();
+  updateHud(); display(); resetCaption();
   const wanted = (saved && saved.tab) || 'play';
   if (wanted !== 'play' && ['solve', 'guide', 'setup', 'learn'].includes(wanted) && !(main.P.tower && (wanted === 'guide' || wanted === 'learn'))) setTab(wanted);
   requestAnimationFrame(() => document.documentElement.classList.remove('booting'));
   window.cubeStudio = {
-    get main() { return main; }, practice, guideCube, execute, setTab, setSize, openItem, runSolve, settings, timer, solveUI, learn, guideUI,
+    get main() { return main; }, practice, guideCube, execute, setTab, setSize, openItem, runSolve, settings, solveUI, learn, guideUI,
     get view() { return view; }, get solveP() { return solveP; }, get learnP() { return learnP; }, get guideP() { return guideP; }, get draft() { return draft; }, puzzle, cam,
   };
 }

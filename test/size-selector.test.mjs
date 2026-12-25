@@ -20,13 +20,21 @@ test('phone size selector is a 4x2 grid with no sideways scroll', () => {
 
 test('phone size selector rows are compact', () => {
   const phone = css.slice(css.indexOf('All eight puzzles visible'));
-  assert.match(phone, /min-height: 30px; height: 30px/);
-  assert.match(phone, /font-size: 11px/);
-  assert.match(phone, /padding: 2px; border-radius: 16px/);
+  assert.match(phone, /min-height: 25px; height: 25px/);
+  assert.match(phone, /font-size: 10\.5px/);
+  assert.match(phone, /padding: 1px; border-radius: 13px/);
 });
 
 test('15s inspection timer is removed', () => {
   const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   assert.doesNotMatch(html, /btnInspect|15s Inspection/);
   assert.doesNotMatch(app, /inspecting|inspect0|15s WCA/);
+});
+
+test('big timer and stats cards are removed, compact status remains', () => {
+  const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /hudCard|statsCard|id="timer"|0:00\.00/);
+  assert.match(html, /class="play-status"/);
+  assert.match(html, /id="moveCount"/);
+  assert.doesNotMatch(app, /renderStats|recordSolve|timer\.(arm|reset|draw)/);
 });

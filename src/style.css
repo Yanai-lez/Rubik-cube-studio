@@ -348,28 +348,10 @@ label.check input { width: 16px; height: 16px; accent-color: var(--accent); }
 .seg button:hover { color: var(--ink); }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(15, 20, 30, .14); }
 
-/* ---------- Play tab & Speedcubing Telemetry ---------- */
-.hud-card {
-  display: grid; gap: 10px; padding: 14px 15px 12px; border-radius: 16px;
-  background: linear-gradient(160deg, var(--surface-2), color-mix(in srgb, var(--surface-2) 60%, var(--surface)));
-  border: 1px solid var(--line);
-  transition: border-color .22s, box-shadow .22s;
-}
-.hud-card[data-state="armed"] { border-color: color-mix(in srgb, var(--warn) 60%, var(--line)); }
-.hud-card[data-state="running"] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.hud-card[data-state="done"] { border-color: var(--good); box-shadow: 0 0 0 3px var(--good-soft); }
-
-.hud { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.timer { font: 600 38px/1 var(--font-mono); font-stretch: 82%; font-variant-numeric: tabular-nums; letter-spacing: -.025em; }
-.hud-card[data-state="done"] .timer { color: var(--good); }
-.timer.sm { font-size: 26px; }
-.hud-meta { color: var(--ink-2); font-size: 12.5px; text-align: right; display: grid; gap: 2px; justify-items: end; }
-.hud-line { display: flex; align-items: center; gap: 6px; }
-.hud-meta b { color: var(--ink); font-weight: 600; }
-.tps-badge {
-  font: 600 11px/1 var(--font-mono); font-stretch: 85%; padding: 3px 6px; border-radius: 6px;
-  background: var(--accent-soft); color: var(--accent);
-}
+/* ---------- Play tab ---------- */
+.play-status { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 2px 4px; color: var(--ink-2); font-size: 12.5px; }
+.play-status b { color: var(--ink); font-weight: 600; }
+.timer.sm { font-size: 26px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
 .scramble { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line-soft); }
 .scramble code { flex: 1; font: 500 12px/1.7 var(--font-mono); font-stretch: 85%; word-spacing: 3px; }
@@ -413,30 +395,6 @@ label.check input { width: 16px; height: 16px; accent-color: var(--accent); }
 .quick-seqs { gap: 5px; }
 .quick-seqs .chip { height: 26px; padding: 0 10px; font-size: 12px; }
 
-/* Session Telemetry & Sparkline */
-.stats-card { padding: 13px; border-radius: 15px; background: var(--surface-2); border: 1px solid var(--line-soft); gap: 10px; }
-.stats-head { display: flex; align-items: center; justify-content: space-between; }
-.stats-head .btn.sm { height: 24px; padding: 0 8px; font-size: 11.5px; }
-.kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.kpi {
-  display: grid; gap: 3px; padding: 8px 6px; border-radius: 10px; background: var(--surface);
-  border: 1px solid var(--line); text-align: center;
-}
-.kpi span { font: 500 10.5px/1 var(--font-ui); color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }
-.kpi b { font: 600 13px/1.1 var(--font-mono); font-stretch: 82%; color: var(--ink); font-variant-numeric: tabular-nums; }
-.kpi:first-child b { color: var(--good); }
-.spark-wrap { padding: 8px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
-.spark-wrap svg { display: block; width: 100%; height: 54px; overflow: visible; }
-.solve-log { display: grid; gap: 5px; }
-.solve-empty { font-size: 12px; color: var(--ink-3); text-align: center; padding: 4px 2px 2px; }
-.solve-item {
-  display: flex; align-items: center; gap: 8px; padding: 6px 9px; border-radius: 9px;
-  background: var(--surface); border: 1px solid var(--line); font-size: 12px;
-}
-.solve-item .idx { font: 600 11px var(--font-mono); color: var(--ink-3); min-width: 20px; }
-.solve-item .tm { font: 600 13px var(--font-mono); font-stretch: 85%; color: var(--ink); }
-.solve-item .tm.pb { color: var(--good); }
-.solve-item .meta { margin-left: auto; font: 500 11px var(--font-mono); font-stretch: 85%; color: var(--ink-2); }
 
 details.help { border-top: 1px solid var(--line); padding-top: 14px; color: var(--ink-2); font-size: 13px; }
 details.help summary { cursor: pointer; color: var(--ink); font-weight: 500; }
@@ -709,7 +667,6 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
   .stage-top { gap: 8px; }
   .stage-top .pill { white-space: nowrap; padding-inline: 9px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .tools .btn { width: 32px; height: 32px; }
-  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
 /* ---------- header: brand, language, install ---------- */
@@ -727,7 +684,6 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 .seg button, .tabs button, .btn { line-height: 1.2; }
 .row { flex-wrap: wrap; }
 .row > input, .row > select { min-width: 140px; }
-.kpi span { overflow-wrap: anywhere; }
 
 @media (max-width: 860px) {
   #app { grid-template-rows: minmax(340px, 50%) minmax(0, 1fr); }
@@ -767,7 +723,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 html[dir="rtl"] .stage { direction: ltr; }
 html[dir="rtl"] :is(.caption, .pill, .toast, .cam-body, .rot-action, .style-pop, .nogl, .brand-actions, .cam-switch) { direction: rtl; }
 /* Cube notation, move pads, playback controls and nets read left to right in every language. */
-html[dir="rtl"] :is(.pad, .transport, .net-wrap, .minimap, .tape, .mvs, .scramble code, .timer, .mono, #algInput, #edScrInput, code) { direction: ltr; unicode-bidi: isolate; }
+html[dir="rtl"] :is(.pad, .transport, .net-wrap, .minimap, .tape, .mvs, .scramble code, .mono, #algInput, #edScrInput, code) { direction: ltr; unicode-bidi: isolate; }
 html[dir="rtl"] :is(.pane) { text-align: right; }
 /* The solver's next-step line is a sentence, not notation: it follows the page
    direction, while the move name and the 1 / 6 counter stay isolated LTR.
@@ -820,7 +776,7 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
 /* Phones: panels stay inside the stage, scroll instead of being cut off,
    and the bottom panel gets a bigger share of the screen. */
 @media (max-width: 860px) and (orientation: portrait) {
-  #app { grid-template-rows: minmax(380px, 55%) minmax(0, 1fr); }
+  #app { grid-template-rows: minmax(380px, 58%) minmax(0, 1fr); }
   .cam.follow { top: 96px; left: 10px; right: auto; width: min(248px, calc(100% - 20px)); max-height: calc(100% - 150px); overflow-y: auto; }
   .cam.scan { top: 96px; left: 8px; right: 8px; width: auto; max-height: calc(100% - 104px); grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
   .cam.scan .cam-feed { max-height: 34dvh; }
@@ -896,15 +852,15 @@ html[dir="rtl"] .transport .next-line .n { margin-left: 0; margin-inline-start: 
    sideways scroll that hides Pyraminx. Grid follows document direction, so
    RTL languages mirror the rows and the selected puzzle is always on screen. */
 @media (max-width: 860px) and (orientation: portrait), (max-width: 560px) {
-  .stage-top { row-gap: 6px; }
+  .stage-top { row-gap: 4px; padding-top: 8px; }
   .size-seg {
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 1px; width: 100%; max-width: 100%; overflow: visible;
-    padding: 2px; border-radius: 16px;
+    padding: 1px; border-radius: 13px;
   }
   .size-seg button {
-    min-width: 0; min-height: 30px; height: 30px; padding: 0 2px;
-    font-size: 11px; border-radius: 13px;
+    min-width: 0; min-height: 25px; height: 25px; padding: 0 2px;
+    font-size: 10.5px; border-radius: 11px;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
 }
