@@ -884,5 +884,8 @@
  "Turn the whole back layer a third of a turn counter-clockwise, looking straight at that corner. The glowing pieces move; the rest stays still.": "أدر الطبقة الخلفية كاملة ثلث لفة عكس اتجاه عقارب الساعة، بالنظر مباشرة إلى تلك الزاوية. القطع المتوهجة تتحرك؛ والباقي يبقى ثابتًا.",
  "Twist only the small back tip a third of a turn counter-clockwise, looking straight at that corner. Only the glowing tip moves.": "أدر الطرف الصغير الخلفي فقط ثلث لفة عكس اتجاه عقارب الساعة، بالنظر مباشرة إلى تلك الزاوية. الطرف المتوهج فقط يتحرك.",
  "Keys turn that corner layer. Hold Shift for counter-clockwise.": "المفاتيح تدوّر طبقة الزاوية. مع Shift عكس عقارب الساعة.",
- "Alt twists only the little tip; add Shift for counter-clockwise.": "مع Alt تدور الطرف الصغير فقط؛ أضف Shift لعكس عقارب الساعة."
+ "Alt twists only the little tip; add Shift for counter-clockwise.": "مع Alt تدور الطرف الصغير فقط؛ أضف Shift لعكس عقارب الساعة.",
+ "J and K turn the inner layers; Y spins the whole tower.": "J وK يدوّران الطبقات الداخلية؛ Y يدوّر البرج كله.",
+ "Keys turn that half clockwise. Hold Shift for counter-clockwise.": "المفاتيح تدوّر ذلك النصف مع عقارب الساعة. مع Shift عكسها.",
+ "Keys for whole-cube rotations.": "مفاتيح لتدوير المكعب كله."
 }
