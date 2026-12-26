@@ -1692,7 +1692,12 @@ export function createView(canvas, hooks = {}) {
       x0: g.x0, y0: g.y0, sign: 1,
       t: { ux: best.ux, uy: best.uy, pxPerUnit: best.pxPerUnit },
       throughPoint: g.hit.point.clone(),
-      lastA: e ? pointerAngleVec(e, best.axisV, g.hit.point) : null,
+      // Measure from where the finger landed, not from where the pending
+      // threshold tripped: the first ~9px were being thrown away, so a
+      // short tip drag never reached the commit angle (live check,
+      // 2026-12-25). The pointermove that begins the turn then adds the
+      // whole initial segment at once.
+      lastA: pointerAngleVec({ clientX: g.x0, clientY: g.y0 }, best.axisV, g.hit.point),
     };
   }
   function beginTurn(g, dx, dy, e) {
@@ -1769,9 +1774,9 @@ export function createView(canvas, hooks = {}) {
       // (a Pyraminx tip in Guide, say) must still turn that piece, not
       // orbit the camera (Yanai's video, 2026-12-25). Probe a ring of
       // nearby points; far background still orbits.
-      for (const r of [14, 26]) {
-        for (let k = 0; k < 8 && !hit; k++) {
-          const a = (k / 8) * Math.PI * 2;
+      for (const r of [14, 26, 38]) {
+        for (let k = 0; k < 12 && !hit; k++) {
+          const a = (k / 12) * Math.PI * 2;
           hit = pick({ clientX: e.clientX + Math.cos(a) * r, clientY: e.clientY + Math.sin(a) * r });
         }
         if (hit) break;
@@ -1817,7 +1822,9 @@ export function createView(canvas, hooks = {}) {
       const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
       // Pyramorphix: wait for a clearer direction before choosing among the
       // three candidate sections, so a square-face twist is not misread.
-      if (Math.hypot(dx, dy) < (P.tetra && drag.type === 'pending' ? 9 : 7)) return;
+      const pendingPx = P.tetra && drag.type === 'pending'
+        ? (P.dragCandidates(shownF, drag.hit.pieceId).length <= 1 ? 5 : 8) : 7;
+      if (Math.hypot(dx, dy) < pendingPx) return;
       if (drag.type === 'tap') drag = { type: 'orbit', x: e.clientX, y: e.clientY };
       else beginTurn(drag, dx, dy, e);
     }
