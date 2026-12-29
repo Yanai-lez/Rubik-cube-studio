@@ -578,34 +578,65 @@ function stateFromFacelets(f) {
   }
   return null;
 }
+/**
+ * Why a painting cannot be a real Pyramorphix, as specific messages.
+ * Every reason is checked directly against the pieces: the four single-colour
+ * centre pieces, the four three-colour corner pieces (each colour set exists
+ * exactly once), and the cyclic order of colours around the corners (a real
+ * corner piece cannot be mirrored). Returns [] for a reachable painting.
+ */
+function diagnosePainting(f, colorNames = ['white', 'red', 'green', 'yellow', 'orange', 'blue']) {
+  if (!f || f.length !== SIZE) return ['A Pyramorphix painting needs 16 stickers.'];
+  const counts = [0, 0, 0, 0, 0, 0];
+  let blanks = 0;
+  for (const c of f) { if (c > 5) blanks++; else counts[c]++; }
+  if (blanks) return [`${blanks} sticker${blanks === 1 ? ' is' : 's are'} still blank.`];
+  const used = counts.map((c, k) => [c, k]).filter(([c]) => c > 0);
+  if (used.length !== 4 || used.some(([c]) => c !== 4)) {
+    const detail = used.map(([c, k]) => `${c} ${colorNames[k]}`).join(', ');
+    return [`A Pyramorphix has exactly 4 colours with 4 stickers each; this painting has ${detail}.`];
+  }
+  const messages = [];
+  const centreColours = CENTRES.map((i) => f[i]);
+  const dupCentre = centreColours.find((c, i) => centreColours.indexOf(c) !== i);
+  if (dupCentre != null) {
+    messages.push(`Two face centres are both ${colorNames[dupCentre]}. The four single-colour centre pieces must all be different colours, so check the centre triangles against your Pyramorphix.`);
+  }
+  const cornerSets = new Map();
+  for (const corner of CORNERS) {
+    const colours = CORNER_FACELETS[corner].map((i) => f[i]);
+    const repeated = colours.find((c, i) => colours.indexOf(c) !== i);
+    if (repeated != null) {
+      messages.push(`One corner shows ${colorNames[repeated]} twice. Every corner piece has three different colours, so one of those stickers is painted the wrong colour.`);
+      continue;
+    }
+    const key = [...colours].sort((a, b) => a - b).join(',');
+    if (cornerSets.has(key)) {
+      const [a, b, c] = [...colours].sort((x, y) => x - y).map((k) => colorNames[k]);
+      messages.push(`Two corners show the same three colours (${a}, ${b} and ${c}). That would be the same corner piece twice, so one of them is painted wrong.`);
+    } else cornerSets.set(key, corner);
+  }
+  if (messages.length) return messages;
+  // Counts, centres and corner pieces are all real. Reconstruction can then
+  // only fail on the cyclic order of colours around the corners: jointly
+  // mirrored compared with any real Pyramorphix, whatever the colour scheme.
+  if (!stateFromFacelets(f)) {
+    return ['The corner colour sets are real pieces, but they do not fit together: the order of colours around the corners is mirrored compared with a real Pyramorphix. Compare each corner with your puzzle, sticker by sticker.'];
+  }
+  if (!fromFacelets(f)) {
+    return ["That arrangement can't be reached by turning a real Pyramorphix. Re-check the painting against your puzzle."];
+  }
+  return [];
+}
 function validate(f, colorNames = ['white', 'red', 'green', 'yellow', 'orange', 'blue']) {
   if (isState(f)) return { ok: true, messages: [], counts: [0, 0, 0, 0, 0, 0], blanks: 0 };
   const counts = [0, 0, 0, 0, 0, 0];
   let blanks = 0;
   if (!f || f.length !== SIZE) {
-    return { ok: false, messages: ['A Pyramorphix painting needs 16 stickers.'], counts, blanks: SIZE };
+    return { ok: false, messages: diagnosePainting(f, colorNames), counts, blanks: SIZE };
   }
   for (const c of f) { if (c > 5) blanks++; else counts[c]++; }
-  const messages = [];
-  if (blanks) messages.push(`${blanks} sticker${blanks === 1 ? ' is' : 's are'} still blank.`);
-  const used = counts.map((c, k) => [c, k]).filter(([c]) => c > 0);
-  if (!blanks && (used.length !== 4 || used.some(([c]) => c !== 4))) {
-    const detail = used.map(([c, k]) => `${c} ${colorNames[k]}`).join(', ');
-    messages.push(`A Pyramorphix has exactly 4 colours with 4 stickers each; this painting has ${detail}.`);
-  }
-  if (messages.length) return { ok: false, messages, counts, blanks };
-  if (new Set(CENTRES.map((i) => f[i])).size !== 4) {
-    messages.push('The four face centres must all be different colours.');
-    return { ok: false, messages, counts, blanks };
-  }
-  const state = stateFromFacelets(f);
-  if (!state) {
-    messages.push('Each corner must show three different colours, and no two corners are the same piece. Check the painting against your Pyramorphix.');
-    return { ok: false, messages, counts, blanks };
-  }
-  if (!solve(state)) {
-    messages.push("That arrangement can't be reached by turning a real Pyramorphix: a corner is probably twisted the wrong way. Re-check the painting.");
-  }
+  const messages = diagnosePainting(f, colorNames);
   return { ok: messages.length === 0, messages, counts, blanks };
 }
 function fromFacelets(f) {
@@ -727,5 +758,5 @@ export const DUO = {
   solvedState, apply, applyAll, equal, isSolved, isInShape, isLegal, movePieces,
   facelets, netFacelets, fromFacelets, shapeKey, outsideCount, shapeRestore,
   parseAlg, invertMove, invert, simplify, countMoves, randomScramble, randomState, randomFacelets,
-  validate, describe, shortLabel, sectionOf, paintError, autoFix, solve, warm, isFixedCentre,
+  validate, diagnosePainting, describe, shortLabel, sectionOf, paintError, autoFix, solve, warm, isFixedCentre,
 };
