@@ -61,6 +61,28 @@ test('taught claims hold: sledgehammer cycles edges only, half turns keep shape'
   }
 });
 
+test('Pyramorphix half-turn drill: R2 U2 setup stays a pyramid, U2 R2 undoes it', () => {
+  const item = specialLearnItems(DUO.N).find((it) => it.id === 'learn-morphix-half');
+  assert.ok(item, 'drill exists in Learn');
+  assert.equal(item.alg, 'U2 R2', 'guided moves undo the setup, last turn first');
+  // Setup from solved, exactly as on the physical puzzle.
+  let f = DUO.solvedState();
+  for (const m of ['R2', 'U2']) {
+    f = DUO.apply(f, m);
+    assert.ok(DUO.isInShape(f), `${m} keeps the pyramid shape`);
+  }
+  assert.ok(!DUO.isSolved(f), 'setup mixes the colours');
+  // The drill start in the app is that setup position.
+  const setup = setupGuideStep(item.step, { variantIndex: 0, P: DUO });
+  assert.ok(DUO.equal(setup.f, f), 'app drill starts at the R2 U2 setup');
+  assert.deepEqual(setup.moves, ['U2', 'R2']);
+  for (const m of setup.moves) {
+    f = DUO.apply(f, m);
+    assert.ok(DUO.isInShape(f), `${m} keeps the pyramid shape`);
+  }
+  assert.ok(DUO.isSolved(f), 'undo returns to solved');
+});
+
 test('every special-guide string is translated in all 5 languages', () => {
   const strings = new Set();
   for (const g of Object.values(SPECIAL_GUIDES)) {

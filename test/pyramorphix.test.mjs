@@ -75,6 +75,51 @@ test('painting round-trips and rejects impossible paintings', () => {
   assert.equal(P.validate(bad).ok, false);
 });
 
+test('painting diagnosis names the exact problem', () => {
+  const solved = [...P.facelets(P.solvedState())];
+  const swap = (i, j) => { const f = [...solved]; [f[i], f[j]] = [f[j], f[i]]; return f; };
+  // Valid painting: no diagnosis.
+  assert.deepEqual(P.diagnosePainting(solved), []);
+  assert.ok(P.validate(solved).ok);
+  // Blank sticker.
+  const blank = [...solved]; blank[0] = 6;
+  assert.match(P.diagnosePainting(blank)[0], /1 sticker is still blank/);
+  // Wrong colour counts, with the actual counts named.
+  const counts = [...solved]; counts[0] = 1;
+  assert.match(P.diagnosePainting(counts)[0], /exactly 4 colours with 4 stickers each; this painting has 5 red, 3 green/);
+  // Two centres the same colour (swap front centre with a red corner sticker).
+  assert.match(P.diagnosePainting(swap(3, 4))[0], /Two face centres are both red/);
+  // A corner showing one colour twice (swap corner stickers across corners).
+  const repeated = P.diagnosePainting(swap(0, 5));
+  assert.ok(repeated.some((m) => /One corner shows green twice/.test(m)), repeated.join(' | '));
+  // Two corners with the same three colours = the same piece twice.
+  const duplicated = P.diagnosePainting(swap(0, 6));
+  assert.ok(duplicated.some((m) => /Two corners show the same three colours \(green, yellow and blue\)/.test(m)), duplicated.join(' | '));
+  // Mirrored corner order: swap two stickers of the top corner. Counts,
+  // centres and colour sets stay real, so only the cyclic order is wrong.
+  const mirror = P.diagnosePainting(swap(0, 4));
+  assert.equal(mirror.length, 1);
+  assert.match(mirror[0], /order of colours around the corners is mirrored/);
+  assert.equal(P.validate(swap(0, 4)).ok, false);
+  assert.equal(P.fromFacelets(swap(0, 4)), null);
+  // Every diagnosis message is translated in all five languages, with the
+  // colour-count detail pieces too.
+  return import('node:fs').then((fs) => {
+    const samples = [blank, counts, swap(3, 4), swap(0, 5), swap(0, 6), swap(0, 4)]
+      .flatMap((f) => P.diagnosePainting(f));
+    for (const code of ['he', 'ar', 'es', 'fr', 'de']) {
+      const dict = JSON.parse(fs.readFileSync(new URL(`../src/lang/${code}.json`, import.meta.url), 'utf8'));
+      for (const msg of samples) {
+        const key = Object.keys(dict).find((k) => {
+          const re = new RegExp('^' + k.split(/\{(\d|n|m)\}/).map((part, i) => (i % 2 ? '(.+?)' : part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('') + '$');
+          return re.test(msg);
+        });
+        assert.ok(key, `${code} missing diagnosis: ${msg.slice(0, 70)}`);
+      }
+    }
+  });
+});
+
 test('piece bodies fill the tetrahedron and section halves are solid', () => {
   const vol = (solid) => {
     let v = 0;
@@ -276,4 +321,26 @@ test('initial load: counter, net and label agree with persisted state', async ()
   const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   assert.match(app, /c\.history = historyForState\(P, c\.f, store\.get\(cubeKey\(n\) \+ 'History', null\)\)/);
   assert.match(app, /store\.set\(cubeKey\(c\.P\.N\) \+ 'History', c\.history\)/);
+});
+
+test('solve screen: grip reference and do-not-fix-the-shape warning, translated', async () => {
+  const fs = await import('node:fs');
+  const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  // Shown only for the Pyramorphix, only with a real solution to follow.
+  assert.match(app, /if \(main\.P\.duo && res\.moves\.length > 0\)/);
+  assert.match(app, /Hold the dim half still and turn only the glowing half/);
+  assert.match(app, /do not fix the shape: make the next move exactly as shown/);
+  // The claim behind it: a quarter turn breaks the shape, the solution as a
+  // whole ends back in pyramid shape solved, so no fixing turn is needed.
+  const scrambled = P.apply(P.solvedState(), 'R');
+  assert.equal(P.isInShape(scrambled), false);
+  const sol = P.solve(scrambled);
+  assert.ok(sol && sol.length > 0);
+  const end = P.applyAll(scrambled, sol);
+  assert.ok(P.isInShape(end) && P.isSolved(end));
+  const key = 'Following this on your real Pyramorphix? Hold the dim half still and turn only the glowing half, keeping the puzzle facing the same way from one move to the next. If a quarter turn breaks the pyramid shape, do not fix the shape: make the next move exactly as shown, and the pyramid comes back by the end.';
+  for (const code of ['he', 'ar', 'es', 'fr', 'de']) {
+    const dict = JSON.parse(fs.readFileSync(new URL(`../src/lang/${code}.json`, import.meta.url), 'utf8'));
+    assert.ok(dict[key], `${code} missing grip warning`);
+  }
 });

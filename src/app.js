@@ -806,6 +806,14 @@ function renderSolve() {
       el('strong', {}, plural(turns, 'turn')),
       el('span', { class: 'note' }, `${res.stages.length > 1 ? plural(res.stages.length, 'stage') + ' · ' : ''}found in ${res.ms < 10 ? res.ms.toFixed(1) : Math.round(res.ms)} ms`)),
     copySol));
+  if (main.P.duo && res.moves.length > 0) {
+    // Following the solution on the physical puzzle: the dim half is the
+    // grip reference for each move (the glowing half turns), the whole
+    // puzzle keeps facing the same way between moves, and a broken pyramid
+    // shape mid-solution is expected — never add a turn to fix it.
+    out.append(el('div', { class: 'banner warn' }, el('span', {},
+      'Following this on your real Pyramorphix? Hold the dim half still and turn only the glowing half, keeping the puzzle facing the same way from one move to the next. If a quarter turn breaks the pyramid shape, do not fix the shape: make the next move exactly as shown, and the pyramid comes back by the end.')));
+  }
   // Proportional color-coded stage breakdown bar
   if (res.stages.length > 1 && res.moves.length > 0) {
     const bar = el('div', { class: 'stage-bar', 'aria-hidden': 'true' });
@@ -1186,7 +1194,7 @@ function commitDraft() {
   scrambleText = '';
   if (main.P.tower) {
     const state = main.P.fromFacelets(draft);
-    if (!state) { toast(main.P.duo ? 'That painting is not a real Pyramorphix position.' : main.P.tetra ? 'That painting is not a real Pyraminx position.' : 'That painting is not a real tower position.'); return false; }
+    if (!state) { toast(main.P.duo ? (main.P.diagnosePainting(draft, COLOR_NAMES)[0] || 'That painting is not a real Pyramorphix position.') : main.P.tetra ? 'That painting is not a real Pyraminx position.' : 'That painting is not a real tower position.'); return false; }
     main.scheme = schemeOf(main.P, draft, state); // keep his colours: never swap on commit
     setCube(main, state, null, 'set');
   } else setCube(main, draft, null, 'set');

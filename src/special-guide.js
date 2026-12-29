@@ -62,10 +62,10 @@ export const SPECIAL_GUIDES = {
       },
       {
         id: 'morphix-half', short: 'Half turns', title: 'Step 2 · Half Turns Keep the Pyramid',
-        goalText: 'Do two half turns, R2 then U2, and finish solved and in pyramid shape.',
-        why: 'Half turns (R2, U2, F2…) never break the pyramid shape. That makes them the safe building blocks while you learn where pieces go.',
-        tip: 'Each face has 4 small triangles. When the pyramid is solved, every face is one colour: 4 triangles of the same colour.',
-        variants: [{ label: 'Two half turns', alg: 'R2 U2' }],
+        goalText: 'This drill starts from a solved pyramid set up with R2 then U2. Undo it with U2 then R2, and finish solved and in pyramid shape.',
+        why: 'Half turns (R2, U2, F2…) never break the pyramid shape, so the setup R2 U2 stays a pyramid with mixed colours. Undoing the last turn first (U2, then R2) brings every piece home.',
+        tip: 'On your real Pyramorphix, start solved, do R2 then U2 to set it up, then U2 then R2 to undo. Each face has 4 small triangles; solved means every face is one colour.',
+        variants: [{ label: 'Set up R2 U2, undo U2 R2', alg: 'U2 R2' }],
         check: solved,
       },
       {

@@ -101,10 +101,10 @@ export function solveCube(facelets, opts = {}) {
   if (opts.size === DUO.N || f.length === DUO.SIZE) { // state length 24 would collide with 2x2 facelets
     const t0 = performance.now();
     const state = f.length === DUO.STATE_SIZE ? f : DUO.fromFacelets(f);
-    if (!state) return { ok: false, error: 'This position is impossible on a real Pyramorphix. Check the painting.' };
+    if (!state) return { ok: false, error: DUO.diagnosePainting(f)[0] || 'This position is impossible on a real Pyramorphix. Check the painting.' };
     if (DUO.isSolved(state)) return { ok: true, stages: [], moves: [], ms: 0 };
     const moves = DUO.solve(state);
-    if (!moves) return { ok: false, error: 'This position is impossible on a real Pyramorphix. Check the painting.' };
+    if (!moves) return { ok: false, error: "That arrangement can't be reached by turning a real Pyramorphix. Re-check the painting against your puzzle." };
     return { ok: true, stages: [{ id: 'solution', label: 'Shortest route found', moves }], moves, ms: performance.now() - t0 };
   }
   if (opts.size === TOWER.N || f.length === TOWER.STATE_SIZE || f.length === TOWER.SIZE) return solveTower(f, performance.now());
